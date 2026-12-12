@@ -208,7 +208,7 @@
 - Describe version updates in changelog entries as `<old_version> → <new_version>`, naming the affected dependency, toolchain, or compatibility requirement. For successive updates before a release, use the immediately preceding release's version as the old value and the final unreleased version as the new value. Keep release headings in their existing version/date format.
 - Consolidate successive edits to the same unreleased feature into one final entry under the existing change categories. Put compatibility increases under `Changed`, avoid duplicate feature summaries, and describe only metadata features that the affected plugin actually uses. Do not describe an earlier unreleased iteration as an already released capability.
 - When core or plugin release metadata changes, update the matching changelog and affected public catalogue rows and documentation examples in the same pass.
-- For plugin manifest or command-surface changes, keep `plugins/<name>/plugin.json`, `plugins/<name>/CHANGELOG.md`, and the bilingual plugin catalogues’ channel, quality, command count, and operation count aligned.
+- For plugin manifest or command-surface changes, keep `plugins/<name>/plugin.json`, `plugins/<name>/CHANGELOG.md`, and the bilingual plugin catalogues' channel, quality, command count, and operation count aligned.
 - For core version changes, keep `internal/version/version.go`, `CHANGELOG.md`, release-tool examples, and compatibility-sensitive tests aligned.
 
 ### Git-facing text

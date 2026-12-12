@@ -77,7 +77,7 @@ func repoRoot() (string, error) {
 	}
 }
 
-// runGo executes a Go command from the repository root with the caller’s cache settings.
+// runGo executes a Go command from the repository root with the caller's cache settings.
 func runGo(root string, stdout, stderr io.Writer, args ...string) error {
 	cmd := exec.Command("go", args...)
 	cmd.Dir = root

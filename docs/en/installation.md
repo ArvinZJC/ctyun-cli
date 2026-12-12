@@ -58,7 +58,7 @@ The installation scripts support these environment variables:
 
 If the installer prints a `PATH` command, copy it into the terminal where you want to use `ctyun`. It uses the directory you actually installed to, including a custom `CTYUN_INSTALL_DIR`. For future terminals, add the printed `export` line to `~/.zshrc` (Zsh) or your Bash startup file. On Windows, add the installation directory to your **user** Path in Environment Variables, then open a new PowerShell window.
 
-Check that the version matches the installer’s success message and open the command overview. Both commands work without credentials or network access.
+Check that the version matches the installer's success message and open the command overview. Both commands work without credentials or network access.
 
 ```sh
 ctyun --version

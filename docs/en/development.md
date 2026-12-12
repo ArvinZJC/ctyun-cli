@@ -31,7 +31,7 @@ The minimum Go version for development and builds is 1.26.0.
 
 The project follows the [upstream Go support window](https://go.dev/doc/devel/release#policy) by default, supporting the two latest Go release families and normally using the older family's `.0` release as the minimum. Language features, standard-library APIs, dependencies, or necessary compiler/runtime fixes may require a higher minimum; outdated dependencies should not be retained indefinitely to support end-of-life Go versions. The `go` directive in `go.mod` records the minimum requirement; development and release builds use the latest patch of the latest stable Go release. A local toolchain upgrade alone does not require raising the minimum or adding a `toolchain` directive.
 
-Use Go’s shared build and module caches for routine development. The coverage tool honours the same cache settings as other Go commands. For multi-platform releases, repeated instrumented builds, or a read-only shared build cache, use a temporary build cache for the batch. The following example removes it when the subshell exits:
+Use Go's shared build and module caches for routine development. The coverage tool honours the same cache settings as other Go commands. For multi-platform releases, repeated instrumented builds, or a read-only shared build cache, use a temporary build cache for the batch. The following example removes it when the subshell exits:
 
 ```sh
 (

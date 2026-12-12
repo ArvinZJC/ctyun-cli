@@ -11,7 +11,7 @@ Use `ctyun region list --name 保定` to see how a command reaches the API. To a
 | [plugin.json](../../plugins/region/plugin.json) | Declares the plugin name, release channel, quality, supported core range, API endpoint, URI scope and fingerprint of the promoted source |
 | [commands.json](../../plugins/region/commands.json) | Binds the visible words `region list` to an operation and table, maps `--name` to parameter `regionName` and names its fixture |
 | [apis.json](../../plugins/region/apis.json) | Declares a retryable `GET /v4/region/list-regions`; the query field `regionName` receives `$param.regionName` |
-| [tables.json](../../plugins/region/tables.json) | Reads `returnObj.regionList`. Each row’s `regionID` becomes the stable column `region_id`, displayed as “Region ID” in English |
+| [tables.json](../../plugins/region/tables.json) | Reads `returnObj.regionList`. Each row's `regionID` becomes the stable column `region_id`, displayed as "Region ID" in English |
 | [i18n](../../plugins/region/i18n) | Supplies descriptions of the command and its parameter in each supported language |
 | [fixture](../../plugins/region/fixtures/region-list.json) | Supplies the recorded envelope and rows for offline verification |
 | [waiters.json](../../plugins/region/waiters.json) | Holds polling definitions for commands with documented terminal states. Region has none |
@@ -38,7 +38,7 @@ go run ./tools/openapi generate <name>
 go run ./tools/openapi review <name>
 ```
 
-The [product coverage inventory](../../openapi-catalogs/product-coverage.json) compares promoted commands with the official product catalogue, including cross-product references, reviewed equivalent APIs, excluded APIs, and confirmed documentation blockers. Equivalent coverage uses the target product endpoint and response contract; it does not claim support for the older catalogue’s response shape. The [official API review](../../openapi-catalogs/official-review.json) records the latest full-plugin check, evidence-backed updates, retained documentation gaps, and endpoint blockers.
+The [product coverage inventory](../../openapi-catalogs/product-coverage.json) compares promoted commands with the official product catalogue, including cross-product references, reviewed equivalent APIs, excluded APIs, and confirmed documentation blockers. Equivalent coverage uses the target product endpoint and response contract; it does not claim support for the older catalogue's response shape. The [official API review](../../openapi-catalogs/official-review.json) records the latest full-plugin check, evidence-backed updates, retained documentation gaps, and endpoint blockers.
 
 Product-level records detail API gaps, source corrections or waiter limitations for [EIP](../../openapi-catalogs/eip/coverage.json), [PostgreSQL](../../openapi-catalogs/rds-postgresql/coverage.json), [Redis](../../openapi-catalogs/redis/coverage.json) and [MongoDB](../../openapi-catalogs/mongodb/coverage.json).
 
@@ -58,7 +58,7 @@ A newer `source.json` may differ from `baseline.json` while changes await review
 
 Start with the CTyun product and service index. For each service, enumerate every entry in `ctapiDocumOut/queryByserviceId/{serviceId}` and fetch each menu. Record its upstream label, ID, URL and operation count. Compare the promoted API IDs with the union of relevant menus, including secondary catalogues and operations owned by another product. Record a failed fetch as unverified. Mark an operation unlisted only after every relevant menu has been checked. Record deprecation separately, using the published notice and its exact scope.
 
-Use the documentation URL’s `sid` for `product.ctyun_product_id` and its `vid`, when present, for `product.source_revision`. A revision identifier is a provenance hint. Compare the captured request and response contracts even when that identifier stays the same.
+Use the documentation URL's `sid` for `product.ctyun_product_id` and its `vid`, when present, for `product.source_revision`. A revision identifier is a provenance hint. Compare the captured request and response contracts even when that identifier stays the same.
 
 When updating `source.json`:
 

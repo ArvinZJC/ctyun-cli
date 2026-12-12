@@ -18,7 +18,7 @@ go test -count=1 -v -run '^(TestBashInstallerSelection|TestWindowsInstallerLiter
 
 On macOS, Linux, or WSL, look for a pass from `TestBashInstallerSelection`. It exercises compact and indented indexes, channel selection and failure diagnostics. On Windows, `TestWindowsInstallerLiteralPaths` runs Windows PowerShell on paths containing spaces and brackets.
 
-To test the checkout’s Bash script with a published Linux binary, run this from Bash or Zsh with a local Docker Engine configured for Linux containers. The Alpine-based Bash image exercises BusyBox `awk` without a separate JSON parser. The container runs as an unprivileged user and mounts the script read-only. Its default installation directory is removed with the container.
+To test the checkout's Bash script with a published Linux binary, run this from Bash or Zsh with a local Docker Engine configured for Linux containers. The Alpine-based Bash image exercises BusyBox `awk` without a separate JSON parser. The container runs as an unprivileged user and mounts the script read-only. Its default installation directory is removed with the container.
 
 ```sh
 docker run --rm --user 65534:65534 -e HOME=/tmp -v "$PWD/install.sh:/work/install.sh:ro" \
@@ -28,7 +28,7 @@ docker run --rm --user 65534:65534 -e HOME=/tmp -v "$PWD/install.sh:/work/instal
     "$HOME/.local/bin/ctyun" --help'
 ```
 
-Compare the installed version with the installer’s success message. To test a specific mirror, add `-e CTYUN_INSTALL_SOURCE=github` or `-e CTYUN_INSTALL_SOURCE=gitee` before the image name. For a published-release check on macOS or Windows, use the appropriate command in the [installation guide](installation.md) with `CTYUN_INSTALL_DIR` set to a fresh temporary directory, then run that directory’s executable with `--version` and `--help`.
+Compare the installed version with the installer's success message. To test a specific mirror, add `-e CTYUN_INSTALL_SOURCE=github` or `-e CTYUN_INSTALL_SOURCE=gitee` before the image name. For a published-release check on macOS or Windows, use the appropriate command in the [installation guide](installation.md) with `CTYUN_INSTALL_DIR` set to a fresh temporary directory, then run that directory's executable with `--version` and `--help`.
 
 ## Packaging and releases
 

@@ -6,7 +6,7 @@
 
 [简体中文](./README.md) | English
 
-`ctyun` is an unofficial Go command-line tool for querying and managing CTyun resources. Install the plugins you need, inspect results in a table or request JSON for scripts. The repository and package are called `ctyun-cli`. CTyun’s official CLI uses the command `ctyun-cli`; the two can coexist.
+`ctyun` is an unofficial Go command-line tool for querying and managing CTyun resources. Install the plugins you need, inspect results in a table or request JSON for scripts. The repository and package are called `ctyun-cli`. CTyun's official CLI uses the command `ctyun-cli`; the two can coexist.
 
 The project covers customer-side APIs for self-operated resource pools (first-class nodes). Core help, errors, runtime warnings, plugin names, command descriptions and table labels are available in Chinese and English.
 

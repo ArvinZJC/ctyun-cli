@@ -6,7 +6,7 @@ A fresh `ctyun` installation includes the core commands. You can browse and inst
 
 ## Choose the plugin and channel
 
-Look up the product’s command prefix and channel in the [product catalogue](catalogue.md). For example, Region is on `stable`, while ECS is on `beta`. To see what is published on the selected mirror, run `ctyun plugin list --available --channel all`. To see what this user already has installed, run `ctyun plugin list`. Installed bundles normally live in `~/.ctyun/plugins`.
+Look up the product's command prefix and channel in the [product catalogue](catalogue.md). For example, Region is on `stable`, while ECS is on `beta`. To see what is published on the selected mirror, run `ctyun plugin list --available --channel all`. To see what this user already has installed, run `ctyun plugin list`. Installed bundles normally live in `~/.ctyun/plugins`.
 
 ## Install, repair or update a plugin
 

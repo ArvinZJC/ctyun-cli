@@ -100,4 +100,4 @@ If the credentials appear to belong to a different account after switching profi
 | Unexpected region, profile or config file | Run `ctyun config path` and `ctyun config explain` in the shell that runs the failing command |
 | Local settings or an installed bundle are invalid | Run `ctyun doctor local` and inspect each failed check |
 | The registry or API endpoint cannot be reached | Run `ctyun doctor network`. Use `--source github` or `--source gitee` to isolate a mirror |
-| The service responds but denies a query | Confirm the credential source, the account’s permission for the operation and the service’s availability in that resource pool |
+| The service responds but denies a query | Confirm the credential source, the account's permission for the operation and the service's availability in that resource pool |
