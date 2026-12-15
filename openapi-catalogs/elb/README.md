@@ -1,8 +1,8 @@
 # Elastic Load Balancing source evidence
 
-The catalog captures all 114 APIs published by product `sid=24`, service `88`, revision `82`, including the legacy group and the gateway load balancer and IP-listener groups. The declared URI prefixes are `/v4/elb/`, `/v4/gwlb/` and `/v4/iplistener/`. The official endpoint is `https://ctelb-global.ctapi.ctyun.cn`.
+The catalogue captures all 114 APIs published by product `sid=24`, service `88`, revision `82`, including the legacy group and the gateway load balancer and IP-listener groups. The declared URI prefixes are `/v4/elb/`, `/v4/gwlb/` and `/v4/iplistener/`. The official endpoint is `https://ctelb-global.ctapi.ctyun.cn`.
 
-`upstream-evidence.json` preserves service/version discovery, endpoint and status documentation, the complete overview and each API document. `coverage.json` maps every published API to its command and records example punctuation normalization. `source.json` is the normalized execution contract; `baseline.json` records the promoted contract. Every fixture comes from a captured successful response; malformed structural fullwidth or trailing commas are repaired without changing field values.
+`upstream-evidence.json` preserves service/version discovery, endpoint and status documentation, the complete overview and each API document. `coverage.json` maps every published API to its command and records example punctuation normalisation. `source.json` is the normalised execution contract; `baseline.json` records the promoted contract. Every fixture comes from a captured successful response; malformed structural fullwidth or trailing commas are repaired without changing field values.
 
 All documented root request parameters remain available, including structured arrays and objects and deprecated generic ID fields. API 8271 declares `healthCheck` as an array of objects while its request example supplies an object. The declared array contract is retained, and that invalid example is not presented as valid input. Unknown nested object members are passed through without inventing schemas.
 
