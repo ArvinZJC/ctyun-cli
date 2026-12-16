@@ -6,7 +6,7 @@
 
 - **Relationship to the official CLI:** CTyun released the official `ctyun-cli` on 2 July 2026. This project is an independently maintained unofficial implementation. [CTyun release history](https://www.ctyun.cn/document/11095072/11096774)
 
-  You can install both tools in the same shell. Run `ctyun-cli` for the official tool and `ctyun` for this project. Both can read credentials from `CTYUN_AK` and `CTYUN_SK`. See the [official CLI guide](https://www.ctyun.cn/document/11095072/11096343).
+  Run `ctyun-cli` for the official tool and `ctyun` for this project. Both read `CTYUN_AK` and `CTYUN_SK`. If you use both tools in the same shell, check which account each selects. The [official CLI](https://www.ctyun.cn/document/11095072/11095581) gives its configuration file priority over environment variables. [This CLI](configuration.md) checks the environment first for OpenAPI credentials.
 
   For Go applications, consult the SDK documentation for the product you need. For example, CTyun publishes `ctyun-go-sdk.zip` in its [RDS for MySQL SDK reference](https://www.ctyun.cn/document/10033813/11065649).
 

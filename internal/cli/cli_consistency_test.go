@@ -8,6 +8,7 @@ package cli
 import (
 	"bytes"
 	"io"
+	"net/http"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -152,6 +153,36 @@ func TestCoreGroupErrorsStopAtUnresolvedChild(t *testing.T) {
 			}
 		}
 	}
+}
+
+// TestEmptyProductArgument distinguishes an explicitly empty identity from an omitted optional region.
+func TestEmptyProductArgument(t *testing.T) {
+	root := t.TempDir()
+	writeArgumentBundle(t, filepath.Join(root, "ims"))
+	writeArgumentRegionOptionBundle(t, filepath.Join(root, "region"))
+	for _, args := range [][]string{{"ims", "image", "show", ""}, {"region", "show", ""}} {
+		t.Run(args[0], func(t *testing.T) {
+			err := Run(Config{
+				Args: args, PluginRoot: root, Stdout: io.Discard, Stderr: io.Discard, Env: regionTestCredentials,
+				Config: []byte(`{"profiles":{"demo":{"region":"profile-region","endpoint_url":"https://example.test"}}}`),
+				HTTPTransport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+					if req.Body != nil {
+						_ = req.Body.Close()
+					}
+					t.Errorf("empty positional argument reached %s", req.URL)
+					return nil, io.ErrUnexpectedEOF
+				}),
+			})
+			requireDiagnosticKey(t, err, "error.empty_path_argument")
+			if args[0] == "region" {
+				if got := formatError(err, "en-GB"); got != "Error: argument {region_id} cannot be empty" {
+					t.Errorf("optional region diagnostic = %q", got)
+				}
+			}
+			assertNoCompletions(t, completeArgs(append(args, "--out"), root), "--output")
+		})
+	}
+	assertHasCompletions(t, completeArgs([]string{"region", "show", "--out"}, root), "--output")
 }
 
 // TestProductCommandAcceptsOptionShapedPathValue preserves positional data in dispatch and help.
@@ -344,6 +375,23 @@ func TestInlineOptionValuesAreAcceptedConsistently(t *testing.T) {
 	}
 }
 
+// TestEmptyDistributionOptions rejects empty selectors before any default source or channel can be used.
+func TestEmptyDistributionOptions(t *testing.T) {
+	for _, args := range [][]string{
+		{"plugin", "install", "demo", "--channel="},
+		{"plugin", "reinstall", "demo", "--source", ""},
+		{"upgrade", "--channel", ""},
+		{"doctor", "network", "--source="},
+	} {
+		t.Run(strings.Join(args, " "), func(t *testing.T) {
+			_, err := coreInvocationHelpPath(args)
+			requireDiagnosticKey(t, err, "error.option_requires_value")
+			err = Run(Config{Args: args, Config: []byte("{}"), PluginRoot: t.TempDir(), Stdout: io.Discard})
+			requireDiagnosticKey(t, err, "error.option_requires_value")
+		})
+	}
+}
+
 // TestSharedCommandTokenParserClassifiesOptions checks option aliases, missing values, and positional validation.
 func TestSharedCommandTokenParserClassifiesOptions(t *testing.T) {
 	parsed, err := parseCommandTokens([]string{"-S", "github", "query"}, []commandOption{
@@ -472,7 +520,7 @@ func TestBundledHelpersRejectReleasedBuilds(t *testing.T) {
 	if err := listBundledAvailablePlugins(io.Discard, t.TempDir(), "", globalOptions{Language: "en-US"}); err == nil {
 		t.Fatal("listBundledAvailablePlugins returned nil error in a released build")
 	}
-	if err := listBundledPluginUpdates(io.Discard, t.TempDir(), "", "en-US"); err == nil {
+	if err := listBundledPluginUpdates(io.Discard, t.TempDir(), "", globalOptions{Language: "en-US"}); err == nil {
 		t.Fatal("listBundledPluginUpdates returned nil error in a released build")
 	}
 	if err := installBundledPluginsWithProgress(io.Discard, io.Discard, t.TempDir(), []string{"ecs"}, false, "", "en-US"); err == nil {

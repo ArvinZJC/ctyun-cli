@@ -94,6 +94,33 @@ func TestHiddenCompletionCommandPrintsOneCandidatePerLine(t *testing.T) {
 	assertHasCompletions(t, got, "bash", "zsh", "fish", "powershell")
 }
 
+// TestReportColumnCompletion checks stable keys for each report, including inline and descending selectors.
+func TestReportColumnCompletion(t *testing.T) {
+	disableDevelopmentBundledPluginsForTest(t)
+	root := t.TempDir()
+	for _, tc := range []struct {
+		path string
+		keys []string
+	}{
+		{"config explain", []string{"setting", "source", "value"}},
+		{"config explain region", []string{"setting", "source", "value"}},
+		{"doctor local", []string{"check", "detail", "status", "target"}},
+		{"doctor network --source github", []string{"check", "detail", "duration", "status", "target"}},
+	} {
+		t.Run(tc.path, func(t *testing.T) {
+			path := strings.Fields(tc.path)
+			assertEqualCompletions(t, completeArgs(append(path, "--cols", ""), root), tc.keys)
+			for _, key := range tc.keys {
+				assertHasCompletions(t, completeArgs(append(path, "--filter="+key), root), "--filter="+key+"=")
+				assertHasCompletions(t, completeArgs(append(path, "-s", "-"), root), "-"+key)
+			}
+		})
+	}
+	for _, path := range []string{"doctor local extra", "doctor network extra", "config explain region extra"} {
+		assertEqualCompletions(t, completeArgs(append(strings.Fields(path), "--cols", ""), root), nil)
+	}
+}
+
 // TestHiddenCompletionCoversCoreBranchesAndPluginOptions keeps each command group limited to its applicable completions.
 func TestHiddenCompletionCoversCoreBranchesAndPluginOptions(t *testing.T) {
 	pluginRoot := t.TempDir()
@@ -260,12 +287,14 @@ func TestCompletionPreservesProductOperands(t *testing.T) {
 	mustWrite(t, filepath.Join(dir, "commands.json"), `{"commands":[
 		{"id":"region.show","path":["region","show","{region_id}"],"operation":"v4.region.show","table":"region.show","parameters":[{"name":"view","flag":"view","target":"view","allowed_values":["short","long"]}]},
 		{"id":"resource.show","path":["region","resource","{id}","show"],"operation":"v4.region.show","table":"region.show","parameters":[{"name":"view","flag":"view","target":"view","allowed_values":["short","long"]}]},
-		{"id":"resource","path":["region","resource","{id}"],"operation":"v4.region.show","table":"region.show","parameters":[{"name":"view","flag":"view","target":"view","allowed_values":["short","long"]},{"name":"label","flag":"label","target":"label"}]}
+		{"id":"resource","path":["region","resource","{id}"],"operation":"v4.region.show","table":"region.show","parameters":[{"name":"view","flag":"view","target":"view","allowed_values":["short","long"]},{"name":"label","flag":"label","target":"label"},{"name":"overwrite","flag":"overwrite","target":"overwrite","value_type":"boolean"}]}
 	]}`)
 	for _, tc := range []struct {
 		args []string
 		want string
 	}{
+		{[]string{"region", "resource", "id", "--overwrite", "true", "--out"}, "--output"},
+		{[]string{"region", "resource", "id", "-o", "json", "--over"}, "--overwrite"},
 		{[]string{"region", "show", "--vi"}, "--view"},
 		{[]string{"region", "show", ""}, "--view"},
 		{[]string{"region", "show", "--view", "l"}, "long"},
@@ -345,4 +374,23 @@ func TestProductCompletionAfterDevelopmentSwitch(t *testing.T) {
 	}
 	t.Cleanup(patchVersion(testCoreVersion()))
 	assertEqualCompletions(t, completeArgs([]string{"ecs", "instance", "list", "--fixture", "--"}, root), nil)
+}
+
+// TestPluginCompletionRespectsTargetAndSource keeps incompatible batch and source choices out of shell suggestions.
+func TestPluginCompletionRespectsTargetAndSource(t *testing.T) {
+	root := t.TempDir()
+	disableDevelopmentBundledPluginsForTest(t)
+	for _, command := range []string{"install", "reinstall", "remove", "update", "upgrade"} {
+		for _, prefix := range []string{"", "--a"} {
+			args := []string{"plugins", command, "demo", prefix}
+			assertNoCompletions(t, completeArgs(args, root), "--all")
+			assertHasCompletions(t, completeArgs([]string{"plugin", command, prefix}, root), "--all")
+		}
+	}
+	for _, prefix := range []string{"", "--s", "--source=g"} {
+		got := completeArgs([]string{"plugin", "install", "--bundled", prefix}, root)
+		assertNoCompletions(t, got, "--source", "--source=github", "--source=gitee")
+	}
+	assertHasCompletions(t, completeArgs([]string{"plugin", "install", "--bundled", ""}, root), "--all", "--channel")
+	assertNoCompletions(t, completeArgs([]string{"plugin", "install", "--bundled", "demo", ""}, root), "--all")
 }

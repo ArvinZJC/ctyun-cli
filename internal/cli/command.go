@@ -64,6 +64,23 @@ func runPluginCommand(stdout, stderr io.Writer, stdin io.Reader, opts globalOpti
 			}
 		}
 	}
+	// Invalid display options must not turn a successful mutation into a
+	// local failure that invites the caller to submit it again.
+	if opts.Output == "table" && (len(opts.Columns) > 0 || opts.Filter != "" || opts.Sort != "") {
+		columns := tableColumns(bundle.Tables.Tables[command.Table], opts.Language)
+		opts.Filter, err = output.ResolveFilterExpression(columns, opts.Filter)
+		if err != nil {
+			return err
+		}
+		opts.Sort, err = output.ResolveSortExpression(columns, opts.Sort)
+		if err != nil {
+			return err
+		}
+		opts.Columns, err = output.ResolveColumnSelectors(columns, opts.Columns)
+		if err != nil {
+			return err
+		}
+	}
 	if command.Dangerous.Confirm != "" && !opts.Yes {
 		message := command.Dangerous.Message
 		if message == "" {
@@ -116,14 +133,6 @@ func renderCommandPayload(stdout, stderr io.Writer, bundle plugin.Bundle, comman
 			rows = filterRowsByParameters(rows, table, command.Parameters, parameterValues)
 		}
 		columns := tableColumns(table, opts.Language)
-		opts.Filter, err = output.ResolveFilterExpression(columns, opts.Filter)
-		if err != nil {
-			return err
-		}
-		opts.Sort, err = output.ResolveSortExpression(columns, opts.Sort)
-		if err != nil {
-			return err
-		}
 		rows, _ = output.FilterRows(rows, opts.Filter)
 		rows, _ = output.SortRows(rows, opts.Sort)
 		selectedColumns := opts.Columns
@@ -162,6 +171,9 @@ func findPluginCommand(args []string, installedRoot, language string) (plugin.Bu
 	}
 	bundle, command, commandArgs, rest, ok := matchProductCommand(bundles, args)
 	if ok {
+		if empty := emptyPathArgument(command, commandArgs); empty != "" {
+			return plugin.Bundle{}, plugin.Command{}, nil, nil, false, diagnostic.New("error.empty_path_argument", empty)
+		}
 		parameterValues, err := parseCommandParameters(command, rest, language)
 		if err != nil {
 			return plugin.Bundle{}, plugin.Command{}, nil, nil, false, err
@@ -175,6 +187,20 @@ func findPluginCommand(args []string, installedRoot, language string) (plugin.Bu
 		}
 	}
 	return plugin.Bundle{}, plugin.Command{}, nil, nil, false, nil
+}
+
+// emptyPathArgument reports the first explicitly empty argument in path order.
+// An omitted trailing region has no map entry and can still use the profile.
+func emptyPathArgument(command plugin.Command, args map[string]string) string {
+	for _, part := range command.Path {
+		if isPathPlaceholder(part) {
+			name := commandPathPlaceholderName(part)
+			if value, supplied := args[name]; supplied && value == "" {
+				return name
+			}
+		}
+	}
+	return ""
 }
 
 // matchProductCommand resolves the executable command path before parsing its options.
@@ -523,10 +549,13 @@ func pluginDirs(root string) []string {
 	return dirs
 }
 
+// readPluginEntries allows tests to simulate an I/O failure after acquiring the store lock.
+var readPluginEntries = os.ReadDir
+
 // readPluginDirs lists visible bundle directories, treating a missing inventory as empty.
 // Callers reading installed metadata hold the store lock for their snapshot.
 func readPluginDirs(root string) ([]string, error) {
-	entries, err := os.ReadDir(root)
+	entries, err := readPluginEntries(root)
 	if os.IsNotExist(err) {
 		return nil, nil
 	}
@@ -810,14 +839,10 @@ func warnDeprecatedCommandUsage(stderr io.Writer, bundle plugin.Bundle, command 
 }
 
 // warnDeprecatedDisplayedColumns writes response-field deprecation warnings for
-// table columns selected for rendering.
-func warnDeprecatedDisplayedColumns(stderr io.Writer, table plugin.Table, columns []output.Column, requested []string, getenv func(string) string, profile coreconfig.Profile, language string) error {
+// the resolved column keys selected for rendering.
+func warnDeprecatedDisplayedColumns(stderr io.Writer, table plugin.Table, columns []output.Column, selected []string, getenv func(string) string, profile coreconfig.Profile, language string) error {
 	if stderr == nil || !coreconfig.ShouldWarnDeprecated(getenv, profile) {
 		return nil
-	}
-	selected, err := output.ResolveColumnSelectors(columns, requested)
-	if err != nil {
-		return err
 	}
 	if len(selected) == 0 {
 		selected = make([]string, 0, len(table.Columns))

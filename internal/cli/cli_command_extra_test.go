@@ -552,7 +552,7 @@ func TestPluginRootsAndVersionComparison(t *testing.T) {
 	if got := pluginRoot(configured); got != configured {
 		t.Fatalf("pluginRoot configured = %q", got)
 	}
-	t.Setenv("HOME", "")
+	setTestHome(t, "")
 	if got := pluginRoot(""); got != ".ctyun/plugins" {
 		t.Fatalf("pluginRoot no-home = %q", got)
 	}
@@ -874,5 +874,38 @@ func TestTableSelectorsWithDelimiters(t *testing.T) {
 	filter, err := output.ResolveFilterExpression(columns, opts.Filter)
 	if err != nil || filter != "type!=abc=def" {
 		t.Errorf("resolved filter %q, %v", filter, err)
+	}
+}
+
+// TestTableErrorsPrecedeMutation prevents a local display error from hiding a submitted deletion.
+func TestTableErrorsPrecedeMutation(t *testing.T) {
+	root := t.TempDir()
+	writeDangerBundle(t, filepath.Join(root, "ecs"))
+	for _, tc := range []struct{ flag, value, key string }{
+		{"--cols", "Job ID,Missing", "error.unknown_column"},
+		{"--filter", "Missing=value", "error.unknown_filter_key"},
+		{"--sort", "-Missing", "error.unknown_sort_key"},
+	} {
+		t.Run(tc.flag, func(t *testing.T) {
+			var stderr bytes.Buffer
+			requests := 0
+			err := Run(Config{
+				Args:   []string{"--lang", "en-GB", "ecs", "instance", "delete", "test", tc.flag, tc.value},
+				Config: []byte(`{"profiles":{"test":{"region":"test","endpoint_url":"https://example.test"}}}`),
+				Env:    regionTestCredentials,
+				Stdin:  strings.NewReader("y\n"), Stdout: io.Discard, Stderr: &stderr, PluginRoot: root,
+				HTTPTransport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+					requests++
+					if req.Body != nil {
+						_ = req.Body.Close()
+					}
+					return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"statusCode":800,"returnObj":{"jobs":[]}}`))}, nil
+				}),
+			})
+			requireDiagnosticKey(t, err, tc.key)
+			if requests != 0 || stderr.Len() != 0 {
+				t.Fatalf("invalid %s prompted or sent a request: stderr=%q, requests=%d", tc.flag, stderr.String(), requests)
+			}
+		})
 	}
 }

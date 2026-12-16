@@ -798,8 +798,12 @@ func hostedPluginRegistry(t *testing.T, index []byte, artifacts map[string][]byt
 	})
 }
 
+// hostedPluginEnv supplies the test signing key and a fixed locale for registry messages.
 func hostedPluginEnv(publicKey string) func(string) string {
 	return func(key string) string {
+		if key == "LC_ALL" {
+			return "en_GB.UTF-8"
+		}
 		if key == "CTYUN_RELEASE_PUBLIC_KEY" {
 			return publicKey
 		}

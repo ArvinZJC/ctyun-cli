@@ -64,7 +64,7 @@ For a local rehearsal, generate a temporary signing key and package the current 
 go run ./tools/release --generate-key
 release_dir=$(mktemp -d) &&
   CTYUN_RELEASE_PRIVATE_KEY="<private key from previous output>" \
-  go run ./tools/release --version 0.5.2 --channel stable --out "$release_dir" --gitee-plugin-download-root "https://gitee.com/ArvinZJC/ctyun-cli/releases/download" --platform "$(go env GOOS)/$(go env GOARCH)"
+  go run ./tools/release --version 0.5.3 --channel stable --out "$release_dir" --gitee-plugin-download-root "https://gitee.com/ArvinZJC/ctyun-cli/releases/download" --platform "$(go env GOOS)/$(go env GOARCH)"
 ```
 
 For real releases, GitHub remains the canonical source and CI artefact authority, while Gitee is the synchronised mirror for more reliable access from mainland China. The installed `ctyun` verifies hosted core and plugin indexes using the signing public key and checks archive SHA-256 hashes; the bootstrap scripts use the [bootstrap trust model](installation.md).

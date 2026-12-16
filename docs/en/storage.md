@@ -18,7 +18,7 @@ Use `--file` or `--document-file` only on commands that declare file inputs; ord
 
 ## Pagination and waiters
 
-Media native pagination is explicit: read continuation markers with `--output raw` or `--output json` and pass them to the next request. The object availability waiter recognises valid restored objects and non-archived objects. Tracking waiters check whether logging is enabled or disabled, not whether log delivery is healthy.
+For native Media Storage commands, read the continuation markers with `--output raw` or `--output json` and pass them to the next request. The object availability waiter recognises valid restored objects and non-archived objects. Tracking waiters check whether logging is enabled or disabled, not whether log delivery is healthy.
 
 ## List objects and download one file
 

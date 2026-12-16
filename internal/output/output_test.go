@@ -225,11 +225,14 @@ func TestRenderTableMaximumWidthAppliesToEveryStyle(t *testing.T) {
 	}
 }
 
+// TestRenderTableWrapsProseWithoutSplittingWords reserves 22 cells for the detail column in both width modes.
 func TestRenderTableWrapsProseWithoutSplittingWords(t *testing.T) {
+	// In wide mode the three dividers and the odd-width first column need one extra cell each.
+	maximum := 40 + 4*(runewidth.StringWidth("│")-1)
 	got, err := RenderTable(
 		[]map[string]string{{"check": "Credentials", "detail": "AK and SK resolve from config; environment variables avoid keeping credentials on disk"}},
 		[]Column{{Key: "check", Label: "Check"}, {Key: "detail", Label: "Detail"}},
-		TableOptions{Style: "bordered", MaxWidth: 40},
+		TableOptions{Style: "bordered", MaxWidth: maximum},
 	)
 	if err != nil {
 		t.Fatal(err)
@@ -531,6 +534,32 @@ func TestCompoundLabelsWithAStableKeyPrefix(t *testing.T) {
 		keys, err := ResolveColumnSelectors(columns, []string{spec})
 		if err != nil || strings.Join(keys, ",") != want {
 			t.Errorf("ResolveColumnSelectors(%q) = %v, %v; want %s", spec, keys, err, want)
+		}
+	}
+}
+
+// TestWideBoxDrawingGlyphs checks border alignment in locales where line drawing uses two cells.
+func TestWideBoxDrawingGlyphs(t *testing.T) {
+	original := runewidth.DefaultCondition
+	t.Cleanup(func() { runewidth.DefaultCondition = original })
+	condition := runewidth.NewCondition()
+	condition.EastAsianWidth = true
+	runewidth.DefaultCondition = condition
+	for _, limit := range []int{0, 31, 32, 14} {
+		table, err := RenderTable(
+			[]map[string]string{{"id": "123", "detail": "华东1 ✅ Test-1234"}},
+			[]Column{{Key: "id", Label: "ID"}, {Key: "detail", Label: "Details"}},
+			TableOptions{Style: "bordered", MaxWidth: limit},
+		)
+		if err != nil {
+			t.Fatal(err)
+		}
+		lines := strings.Split(strings.TrimSuffix(table, "\n"), "\n")
+		width := runewidth.StringWidth(lines[0])
+		for _, line := range lines {
+			if got := runewidth.StringWidth(line); got != width || limit > 0 && got > limit {
+				t.Fatalf("limit %d, border width %d, line width %d:\n%s", limit, width, got, table)
+			}
 		}
 	}
 }

@@ -163,10 +163,11 @@ func TestDoctorLocalFilteringKeepsCompleteSummaryAndExit(t *testing.T) {
 	}
 }
 
+// TestDoctorLocalHelpAndOptionScopeIgnoreMalformedConfig checks diagnostic help and parsing before configuration is loaded.
 func TestDoctorLocalHelpAndOptionScopeIgnoreMalformedConfig(t *testing.T) {
 	for _, args := range [][]string{{"doctor", "local", "--help"}, {"help", "doctor", "local"}} {
 		var stdout bytes.Buffer
-		if err := Run(Config{Args: args, Stdout: &stdout, Config: []byte(`{"profiles":`), Env: func(string) string { return "" }}); err != nil {
+		if err := Run(Config{Args: append([]string{"--lang", "en-GB"}, args...), Stdout: &stdout, Config: []byte(`{"profiles":`), Env: func(string) string { return "" }}); err != nil {
 			t.Fatalf("Run(%v) = %v", args, err)
 		}
 		for _, want := range []string{"ctyun [global options] doctor local", "Global Options:"} {
@@ -212,13 +213,14 @@ func TestDoctorLocalCoversHelpAndRendererErrors(t *testing.T) {
 	silentExitError{}.silentExit()
 }
 
+// TestAbbreviateHomePathCoversHomeStates checks path display with and without a home directory.
 func TestAbbreviateHomePathCoversHomeStates(t *testing.T) {
-	t.Setenv("HOME", "")
+	setTestHome(t, "")
 	if got := abbreviateHomePath("/path"); got != "/path" {
 		t.Fatalf("path without home = %q", got)
 	}
 	home := t.TempDir()
-	t.Setenv("HOME", home)
+	setTestHome(t, home)
 	if got := abbreviateHomePath(home); got != "~" {
 		t.Fatalf("home path = %q", got)
 	}

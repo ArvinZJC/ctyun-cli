@@ -18,6 +18,37 @@ import (
 	coreconfig "github.com/ArvinZJC/ctyun-cli/internal/config"
 )
 
+// TestEmptyConfigInputsPreserveSettings checks that missing script inputs cannot
+// redirect a write to a fallback file or replace a profile credential.
+func TestEmptyConfigInputsPreserveSettings(t *testing.T) {
+	const original = `{"ak":"global-key","sk":"global-secret","profiles":{"prod":{"ak":"saved-key","sk":"saved-secret"}}}`
+	for _, tc := range []struct {
+		name  string
+		args  []string
+		input string
+		key   string
+	}{
+		{"empty path", []string{"--config=", "config", "reset", "--yes"}, "", "error.requires_value"},
+		{"empty short path", []string{"config", "reset", "-C", "", "-y"}, "", "error.requires_value"},
+		{"empty profile", []string{"config", "unset", "ak", "--profile="}, "", "error.requires_value"},
+		{"empty short profile", []string{"-P", "", "config", "set", "warn_deprecated", "false"}, "", "error.requires_value"},
+		{"no input", []string{"config", "profile", "set-secret", "prod", "ak", "--from-stdin"}, "", "error.empty_stdin_credential"},
+		{"line endings only", []string{"config", "profile", "set-secret", "prod", "sk", "--from-stdin"}, "\r\n\n", "error.empty_stdin_credential"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "config.json")
+			mustWrite(t, path, original)
+			var stdout bytes.Buffer
+			err := Run(Config{Args: tc.args, ConfigPath: path, Stdin: strings.NewReader(tc.input), Stdout: &stdout, Stderr: io.Discard})
+			data, readErr := os.ReadFile(path)
+			if readErr != nil || string(data) != original || stdout.Len() != 0 {
+				t.Errorf("unexpected config change or success message, read error = %v, stdout = %q", readErr, stdout.String())
+			}
+			requireDiagnosticKey(t, err, tc.key)
+		})
+	}
+}
+
 // TestFirstConfigSavePublishesOnlyCompletedData checks readers, partial write failures, and a competing creator.
 func TestFirstConfigSavePublishesOnlyCompletedData(t *testing.T) {
 	for _, outcome := range []string{"save", "partial write", "competing save"} {
@@ -241,6 +272,7 @@ func TestConfigSetRetainsFileIdentity(t *testing.T) {
 	}
 }
 
+// TestConfigSetWritesOnlyConfiguredProfileValues checks that implicit defaults stay out of the saved file.
 func TestConfigSetWritesOnlyConfiguredProfileValues(t *testing.T) {
 	configPath := filepath.Join(t.TempDir(), "config.json")
 	runConfigForTest(t, configPath, nil, "config", "set", "region", "bb9fdb42056f11eda1610242ac110002", "--profile", "huadong1")
@@ -349,7 +381,9 @@ func TestConfigSnapshotChecksFileIdentity(t *testing.T) {
 	if err := file.Close(); err != nil {
 		t.Fatal(err)
 	}
-	if err := checkConfigSnapshot(file, path, []byte("{}")); !errors.Is(err, os.ErrClosed) {
+	// Windows can report an invalid handle instead of os.ErrClosed.
+	_, statErr := file.Stat()
+	if err := checkConfigSnapshot(file, path, []byte("{}")); err == nil || !errors.Is(err, errors.Unwrap(statErr)) {
 		t.Fatalf("closed config handle: %v", err)
 	}
 	err = withConfigHandleLock(file, false, func(closed *os.File) error {

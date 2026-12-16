@@ -59,6 +59,12 @@ func (silentExitError) Error() string {
 // silentExit marks an error whose message must not be printed by Execute.
 func (silentExitError) silentExit() {}
 
+// globalOptionUse preserves argument order and the spelling used in diagnostics.
+type globalOptionUse struct {
+	name     string
+	spelling string
+}
+
 // globalOptions carries parsed shared options plus command-owned execution
 // state after command resolution.
 type globalOptions struct {
@@ -78,7 +84,12 @@ type globalOptions struct {
 	Timeout  int
 	Version  bool
 	Help     bool
-	Seen     map[string]string
+	Seen     []globalOptionUse
+}
+
+// hasOption distinguishes an explicit global option from its default value.
+func (opts globalOptions) hasOption(name string) bool {
+	return slices.ContainsFunc(opts.Seen, func(option globalOptionUse) bool { return option.name == name })
 }
 
 // globalOptionHelp describes one global flag for help and completion output.
@@ -679,10 +690,7 @@ func parseGlobalOptions(args []string) (globalOptions, []string, error) {
 			args = slices.Insert(args, i+1, value)
 		}
 		if canonical := canonicalGlobalOption(arg); canonical != "" {
-			if opts.Seen == nil {
-				opts.Seen = make(map[string]string)
-			}
-			opts.Seen[canonical] = original
+			opts.Seen = append(opts.Seen, globalOptionUse{name: canonical, spelling: original})
 		}
 		switch arg {
 		case "--output", "-o":
@@ -712,7 +720,7 @@ func parseGlobalOptions(args []string) (globalOptions, []string, error) {
 			opts.Yes = true
 		case "--wait", "-w":
 			i++
-			if i >= len(args) {
+			if i >= len(args) || strings.TrimSpace(args[i]) == "" {
 				return opts, nil, diagnostic.New("error.requires_value", arg)
 			}
 			opts.Waiter = args[i]
@@ -737,13 +745,13 @@ func parseGlobalOptions(args []string) (globalOptions, []string, error) {
 			opts.Timeout = timeout
 		case "--config", "-C":
 			i++
-			if i >= len(args) {
+			if i >= len(args) || args[i] == "" {
 				return opts, nil, diagnostic.New("error.requires_value", arg)
 			}
 			opts.Config = args[i]
 		case "--profile", "-P":
 			i++
-			if i >= len(args) {
+			if i >= len(args) || args[i] == "" {
 				return opts, nil, diagnostic.New("error.requires_value", arg)
 			}
 			opts.Profile = args[i]
@@ -793,18 +801,32 @@ func canonicalGlobalOption(name string) string {
 	return ""
 }
 
-// validateGlobalOptionScope rejects shared options without behaviour for the
-// selected command context.
+// validateGlobalOptionScope reports the first shared option that does not apply to the command.
 func validateGlobalOptionScope(args []string, opts globalOptions) error {
-	if opts.Output == "raw" && len(args) > 0 && slices.Contains([]string{"config", "doctor", "plugin", "plugins", "update", "upgrade", "version", "completion"}, args[0]) {
-		return diagnostic.New("error.unsupported_output", opts.Output)
-	}
-	for name, spelling := range opts.Seen {
-		if !globalOptionAllowed(args, name) {
-			return diagnostic.New("error.unknown_option", spelling)
+	unsupportedRaw := opts.Output == "raw" && len(args) > 0 && slices.Contains([]string{"config", "doctor", "plugin", "plugins", "update", "upgrade", "version", "completion"}, args[0])
+	if unsupportedRaw {
+		// Only options before the last output selection can take precedence over its error.
+		for i, option := range slices.Backward(opts.Seen) {
+			if option.name == "output" {
+				opts.Seen = opts.Seen[:i]
+				break
+			}
 		}
 	}
+	for _, option := range opts.Seen {
+		if !globalOptionAllowed(args, option.name) {
+			return diagnostic.New("error.unknown_option", option.spelling)
+		}
+	}
+	if unsupportedRaw {
+		return diagnostic.New("error.unsupported_output", opts.Output)
+	}
 	return nil
+}
+
+// isOutputOption identifies explicit output requests shared by reports and plugin listings.
+func isOutputOption(name string) bool {
+	return name == "output" || name == "cols" || name == "no-header" || name == "filter" || name == "sort" || name == "table"
 }
 
 // globalOptionAllowed reports whether a shared option applies to a command.
@@ -823,7 +845,7 @@ func globalOptionAllowed(args []string, name string) bool {
 	if isProduct {
 		return true
 	}
-	outputOption := name == "output" || name == "cols" || name == "no-header" || name == "filter" || name == "sort" || name == "table"
+	outputOption := isOutputOption(name)
 	if command == "doctor" {
 		if len(args) < 2 {
 			return false

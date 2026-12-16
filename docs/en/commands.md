@@ -2,7 +2,9 @@
 
 [Project home](../../README-EN.md) · [简体中文](../zh-CN/commands.md)
 
-These commands do not depend on product plugins. They are useful right after installation for checking the version, reading help, generating completion scripts, or checking network connectivity:
+## Check the installation
+
+You can check the version, read help, generate a completion script and run diagnostics before installing any product plugins.
 
 ```sh
 ctyun --version
@@ -13,19 +15,24 @@ ctyun doctor local
 ctyun doctor network
 ```
 
-Plugin command help becomes available after installing the matching plugin, for example `ctyun help region list`.
+Install the [Region plugin](plugins.md) with `ctyun plugin install region` before trying the Region examples below.
 
 ## Read the help for the installed version
 
-Run `ctyun region` to see its subcommands, then `ctyun region list --help` to see the options and columns for that query. In usage lines, replace `{name}` with a positional argument and `<value>` with an option value. Square brackets mark optional inputs. For a command that requires a resource pool, select its ID from `ctyun region list` and save it in your profile or pass `--region` if the command offers it.
+Run `ctyun region` to see its subcommands, then `ctyun region list --help` to see the options and columns for that query. In usage lines, replace `{name}` with a positional argument and `<value>` with an option value. Square brackets mark optional inputs.
+
+Choose a resource pool ID from `ctyun region list`. How you supply it depends on the command.
+
+- **Positional argument** — Run `ctyun region show` to use the ID saved in your profile. Product commands reject empty positional arguments, so `ctyun region show ""` fails in Bash.
+- **Profile override** — On commands such as `ctyun ecs instance list`, `--region <id>` overrides the saved ID. An empty override (`--region=`) still uses the saved ID. If a script must target a specific pool, check that the ID is non-empty before running the command.
 
 To enable completion for the current Bash session, run `source <(ctyun completion bash)`. Fish users can run `ctyun completion fish | source`. For Zsh, save `ctyun completion zsh` as `_ctyun` in a directory on `fpath` before calling `compinit`. PowerShell users can load the generated script with `ctyun completion powershell | Out-String | Invoke-Expression`. Product suggestions reflect the plugins available to the CLI.
 
 ## Product commands
 
-Dangerous operations prompt for `y/N` confirmation by default; scripts can use `--yes` or `-y` to skip the prompt.
+When a command asks for confirmation, enter `y` or `yes` to proceed. Pressing Enter cancels the operation. Use `--yes` or `-y` in scripts only when you intend to skip confirmation.
 
-Install the Region and ECS plugins before running these examples. For ECS, set the resource pool in your profile or supply `--region <id>` on each command. Replace the example instance ID with one returned for your account.
+For the ECS examples, install the plugin with `ctyun plugin install ecs` and save the resource pool ID in your [profile](configuration.md). Replace the example instance ID with one returned for your account.
 
 ```sh
 ctyun region list
@@ -38,6 +45,8 @@ ctyun ecs instance show c5a7966a-88e7-362b-6e11-c2d8fbfc07ca
 ## Output and filtering
 
 - `--cols`, `--filter`, and `--sort` accept the column labels shown in the table, while stable column keys remain supported. When labels overlap, use the qualified label shown in help or the stable key.
+- Shell completion suggests stable column keys for the selected command. For example, `doctor network` offers `duration`, which is absent from `doctor local`.
+- In table mode, the CLI checks column names, filter syntax and sort keys before asking for confirmation or sending the request.
 - Quote column labels that contain spaces and filter expressions that contain shell metacharacters. For example, `--filter 'Name=*'` matches a displayed name whose literal value is `*`.
 
 ```sh
@@ -50,9 +59,11 @@ ctyun --lang en-GB ecs instance list --filter Status=running --sort "-Instance I
 
 Interactive tables measure Chinese, English, emoji, and other Unicode content by terminal display width and, where possible, wrap at whitespace or common machine-value separators; redirected or piped output retains its natural width. The `bordered`, `compact`, and `plain` styles share the same column-width calculation and wrapping rules.
 
+For binary downloads, choose one of the destinations shown in command help. Use `--output-file download.bin` to save the response to a new file or `--output raw` to stream the bytes to standard output. To replace an existing regular file, use `--overwrite` with `--output-file`.
+
 ## Waiting for resource or task state
 
-Waiters require core `>=0.5.0 <1.0.0`. Use a retrieval command with `--wait <waiter>` to poll until its documented target state is observed. Command help lists applicable waiters, and shell completion offers the same choices. Waiters are checked before a request; incompatible commands and operations without safe polling metadata are rejected. Polling repeats the retrieval command, so use the resource or task identifier returned by the earlier mutation.
+Waiters require core `>=0.5.0 <1.0.0`. Use a retrieval command with `--wait <waiter>` to poll until its documented target state is observed. Command help lists applicable waiters, and shell completion offers the same choices. Before sending a request, the CLI rejects an empty waiter name, a waiter for a different command or an operation without safe polling metadata. Polling repeats the retrieval command, so use the resource or task identifier returned by the earlier mutation.
 
 ```sh
 ctyun ecs instance show {instance_id} --wait ecs.instance.running

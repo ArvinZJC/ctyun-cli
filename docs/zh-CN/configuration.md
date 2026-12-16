@@ -2,7 +2,7 @@
 
 [项目首页](../../README.md) · [English](../en/configuration.md)
 
-实时请求优先从进程环境读取 AK/SK：
+调用天翼云 OpenAPI 时，`ctyun` 优先从进程环境读取各项凭据。[原生存储命令](storage.md)使用独立的凭据。
 
 ```sh
 export CTYUN_AK=...
@@ -13,7 +13,7 @@ export CTYUN_SK=...
 
 ## 配置与配置档案
 
-配置文件按 `--config`、`CTYUN_CONFIG`、`~/.ctyun/config.json` 的顺序选择；`--profile` 优先于 `active_profile`。两者都未设置时，如果仅有一个配置档案，CLI 会自动选用它。如果有多个，请用 `--profile` 指定一个，或设置当前配置档案。
+配置文件按 `--config`、`CTYUN_CONFIG`、`~/.ctyun/config.json` 的顺序选择。`--profile` 优先于 `active_profile`。两者都未设置时，如果仅有一个配置档案，CLI 会自动选用它。如果有多个，请用 `--profile` 指定一个，或设置当前配置档案。要使用默认设置，请省略相应的选项。如果显式为 `--config` 或 `--profile` 传入空值，命令会报错并停止执行。
 
 默认资源池、自定义 API 端点和请求超时来自选定的配置档案。要查看某项设置的实际来源，请运行 `ctyun config explain {key}`。
 
@@ -68,11 +68,17 @@ printf '%s\n' "$CTYUN_AK" | ctyun config profile set-secret prod ak --from-stdin
 printf '%s\n' "$CTYUN_SK" | ctyun config profile set-secret prod sk --from-stdin
 ```
 
-`ctyun config show` 显示已存储的 JSON，并把已保存的 AK/SK 显示为 `aa*****dd` 这样的掩码；未配置的值会被省略。`ctyun config explain` 则显示生效的基础设置，以及每个值最终采用的来源。敏感设置只说明是否已配置，不会显示、掩码、指纹化或以其他方式派生 AK/SK。
+`set-secret` 会去掉输入末尾的换行符。如果剩余内容为空，命令会报错并保留原有配置。要删除已保存的凭据，请使用 `ctyun config profile unset prod ak` 或 `ctyun config profile unset prod sk`。删除后，全局配置中的对应凭据可能会生效。
+
+`ctyun config show` 显示已存储的 JSON，将已保存的 AK/SK 以 `aa*****dd` 这样的掩码形式显示，并省略未配置的值。`ctyun config explain` 显示生效的设置及其来源。对于 AK/SK，该命令只显示各项凭据是否已配置及其来源，不显示凭据值的任何部分。
 
 使用 `ctyun doctor local` 检查配置、凭据、资源池设置和已安装插件，不访问网络或修改本地状态。它会输出所有独立检查结果；存在失败项时退出码为 1，只有警告或跳过项时为 0。使用 `ctyun doctor network` 检查在线下载源和 API 端点。
 
-确认后，`ctyun config reset` 会在配置文件所在目录创建备份，再删除原文件。备份依次尝试 `.bak`、`.bak.2`、`.bak.3` 等后缀，使用第一个未被占用的名称。脚本中可使用 `--yes` 或 `-y` 跳过提示。
+要删除单个配置档案，请运行 `ctyun config profile reset {name}`。其他配置档案和全局设置会保留。如果删除的是当前启用的配置档案，CLI 会清除 `active_profile`。
+
+即使指定了 `--profile`，`ctyun config reset` 也会重置**整个配置文件**。确认后，CLI 会在配置文件所在目录创建备份，再删除原文件。备份依次尝试 `.bak`、`.bak.2`、`.bak.3` 等后缀，使用第一个未被占用的名称。两条重置命令都可以用 `--yes` 或 `-y` 跳过确认。
+
+备份保留原文件的全部内容，包括已保存的凭据。请像保护当前配置文件一样保护备份。
 
 如果另一个 `ctyun` 进程在保存或重置期间修改了配置，命令可能会提示冲突。请先运行 `ctyun config show` 查看当前配置，再决定是否重试。
 

@@ -177,7 +177,7 @@ func TestUpgradeInstallsExplicitSignedSource(t *testing.T) {
 
 	var stdout bytes.Buffer
 	err := Run(Config{
-		Args:              []string{"upgrade", "--source", "github"},
+		Args:              []string{"--lang", "en-GB", "upgrade", "--source", "github"},
 		Stdout:            &stdout,
 		HTTPTransport:     transport,
 		CurrentExecutable: func() (string, error) { return current, nil },
@@ -214,7 +214,7 @@ func TestUpgradeApplyReportsProgressPhases(t *testing.T) {
 
 	var stdout bytes.Buffer
 	err := Run(Config{
-		Args:          []string{"upgrade", "--source", "github"},
+		Args:          []string{"--lang", "en-GB", "upgrade", "--source", "github"},
 		Stdout:        &stdout,
 		Stderr:        &bytes.Buffer{},
 		HTTPTransport: transport,
@@ -304,7 +304,7 @@ func TestUpgradeCheckAutoFallsBackToGitee(t *testing.T) {
 	var stdout bytes.Buffer
 
 	err := Run(Config{
-		Args:   []string{"upgrade", "--check"},
+		Args:   []string{"--lang", "en-GB", "upgrade", "--check"},
 		Stdout: &stdout,
 		Env: func(key string) string {
 			if key == "CTYUN_RELEASE_PUBLIC_KEY" {
@@ -341,7 +341,7 @@ func TestUpgradeCheckReportsUpToDateAndMissingArtifact(t *testing.T) {
 	publicKey, transport := signedReleaseTransport(t, index, nil)
 	var stdout bytes.Buffer
 	if err := Run(Config{
-		Args:          []string{"upgrade", "--check", "--source", "github"},
+		Args:          []string{"--lang", "en-GB", "upgrade", "--check", "--source", "github"},
 		Stdout:        &stdout,
 		HTTPTransport: transport,
 		Env: func(key string) string {
@@ -382,7 +382,7 @@ func TestUpgradeCheckDefaultsToReleaseBuildChannel(t *testing.T) {
 	publicKey, transport := signedReleaseTransport(t, index, nil)
 	var stdout bytes.Buffer
 	if err := Run(Config{
-		Args:          []string{"upgrade", "--check", "--source", "github"},
+		Args:          []string{"--lang", "en-GB", "upgrade", "--check", "--source", "github"},
 		Stdout:        &stdout,
 		HTTPTransport: transport,
 		Env:           releasePublicKeyEnv(publicKey),
@@ -451,7 +451,7 @@ func TestUpgradePropagatesArtifactAndInstallErrors(t *testing.T) {
 		return ""
 	}
 	var stderr bytes.Buffer
-	if err := Run(Config{Args: []string{"upgrade", "--source", "github"}, Stderr: &stderr, Env: env, HTTPTransport: badTransport}); err == nil {
+	if err := Run(Config{Args: []string{"--lang", "en-GB", "upgrade", "--source", "github"}, Stderr: &stderr, Env: env, HTTPTransport: badTransport}); err == nil {
 		t.Fatalf("bad checksum error = %v", err)
 	} else {
 		requireDiagnosticKey(t, err, "error.operation_batch_failed")

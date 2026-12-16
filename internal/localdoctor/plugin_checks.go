@@ -11,28 +11,15 @@ import (
 	"path/filepath"
 	"slices"
 
+	"github.com/ArvinZJC/ctyun-cli/internal/dirlock"
 	"github.com/ArvinZJC/ctyun-cli/internal/doctor"
 	"github.com/ArvinZJC/ctyun-cli/internal/plugin"
 )
 
 // evaluatePlugins checks installed bundles independently and skips installer work directories.
 func evaluatePlugins(input Input, dependencies Dependencies) []Finding {
-	var findings []Finding
-	err := plugin.WithStoreLock(input.PluginRoot, false, func() error {
-		findings = inspectPluginDirectory(input, dependencies)
-		return nil
-	})
-	if err != nil {
-		return []Finding{{Key: CheckPluginDirectory, Target: input.PluginRoot, Status: doctor.StatusFailed,
-			Category: FailureFilesystem, DetailKey: "doctor.local.detail.plugin_directory_unreadable"}}
-	}
-	return findings
-}
-
-// inspectPluginDirectory examines one consistent inventory under the store lock.
-func inspectPluginDirectory(input Input, dependencies Dependencies) []Finding {
 	rootFinding := Finding{Key: CheckPluginDirectory, Target: input.PluginRoot}
-	info, err := dependencies.Stat(input.PluginRoot)
+	info, err := plugin.StatStore(input.PluginRoot, dependencies.Stat)
 	if errors.Is(err, fs.ErrNotExist) {
 		rootFinding.Status = doctor.StatusSkipped
 		rootFinding.DetailKey = "doctor.local.detail.plugin_directory_missing"
@@ -50,15 +37,28 @@ func inspectPluginDirectory(input Input, dependencies Dependencies) []Finding {
 		rootFinding.DetailKey = "doctor.local.detail.plugin_directory_not_directory"
 		return []Finding{rootFinding}
 	}
-	entries, err := dependencies.ReadDir(input.PluginRoot)
+	var findings []Finding
+	err = dirlock.With(input.PluginRoot, false, func() error {
+		entries, readErr := dependencies.ReadDir(input.PluginRoot)
+		if readErr != nil {
+			return readErr
+		}
+		findings = inspectPluginDirectory(input, dependencies, entries)
+		return nil
+	})
 	if err != nil {
 		rootFinding.Status = doctor.StatusFailed
 		rootFinding.Category = FailureFilesystem
 		rootFinding.DetailKey = "doctor.local.detail.plugin_directory_unreadable"
 		return []Finding{rootFinding}
 	}
-	rootFinding.Status = doctor.StatusPassed
-	rootFinding.DetailKey = "doctor.local.detail.plugin_directory_passed"
+	return findings
+}
+
+// inspectPluginDirectory evaluates all bundles while the directory is locked.
+func inspectPluginDirectory(input Input, dependencies Dependencies, entries []fs.DirEntry) []Finding {
+	rootFinding := Finding{Key: CheckPluginDirectory, Target: input.PluginRoot, Status: doctor.StatusPassed,
+		DetailKey: "doctor.local.detail.plugin_directory_passed"}
 	directories := make([]string, 0, len(entries))
 	for _, entry := range entries {
 		if plugin.IsBundleDir(entry) {

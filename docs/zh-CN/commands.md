@@ -2,7 +2,9 @@
 
 [项目首页](../../README.md) · [English](../en/commands.md)
 
-这些命令不依赖产品插件，适合安装后先确认版本、查看帮助、生成补全脚本或检查网络连通性：
+## 检查安装结果
+
+安装产品插件之前，就可以检查版本、查看帮助、生成补全脚本和运行诊断。
 
 ```sh
 ctyun --version
@@ -13,19 +15,24 @@ ctyun doctor local
 ctyun doctor network
 ```
 
-插件命令的帮助会在安装对应插件后可用，例如 `ctyun help region list`。
+运行下方的资源池示例前，请先执行 `ctyun plugin install region` 安装[资源池插件](plugins.md)。
 
 ## 查看当前安装版本的帮助
 
-运行 `ctyun region` 查看子命令，再运行 `ctyun region list --help` 查看这条查询支持的选项和列名。用法中的 `{name}` 表示位置参数，`<value>` 表示选项值，方括号内的输入可以省略。命令需要资源池时，从 `ctyun region list` 的结果中选择 ID，写入配置档案，或在提供 `--region` 的命令上直接指定。
+运行 `ctyun region` 查看子命令，再运行 `ctyun region list --help` 查看这条查询支持的选项和列名。用法中的 `{name}` 表示位置参数，`<value>` 表示选项值，方括号内的输入可以省略。
+
+从 `ctyun region list` 的结果中选择资源池 ID。不同命令指定 ID 的方式有所不同。
+
+- **位置参数**：直接运行 `ctyun region show` 会使用配置档案中保存的 ID。产品命令的位置参数不能为空，因此在 Bash 中运行 `ctyun region show ""` 会报错。
+- **覆盖配置档案中的设置**：对于 `ctyun ecs instance list` 等命令，可使用 `--region <id>` 为本次操作指定资源池。传入空值（`--region=`）时仍会使用配置档案中保存的 ID。如果脚本必须在指定资源池中执行操作，请在运行命令前检查 ID 是否为空。
 
 要在当前 Bash 会话启用补全，运行 `source <(ctyun completion bash)`。Fish 用户可运行 `ctyun completion fish | source`。Zsh 用户可将 `ctyun completion zsh` 的输出保存为 `fpath` 目录下的 `_ctyun` 文件，再调用 `compinit`。PowerShell 用户可运行 `ctyun completion powershell | Out-String | Invoke-Expression` 加载生成的脚本。产品命令的补全候选项取决于当前可用的插件。
 
 ## 产品命令
 
-危险操作默认提示输入 `y/N` 确认；脚本中可使用 `--yes` 或 `-y` 跳过提示。
+命令提示确认时，输入 `y` 或 `yes` 继续，直接按回车则取消操作。脚本中如需跳过确认，可使用 `--yes` 或 `-y`。
 
-运行下列示例前，先安装资源池插件和 ECS 插件。查询 ECS 时，需要在配置档案中设置资源池，或在每条命令上加 `--region <id>`。请将示例实例 ID 换成当前账号查询到的 ID。
+运行 ECS 示例前，请执行 `ctyun plugin install ecs` 安装插件，并在[配置档案](configuration.md)中保存资源池 ID。请将示例中的实例 ID 换成当前账号查询到的 ID。
 
 ```sh
 ctyun region list
@@ -38,6 +45,8 @@ ctyun ecs instance show c5a7966a-88e7-362b-6e11-c2d8fbfc07ca
 ## 输出与筛选
 
 - `--cols`、`--filter` 和 `--sort` 可使用表格中看到的列名，也兼容稳定列键。列名有歧义时，可使用帮助中显示的完整列名或稳定列键。
+- Shell 补全会根据当前命令提示可用的稳定列键。例如，`doctor network` 的补全候选项包含 `duration`，而 `doctor local` 没有这一列。
+- 使用表格输出时，CLI 会在请求确认或发送请求前检查列名、筛选语法和排序键。
 - 列名含空格或筛选表达式含 shell 特殊字符时，请加引号。例如，`--filter '名称=*'` 匹配名称显示值为字面字符 `*` 的行。
 
 ```sh
@@ -50,9 +59,11 @@ ctyun --lang zh-CN ecs instance list --filter 状态=running --sort "-实例 ID"
 
 交互式表格会按终端显示宽度计算中文、英文、Emoji 等 Unicode 内容，并优先在空白或常见机器值分隔符处换行；输出重定向或通过管道传递时则保留自然宽度。`bordered`、`compact` 和 `plain` 样式共用同一套列宽计算和换行规则。
 
+下载二进制内容时，请从命令帮助列出的输出方式中选择一种。使用 `--output-file download.bin` 将响应保存到新文件，或使用 `--output raw` 将原始字节流写入标准输出。要替换已有的常规文件，请在指定输出文件时加上 `--overwrite`。
+
 ## 等待资源或任务状态
 
-等待器需要核心版本 `>=0.5.0 <1.0.0`。在查询命令中使用 `--wait <waiter>`，轮询直到观察到文档定义的目标状态。命令帮助会列出适用的等待器，Shell 补全提供相同选项。发送请求前会检查等待器，拒绝不适用的命令和未声明安全轮询元数据的操作。轮询会重复执行查询命令，因此应使用之前变更操作返回的资源或任务标识。
+等待器需要核心版本 `>=0.5.0 <1.0.0`。在查询命令中使用 `--wait <waiter>`，轮询直到观察到文档定义的目标状态。命令帮助会列出适用的等待器，Shell 补全提供相同选项。如果等待器名称为空、等待器不适用于当前命令，或操作未声明安全轮询元数据，CLI 会在发送请求前报错。轮询会重复执行查询命令，因此应使用之前变更操作返回的资源或任务标识。
 
 ```sh
 ctyun ecs instance show {instance_id} --wait ecs.instance.running

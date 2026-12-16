@@ -33,6 +33,9 @@ func productTransferOptions(command plugin.Command) []commandOption {
 // transferParameter maps command-owned options to private parsed-value keys.
 func transferParameter(name string) string { return "__ctyun_" + strings.ReplaceAll(name, "-", "_") }
 
+// structuredOutputControls require a decoded response for table rendering or polling.
+var structuredOutputControls = []string{"cols", "filter", "sort", "no-header", "table", "wait"}
+
 // validateTransportOutput rejects incompatible controls before IO or confirmation.
 func validateTransportOutput(bundle plugin.Bundle, command plugin.Command, values map[string]string, opts globalOptions) error {
 	operation := bundle.APIs.Operations[command.Operation]
@@ -43,18 +46,12 @@ func validateTransportOutput(bundle plugin.Bundle, command plugin.Command, value
 	if opts.Output == "raw" && operation.Response == nil {
 		return diagnostic.New("error.unsupported_output", opts.Output)
 	}
-	binary := false
-	if operation.Response != nil {
-		for _, variant := range operation.Response.Variants {
-			binary = binary || variant.Format == "binary"
-		}
-	}
-	if binary && destination == "" && opts.Output != "raw" {
+	if plugin.HasBinaryResponse(operation) && destination == "" && opts.Output != "raw" {
 		return diagnostic.New("error.download_destination")
 	}
 	if destination != "" || opts.Output == "raw" {
-		for _, name := range []string{"cols", "filter", "sort", "no-header", "table", "wait"} {
-			if _, ok := opts.Seen[name]; ok {
+		for _, name := range structuredOutputControls {
+			if opts.hasOption(name) {
 				return apicontract.Invalid(name)
 			}
 		}
@@ -62,7 +59,7 @@ func validateTransportOutput(bundle plugin.Bundle, command plugin.Command, value
 			return apicontract.Invalid("wait")
 		}
 		if destination != "" {
-			if _, explicit := opts.Seen["output"]; explicit {
+			if opts.hasOption("output") {
 				return apicontract.Invalid("output")
 			}
 		}
@@ -221,7 +218,9 @@ func printProductGlobalOptions(writer *outputWriter, language string, args []str
 		if rows[i].SortKey == "--output" {
 			option := globalOptionHelp{Short: "-o", Long: "--output", Value: strings.Join(plugin.OutputFormats(operation), "|")}
 			rows[i].Name = formatGlobalOptionNames(option)
-			if operation.Response != nil {
+			if plugin.HasBinaryResponse(operation) {
+				rows[i].Description = helpText("option.output.binary", language)
+			} else if operation.Response != nil {
 				rows[i].Description = helpText("option.output.transport", language)
 			}
 		}
@@ -261,11 +260,5 @@ func resolveExplicitBody(bindings map[string]string, profile coreconfig.Profile,
 
 // productGlobalOptionAllowed keeps binary command help and completion free of table controls.
 func productGlobalOptionAllowed(operation plugin.Operation, name string) bool {
-	if slices.Equal(plugin.OutputFormats(operation), []string{"raw"}) {
-		switch name {
-		case "cols", "filter", "sort", "no-header", "table", "wait":
-			return false
-		}
-	}
-	return true
+	return !slices.Contains(structuredOutputControls, name) || !plugin.HasBinaryResponse(operation)
 }

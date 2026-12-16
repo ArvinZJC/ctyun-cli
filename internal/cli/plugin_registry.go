@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 
 	"github.com/ArvinZJC/ctyun-cli/internal/diagnostic"
@@ -148,7 +149,7 @@ func prepareHostedPluginTargets(root string, source any, names []string, all boo
 }
 
 // listPluginUpdates prints available updates for installed plugins.
-func listPluginUpdates(stdout io.Writer, root string, source any, channel string, transport http.RoundTripper, publicKey string, language string) error {
+func listPluginUpdates(stdout io.Writer, root string, source any, channel string, transport http.RoundTripper, publicKey string, opts globalOptions) error {
 	_, indexBytes, err := readRegistryIndex(source, transport, publicKey)
 	if err != nil {
 		return err
@@ -157,23 +158,34 @@ func listPluginUpdates(stdout io.Writer, root string, source any, channel string
 	if err != nil {
 		return err
 	}
-	return listPluginUpdatesFromIndex(stdout, root, idx, channel, language)
+	return listPluginUpdatesFromIndex(stdout, root, idx, channel, opts)
 }
 
-// listPluginUpdatesFromIndex prints updates from an already loaded index.
-func listPluginUpdatesFromIndex(stdout io.Writer, root string, idx registry.Index, channel string, language string) error {
+// listPluginUpdatesFromIndex keeps the concise update notices unless the
+// caller explicitly requests JSON, a table or a display control.
+func listPluginUpdatesFromIndex(stdout io.Writer, root string, idx registry.Index, channel string, opts globalOptions) error {
 	bundles, err := loadInstalledBundles(root)
 	if err != nil {
 		return err
 	}
+	structured := slices.ContainsFunc(opts.Seen, func(option globalOptionUse) bool { return isOutputOption(option.name) })
+	var rows []map[string]string
 	for _, bundle := range bundles {
+		current := bundle.Manifest.Version
 		artifact, ok := idx.Find(bundle.Manifest.Name, channel)
-		if !ok || version.CompareSemanticVersions(artifact.Version, bundle.Manifest.Version) <= 0 {
+		if !ok || version.CompareSemanticVersions(artifact.Version, current) <= 0 {
 			continue
 		}
-		if err := writeLine(stdout, pluginUpdateAvailableMessage(language, bundle.Manifest.Name, bundle.Manifest.Version, artifact.Version)); err != nil {
+		if structured {
+			rows = append(rows, availablePluginRow(artifact, current, opts.Language))
+			continue
+		}
+		if err := writeLine(stdout, pluginUpdateAvailableMessage(opts.Language, artifact.Name, current, artifact.Version)); err != nil {
 			return err
 		}
+	}
+	if structured {
+		return renderPluginRows(stdout, rows, availablePluginColumns(opts.Language), opts)
 	}
 	return nil
 }

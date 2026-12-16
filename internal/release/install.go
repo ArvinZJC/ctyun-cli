@@ -100,6 +100,10 @@ func ExtractBinary(archivePath, destDir, binaryName string) (binaryPath string, 
 	if binaryPath == "" {
 		return "", diagnostic.New("error.archive_missing_binary", binaryName)
 	}
+	// The tar end marker can precede the gzip checksum. Close alone does not verify it.
+	if _, err := io.Copy(io.Discard, gzipReader); err != nil {
+		return "", err
+	}
 	return binaryPath, nil
 }
 

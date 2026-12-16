@@ -5,7 +5,29 @@
 
 package cli
 
-import "testing"
+import (
+	"bytes"
+	"testing"
+)
+
+// TestRawOutputDiagnosticOrder keeps the effective output selection in argument order.
+func TestRawOutputDiagnosticOrder(t *testing.T) {
+	for _, tc := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"config", "show", "-y", "--output=raw"}, `unknown option "-y"`},
+		{[]string{"-o", "raw", "config", "show", "-y"}, `unsupported output "raw"`},
+		{[]string{"plugin", "list", "-o", "json", "--debug", "--output=raw"}, `unknown option "--debug"`},
+		{[]string{"plugin", "list", "--output=raw", "--debug", "-o", "json"}, `unknown option "--debug"`},
+	} {
+		var stderr bytes.Buffer
+		status := Execute(Config{Args: append([]string{"--lang=en-GB"}, tc.args...), Stderr: &stderr, Config: []byte("{}"), Env: func(string) string { return "" }})
+		if status != 1 || stderr.String() != "Error: "+tc.want+"\n" {
+			t.Errorf("%q returned %d, %q, want error %q", tc.args, status, stderr.String(), tc.want)
+		}
+	}
+}
 
 // TestParseScopedOptionValues verifies finite-value option parsing.
 func TestParseScopedOptionValues(t *testing.T) {

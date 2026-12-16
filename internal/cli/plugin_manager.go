@@ -82,13 +82,13 @@ func runPluginWithOptions(stdout, stderr io.Writer, stdin io.Reader, root, group
 		}
 		if opts.Updates {
 			if opts.Bundled {
-				return listBundledPluginUpdates(stdout, root, opts.Channel, global.Language)
+				return listBundledPluginUpdates(stdout, root, opts.Channel, global)
 			}
 			source, err := resolvePluginSource(opts.Source, getenv)
 			if err != nil {
 				return err
 			}
-			return listPluginUpdates(stdout, root, source, opts.Channel, transport, publicKey, global.Language)
+			return listPluginUpdates(stdout, root, source, opts.Channel, transport, publicKey, global)
 		}
 		return listPlugins(stdout, root, global)
 	case "search":
@@ -403,7 +403,7 @@ func parsePluginUpdateOptions(args []string) (pluginUpdateOptions, error) {
 	opts.Source = parsed.Options["source"]
 	opts.Channel = parsed.Options["channel"]
 	opts.Bundled = parsed.Present["bundled"]
-	if opts.All && opts.Name != "" {
+	if opts.All && len(parsed.Positionals) != 0 {
 		return opts, diagnostic.New("error.plugin_update_all_or_one")
 	}
 	if opts.Bundled && opts.Source != "" {

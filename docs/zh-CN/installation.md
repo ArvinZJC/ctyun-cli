@@ -6,7 +6,7 @@
 
 - **与官方 CLI 的关系**：天翼云已于 2026 年 7 月 2 日发布官方 `ctyun-cli`。本项目是独立维护的非官方实现。[天翼云产品动态](https://www.ctyun.cn/document/11095072/11096774)
 
-  两个工具可以安装在同一个 Shell 环境中。运行 `ctyun-cli` 调用官方工具，运行 `ctyun` 调用本项目。两者均可从环境变量 `CTYUN_AK` 和 `CTYUN_SK` 读取凭据。详见[官方 CLI 指南](https://www.ctyun.cn/document/11095072/11096343)。
+  两个工具可以共存。运行 `ctyun-cli` 调用官方工具，运行 `ctyun` 调用本项目。两者都可以读取 `CTYUN_AK` 和 `CTYUN_SK`。在同一终端中使用时，请核对各自实际使用的账号。[官方 CLI](https://www.ctyun.cn/document/11095072/11095581) 优先读取配置文件中的凭据，[本项目](configuration.md)则优先从环境变量读取 OpenAPI 凭据。
 
   如需在 Go 程序中调用 API，请查阅对应云产品的 SDK 文档。例如，天翼云在[关系数据库 MySQL 版的 SDK 参考](https://www.ctyun.cn/document/10033813/11065649)中提供了 `ctyun-go-sdk.zip` 下载。
 

@@ -20,6 +20,7 @@ import (
 // helpCatalog contains localized core help, help-only hints, and plugin-manager
 // help labels.
 var helpCatalog = map[string]map[string]string{
+	"option.output.binary":    {"en-US": "Write the response bytes to standard output", "en-GB": "Write the response bytes to standard output", "zh-CN": "将响应原始字节写入标准输出"},
 	"option.output.transport": {"en-US": "Choose structured output or exact response bytes", "en-GB": "Choose structured output or exact response bytes", "zh-CN": "选择结构化输出或响应原始字节"},
 	"option.output-file":      {"en-US": "Save the complete response to a file", "en-GB": "Save the complete response to a file", "zh-CN": "将完整响应保存到文件"},
 	"option.overwrite":        {"en-US": "Replace an existing regular output file", "en-GB": "Replace an existing regular output file", "zh-CN": "替换已有的常规输出文件"},
@@ -94,7 +95,7 @@ var helpCatalog = map[string]map[string]string{
 	"config.set.description":                {"en-US": "Set a global config key, or a profile key with --profile", "en-GB": "Set a global config key, or a profile key with --profile", "zh-CN": "设置全局配置键，或配合 --profile 设置配置档案键"},
 	"config.unset.description":              {"en-US": "Unset a global config key, or a profile key with --profile", "en-GB": "Unset a global config key, or a profile key with --profile", "zh-CN": "取消全局配置键，或配合 --profile 取消配置档案键"},
 	"config.reset.description":              {"en-US": "Back up and remove the current config file", "en-GB": "Back up and remove the current config file", "zh-CN": "备份并删除当前配置文件"},
-	"config.option.from_stdin":              {"en-US": "Read the credential value from stdin", "en-GB": "Read the credential value from stdin", "zh-CN": "从标准输入读取凭证值"},
+	"config.option.from_stdin":              {"en-US": "Read a non-empty credential from standard input", "en-GB": "Read a non-empty credential from standard input", "zh-CN": "从标准输入读取非空凭据"},
 	"config.profile.description":            {"en-US": "Manage named config profiles", "en-GB": "Manage named config profiles", "zh-CN": "管理命名配置档案"},
 	"config.profile.list.description":       {"en-US": "List configured profiles", "en-GB": "List configured profiles", "zh-CN": "列出已有配置档案"},
 	"config.profile.use.description":        {"en-US": "Select the active profile", "en-GB": "Select the active profile", "zh-CN": "选择当前配置档案"},
@@ -150,7 +151,7 @@ var helpCatalog = map[string]map[string]string{
 	"option.table":                          {"en-US": "Choose table style", "en-GB": "Choose table style", "zh-CN": "选择表格样式"},
 	"option.timeout":                        {"en-US": "Set the per-request HTTP timeout", "en-GB": "Set the per-request HTTP timeout", "zh-CN": "设置单次 HTTP 请求超时"},
 	"option.config":                         {"en-US": "Read profile configuration from a file", "en-GB": "Read profile configuration from a file", "zh-CN": "从文件读取配置档案"},
-	"option.profile":                        {"en-US": "Select a named profile from the config file", "en-GB": "Select a named profile from the config file", "zh-CN": "从配置文件选择指定档案"},
+	"option.profile":                        {"en-US": "Use a named profile from the config file", "en-GB": "Use a named profile from the config file", "zh-CN": "从配置文件选择指定档案"},
 	"option.debug":                          {"en-US": "Print HTTP request diagnostics to stderr", "en-GB": "Print HTTP request diagnostics to stderr", "zh-CN": "向 stderr 输出 HTTP 请求诊断信息"},
 	"option.version":                        {"en-US": "Print the CLI version", "en-GB": "Print the CLI version", "zh-CN": "输出 CLI 版本"},
 	"option.help":                           {"en-US": "Show help for the command", "en-GB": "Show help for the command", "zh-CN": "显示命令帮助"},
@@ -226,7 +227,8 @@ func printProductCommandHelp(stdout io.Writer, args []string, bundle plugin.Bund
 		writer.Line(recommendation)
 	}
 	writer.Format("\n%s:\n", helpText("usage.heading", language))
-	writer.Line(pluginCommandUsage(command, language))
+	binary := plugin.HasBinaryResponse(bundle.APIs.Operations[command.Operation])
+	writer.Line(pluginCommandUsage(command, binary, language))
 	if rows := pluginCommandArgumentHelpRows(bundle, command, language); len(rows) > 0 {
 		writer.Format("\n%s:\n", helpText("arguments.heading", language))
 		writeAlignedHelpRows(writer, rows, "  ")
@@ -255,6 +257,9 @@ func printProductCommandHelp(stdout io.Writer, args []string, bundle plugin.Bund
 		writer.Format("\n%s:\n", helpText("examples.heading", language))
 		columns := tableColumns(bundle.Tables.Tables[command.Table], language)
 		for _, example := range examples {
+			if binary {
+				example = binaryExample(example, command.Download)
+			}
 			writer.Format("  %s\n", localizedExampleSelectors(example, columns))
 		}
 	}
@@ -847,42 +852,57 @@ func visibleExamples(examples []string) []string {
 	return visible
 }
 
-// localizedExampleSelectors renders table-control examples with visible column
-// labels while leaving command syntax and non-selector values unchanged.
+// exampleSelectors maps table controls to the part of their value that needs localisation.
+var exampleSelectors = map[string]func(string, map[string]string) string{
+	"--cols": localizedColumnList, "-c": localizedColumnList,
+	"--filter": localizedFilterSelector, "-f": localizedFilterSelector,
+	"--sort": localizedSortSelector, "-s": localizedSortSelector,
+}
+
+// hasExampleSelector avoids parsing examples that contain no table controls.
+// The full parser distinguishes real options from text inside quoted values.
+func hasExampleSelector(example string) bool {
+	for word := range strings.FieldsSeq(example) {
+		name, _, _ := strings.Cut(word, "=")
+		if exampleSelectors[name] != nil {
+			return true
+		}
+	}
+	return false
+}
+
+// localizedExampleSelectors translates decoded selectors and preserves the
+// original shell spelling of unrelated arguments and unchanged values.
 func localizedExampleSelectors(example string, columns []output.Column) string {
-	if len(columns) == 0 {
+	if len(columns) == 0 || !hasExampleSelector(example) {
+		return example
+	}
+	fields, values, err := plugin.CommandExampleFields(example)
+	if err != nil {
 		return example
 	}
 	labels := make(map[string]string, len(columns))
 	for _, column := range columns {
 		labels[column.Key] = column.Label
 	}
-	fields := strings.Fields(example)
-	for i := 0; i < len(fields); i++ {
-		switch fields[i] {
-		case "--cols", "-c":
-			if i+1 < len(fields) {
-				fields[i+1] = quoteExampleValue(localizedColumnList(fields[i+1], labels))
-				i++
+	for i := 0; i < len(values); i++ {
+		name, value, inline := strings.Cut(values[i], "=")
+		localize := exampleSelectors[name]
+		if localize == nil || inline && !strings.HasPrefix(name, "--") {
+			continue
+		}
+		prefix := ""
+		if inline {
+			prefix = name + "="
+		} else {
+			i++
+			if i == len(values) {
+				break
 			}
-		case "--filter", "-f":
-			if i+1 < len(fields) {
-				fields[i+1] = quoteExampleValue(localizedFilterSelector(fields[i+1], labels))
-				i++
-			}
-		case "--sort", "-s":
-			if i+1 < len(fields) {
-				fields[i+1] = quoteExampleValue(localizedSortSelector(fields[i+1], labels))
-				i++
-			}
-		default:
-			if value, ok := strings.CutPrefix(fields[i], "--cols="); ok {
-				fields[i] = "--cols=" + quoteExampleValue(localizedColumnList(value, labels))
-			} else if value, ok := strings.CutPrefix(fields[i], "--filter="); ok {
-				fields[i] = "--filter=" + quoteExampleValue(localizedFilterSelector(value, labels))
-			} else if value, ok := strings.CutPrefix(fields[i], "--sort="); ok {
-				fields[i] = "--sort=" + quoteExampleValue(localizedSortSelector(value, labels))
-			}
+			value = values[i]
+		}
+		if translated := localize(value, labels); translated != value {
+			fields[i] = prefix + quoteExampleValue(translated)
 		}
 	}
 	return strings.Join(fields, " ")
@@ -929,15 +949,16 @@ func localizedSortSelector(value string, labels map[string]string) string {
 	return key
 }
 
-// quoteExampleValue quotes rendered selector values only when the shell would
-// otherwise split them.
+// quoteExampleValue keeps a translated selector in one shell argument,
+// protecting literal metacharacters from expansion.
 func quoteExampleValue(value string) string {
-	if !strings.ContainsAny(value, " \t\n") {
-		return value
+	if strings.ContainsAny(value, "'\"\\$`*?[]{};|&()<>\r") {
+		return "'" + strings.ReplaceAll(value, "'", "'\\''") + "'"
 	}
-	escaped := strings.ReplaceAll(value, `\`, `\\`)
-	escaped = strings.ReplaceAll(escaped, `"`, `\"`)
-	return `"` + escaped + `"`
+	if strings.ContainsAny(value, " \t\n") {
+		return `"` + value + `"`
+	}
+	return value
 }
 
 // localizedPluginText resolves plugin-provided localized text.

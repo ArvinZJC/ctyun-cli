@@ -4,7 +4,7 @@
 
 The CLI provides 97 plugins and 7,751 commands for customer-side APIs in self-operated resource pools. Some products or APIs remain unsupported because their public endpoints or request and response contracts cannot be verified. Joint-operation pools and other out-of-scope APIs are excluded. Coverage is based on verified official documentation and does not imply that every API has been tested against a live cloud environment.
 
-Core `0.5.2` supports all plugins in this catalogue. Of these, 46 declare the range `>=0.5.1 <1.0.0`. Plugin versions and release channels remain independent of the core version.
+Core `0.5.3` supports all plugins in this catalogue. Of these, 46 declare the range `>=0.5.1 <1.0.0`. Plugin versions and release channels remain independent of the core version.
 
 When using the following plugins, note their scope, configuration requirements, and limitations:
 

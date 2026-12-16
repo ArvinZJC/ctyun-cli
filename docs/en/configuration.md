@@ -2,7 +2,7 @@
 
 [Project home](../../README-EN.md) · [简体中文](../zh-CN/configuration.md)
 
-Live requests prefer AK/SK from the process environment:
+For CTyun OpenAPI requests, `ctyun` first checks the process environment for each credential. [Native storage commands](storage.md) use separate credentials.
 
 ```sh
 export CTYUN_AK=...
@@ -13,7 +13,7 @@ For each missing environment value, `ctyun` reads the corresponding `ak` or `sk`
 
 ## Configuration and profiles
 
-The config file is selected by `--config`, then `CTYUN_CONFIG`, then `~/.ctyun/config.json`. `--profile` overrides `active_profile`. With neither set, the CLI selects the only configured profile. If several profiles exist, choose one with `--profile` or set an active profile.
+The CLI takes the configuration path from `--config` if supplied. Otherwise, it uses `CTYUN_CONFIG` or, if that is unset, `~/.ctyun/config.json`. The `--profile` option overrides `active_profile`. If neither is set and there is only one profile, the CLI selects it automatically. If several profiles exist, choose one with `--profile` or set an active profile. Omit `--config` or `--profile` to use its default. An explicitly empty value for either option stops the command.
 
 The base region, endpoint override, and request timeout come from the selected profile. To see which source supplies a setting, run `ctyun config explain {key}`.
 
@@ -68,11 +68,17 @@ printf '%s\n' "$CTYUN_AK" | ctyun config profile set-secret prod ak --from-stdin
 printf '%s\n' "$CTYUN_SK" | ctyun config profile set-secret prod sk --from-stdin
 ```
 
-`ctyun config show` displays stored JSON and masks saved AK/SK values like `aa*****dd`; unset values are omitted. `ctyun config explain` instead reports effective base settings and the source that won for each value. Sensitive rows report only whether a value is configured and never reveal, mask, fingerprint, or otherwise derive AK/SK.
+`set-secret` removes trailing line endings. If nothing remains, the command fails and leaves the configuration unchanged. To remove a saved credential, use `ctyun config profile unset prod ak` or `ctyun config profile unset prod sk`. The corresponding top-level credential can then take effect.
+
+`ctyun config show` displays the stored configuration as JSON. It masks saved AK/SK values (for example, `aa*****dd`) and omits unset values. `ctyun config explain` reports the effective settings and their sources. For AK/SK, it shows whether each credential is configured and where it came from, without displaying any part of the value.
 
 Use `ctyun doctor local` to check configuration, credentials, resource pool settings, and installed plugins without network requests or local changes. It reports all independent findings and exits with status 1 if any check fails; warnings and skipped checks exit with status 0. Use `ctyun doctor network` for online source and API endpoint diagnostics.
 
-After confirmation, `ctyun config reset` backs up the configuration beside the original file, then deletes the original. It uses the first available suffix starting with `.bak`, then `.bak.2`, `.bak.3`, and so on. Scripts can use `--yes` or `-y` to skip the prompt.
+To remove one profile, run `ctyun config profile reset {name}`. The other profiles and global settings remain in place. If you remove the active profile, the CLI clears `active_profile`.
+
+`ctyun config reset` affects the **entire configuration file**, even when you specify `--profile`. After confirmation, it saves a backup beside the file, then deletes the original. It uses the first available suffix in the sequence `.bak`, `.bak.2`, `.bak.3` and so on. Both reset commands accept `--yes` or `-y` to skip confirmation.
+
+Backups contain the original file, including any saved credentials. Protect them as you would the active configuration file.
 
 If another `ctyun` process changes the configuration during a save or reset, the command can report a conflict. Check the current settings with `ctyun config show` before retrying.
 
@@ -80,7 +86,7 @@ If another `ctyun` process changes the configuration during a save or reset, the
 
 Supported languages are `zh-CN`, `en-US`, and `en-GB`. Language resolution is `--lang`, then `CTYUN_LANGUAGE`, then profile `language`, then the OS locale. If nothing matches, `zh-CN` is used.
 
-## Work with two profiles
+## Switch between profiles
 
 Use a separate profile for each resource pool or environment you regularly address. Substitute a region ID visible to your account. These commands create or edit the named profile, select it for a single inspection, then make it the default for subsequent commands.
 
@@ -93,7 +99,7 @@ ctyun config profile use staging
 
 If the credentials appear to belong to a different account after switching profiles, run `ctyun --profile staging config explain ak` and repeat for `sk`. An environment value still takes precedence over a profile value. For Windows PowerShell the environment syntax is `$env:CTYUN_AK` and `$env:CTYUN_SK`. Provision secrets through the mechanism you use for the shell or CI job.
 
-## Diagnose the failing layer
+## Troubleshooting
 
 | Symptom | What to check |
 |---|---|

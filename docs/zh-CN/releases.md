@@ -64,7 +64,7 @@ docker run --rm --user 65534:65534 -e HOME=/tmp -v "$PWD/install.sh:/work/instal
 go run ./tools/release --generate-key
 release_dir=$(mktemp -d) &&
   CTYUN_RELEASE_PRIVATE_KEY="<上一步输出的私钥>" \
-  go run ./tools/release --version 0.5.2 --channel stable --out "$release_dir" --gitee-plugin-download-root "https://gitee.com/ArvinZJC/ctyun-cli/releases/download" --platform "$(go env GOOS)/$(go env GOARCH)"
+  go run ./tools/release --version 0.5.3 --channel stable --out "$release_dir" --gitee-plugin-download-root "https://gitee.com/ArvinZJC/ctyun-cli/releases/download" --platform "$(go env GOOS)/$(go env GOARCH)"
 ```
 
 正式发布时，GitHub 仍是源码和 CI 产物的权威来源，Gitee 作为同步镜像提供更稳的国内访问路径。已安装的 `ctyun` 使用签名公钥验证托管的核心及插件索引，并检查归档 SHA-256；引导安装脚本采用[安装指南](installation.md)中说明的信任方式。

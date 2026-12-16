@@ -17,13 +17,36 @@ import (
 // arguments a shell would pass to ctyun. Shell operators and substitutions are
 // deliberately outside the supported example syntax.
 func ParseCommandExample(example string) ([]string, error) {
+	return parseCommandExample(example, nil)
+}
+
+// CommandExampleFields returns each word's original shell spelling and decoded
+// value at matching indices so help can rewrite individual arguments.
+func CommandExampleFields(example string) (fields, values []string, err error) {
+	values, err = parseCommandExample(example, &fields)
+	return fields, values, err
+}
+
+// parseCommandExample records the source spelling on request alongside the decoded arguments.
+func parseCommandExample(example string, fields *[]string) ([]string, error) {
 	runes := []rune(example)
 	var tokens []string
 	var token strings.Builder
+	start := 0
+	finish := func(end int) {
+		tokens = append(tokens, token.String())
+		if fields != nil {
+			*fields = append(*fields, string(runes[start:end]))
+		}
+		token.Reset()
+	}
 	active := false
 	quote := rune(0)
 	for index := 0; index < len(runes); index++ {
 		char := runes[index]
+		if !active {
+			start = index
+		}
 		if quote == '\'' {
 			if char == '\'' {
 				quote = 0
@@ -61,8 +84,7 @@ func ParseCommandExample(example string) ([]string, error) {
 		}
 		if unicode.IsSpace(char) {
 			if active {
-				tokens = append(tokens, token.String())
-				token.Reset()
+				finish(index)
 				active = false
 			}
 			continue
@@ -83,7 +105,7 @@ func ParseCommandExample(example string) ([]string, error) {
 		return nil, fmt.Errorf("unterminated quoted value")
 	}
 	if active {
-		tokens = append(tokens, token.String())
+		finish(len(runes))
 	}
 	if containsCommandSubstitution(tokens) {
 		return nil, fmt.Errorf("shell substitution is not allowed")

@@ -128,17 +128,18 @@ func configExplainValue(setting coreconfig.Setting, language string) string {
 	return value
 }
 
-// configExplainSource renders a human source label plus its safe source name.
+// configExplainSource localises built-in path descriptions while preserving
+// profile names, even when they match a built-in description.
 func configExplainSource(source coreconfig.Source, language string) string {
 	label := messageText("config.explain.source."+string(source.Kind), language)
 	if source.Name == "" || source.Kind == coreconfig.SourceUnset {
 		return label
 	}
 	name := source.Name
-	switch source.Name {
-	case "default config path":
+	switch source {
+	case coreconfig.Source{Kind: coreconfig.SourceDefault, Name: "default config path"}:
 		name = messageText("config.explain.name.default_path", language)
-	case "embedded config path":
+	case coreconfig.Source{Kind: coreconfig.SourceProcess, Name: "embedded config path"}:
 		name = messageText("config.explain.name.process_path", language)
 	}
 	return messagef("config.explain.source_with_name", language, label, name)

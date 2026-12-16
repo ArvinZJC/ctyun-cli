@@ -14,7 +14,7 @@ import (
 )
 
 // pluginCommandUsage formats the runtime usage line for one product command.
-func pluginCommandUsage(command plugin.Command, language string) string {
+func pluginCommandUsage(command plugin.Command, binary bool, language string) string {
 	var usage strings.Builder
 	usage.WriteString("  ctyun [")
 	usage.WriteString(helpText("usage.global", language))
@@ -23,6 +23,12 @@ func pluginCommandUsage(command plugin.Command, language string) string {
 	for _, parameter := range command.Parameters {
 		usage.WriteByte(' ')
 		usage.WriteString(parameterUsageToken(parameter))
+	}
+	if binary {
+		if command.Download {
+			return usage.String() + " (--output raw | --output-file <path> [--overwrite])"
+		}
+		return usage.String() + " --output raw"
 	}
 	for _, option := range productTransferOptions(command) {
 		usage.WriteString(" [--" + option.Name)
@@ -312,4 +318,22 @@ func parameterConditionDescription(command plugin.Command, condition plugin.Para
 		return ""
 	}
 	return fmt.Sprintf(text("conditional.selector", language), parameter.Flag, parameterConditionValue(condition))
+}
+
+// binaryExample adds a local destination without changing the published API inputs.
+func binaryExample(example string, download bool) string {
+	fields, err := plugin.ParseCommandExample(example)
+	if err != nil {
+		return example
+	}
+	for _, field := range fields {
+		name, _, _ := strings.Cut(field, "=")
+		if name == "--output-file" || name == "--output" || name == "-o" {
+			return example
+		}
+	}
+	if download {
+		return example + " --output-file download.bin"
+	}
+	return example + " --output raw"
 }

@@ -9,7 +9,8 @@ import (
 	"io"
 )
 
-// pluginSubcommandSummaries returns public plugin-manager help definitions.
+// pluginSubcommandSummaries declares plugin management options and usage.
+// Only the available listing accepts all channels in a single query.
 func pluginSubcommandSummaries() []subcommandHelp {
 	return []subcommandHelp{
 		{
@@ -32,8 +33,12 @@ func pluginSubcommandSummaries() []subcommandHelp {
 			Name:           "list",
 			DescriptionKey: "plugin.list.description",
 			Usage: []string{
-				globalUsage("plugin list [--available|--updates] [--source <auto|github|gitee>] [--channel <stable|beta|alpha|all>]"),
-				globalUsage("plugins list [--available|--updates] [--source <auto|github|gitee>] [--channel <stable|beta|alpha|all>]"),
+				globalUsage("plugin list"),
+				globalUsage("plugin list --available [--source <auto|github|gitee>] [--channel <stable|beta|alpha|all>]"),
+				globalUsage("plugin list --updates [--source <auto|github|gitee>] [--channel <stable|beta|alpha>]"),
+				globalUsage("plugins list"),
+				globalUsage("plugins list --available [--source <auto|github|gitee>] [--channel <stable|beta|alpha|all>]"),
+				globalUsage("plugins list --updates [--source <auto|github|gitee>] [--channel <stable|beta|alpha>]"),
 			},
 			Options: []pluginOptionSummary{
 				{Name: "--available", Key: "plugin.option.available"},

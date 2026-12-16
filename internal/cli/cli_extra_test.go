@@ -756,7 +756,7 @@ func TestConfigLoadingPathsAndActiveProfileErrors(t *testing.T) {
 	if got, _ := coreconfig.ResolvePath(coreconfig.PathInput{Default: defaultConfigPath()}); got == "" {
 		t.Fatal("ResolvePath did not use user home fallback")
 	}
-	t.Setenv("HOME", "")
+	setTestHome(t, "")
 	if got, _ := coreconfig.ResolvePath(coreconfig.PathInput{Default: defaultConfigPath()}); got != "" {
 		t.Fatalf("ResolvePath without home = %q, want empty", got)
 	}
@@ -967,5 +967,19 @@ func requireDiagnosticKey(t *testing.T, err error, want string) {
 	}
 	if got.MessageKey() != want {
 		t.Fatalf("diagnostic key = %q, want %q", got.MessageKey(), want)
+	}
+}
+
+// TestGlobalScopeReportsFirstSpelling checks both ordering and repeated aliases.
+func TestGlobalScopeReportsFirstSpelling(t *testing.T) {
+	for _, args := range [][]string{
+		{"config", "show", "--debug", "--yes", "-d"},
+		{"--debug", "config", "show", "--yes", "-d"},
+	} {
+		var stderr bytes.Buffer
+		status := Execute(Config{Args: append([]string{"--lang", "en-GB"}, args...), Stderr: &stderr, Env: func(string) string { return "" }, Config: []byte("{}")})
+		if status == 0 || !strings.Contains(stderr.String(), `unknown option "--debug"`) {
+			t.Fatalf("%q returned %d, %q", args, status, stderr.String())
+		}
 	}
 }

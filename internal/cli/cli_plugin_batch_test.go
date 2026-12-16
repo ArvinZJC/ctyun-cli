@@ -7,6 +7,7 @@ package cli
 
 import (
 	"bytes"
+	"encoding/json"
 	"io"
 	"os"
 	"path/filepath"
@@ -16,6 +17,77 @@ import (
 	"github.com/ArvinZJC/ctyun-cli/internal/plugin"
 	"github.com/ArvinZJC/ctyun-cli/internal/version"
 )
+
+// TestPluginUpdateOutputControls checks explicit output requests against a signed registry.
+func TestPluginUpdateOutputControls(t *testing.T) {
+	root := t.TempDir()
+	for _, name := range []string{"one", "two", "current"} {
+		writeVersionedBundle(t, filepath.Join(root, name), name, "1.0.0")
+	}
+	index := []byte(`{"plugins":[
+		{"name":"one","version":"1.1.0","channel":"stable","quality":"reviewed","url":"one.tar.gz"},
+		{"name":"two","version":"1.4.0","channel":"stable","quality":"curated","url":"two.tar.gz"},
+		{"name":"current","version":"1.0.0","channel":"stable","quality":"reviewed","url":"current.tar.gz"},
+		{"name":"absent","version":"2.0.0","channel":"stable","quality":"reviewed","url":"absent.tar.gz"}
+	]}`)
+	key, transport := hostedPluginRegistry(t, index, nil)
+	run := func(t *testing.T, options ...string) string {
+		t.Helper()
+		var out bytes.Buffer
+		err := Run(Config{
+			Args:   append([]string{"plugins", "list", "--updates", "--source", "github"}, options...),
+			Config: []byte("{}"), Stdout: &out, PluginRoot: root,
+			Env: hostedPluginEnv(key), HTTPTransport: transport,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return out.String()
+	}
+	t.Run("JSON", func(t *testing.T) {
+		got := run(t, "-o", "json", "--sort", "-plugin")
+		var rows []map[string]string
+		if err := json.Unmarshal([]byte(got), &rows); err != nil || len(rows) != 2 {
+			t.Errorf("update rows = %q, error = %v", got, err)
+		} else if rows[0]["plugin"] != "two" || rows[1]["plugin"] != "one" || rows[0]["installed_version"] != "1.0.0" || rows[0]["version"] != "1.4.0" {
+			t.Errorf("unexpected update order or versions: %v", rows)
+		}
+	})
+	t.Run("explicit table", func(t *testing.T) {
+		got := run(t, "--lang", "en-GB", "--output", "table")
+		if !strings.Contains(got, "Installed Version") || !strings.Contains(got, "1.4.0") {
+			t.Errorf("explicit update table = %q", got)
+		}
+	})
+	t.Run("empty result", func(t *testing.T) {
+		if got := run(t, "--output=json", "--filter", "plugin=current"); strings.TrimSpace(got) != "[]" {
+			t.Errorf("filtered updates = %q", got)
+		}
+	})
+	t.Run("localised table", func(t *testing.T) {
+		got := run(t, "--lang", "zh-CN", "--filter", "插件=two", "--cols", "插件,已安装版本,版本", "--no-header", "--table", "compact")
+		if strings.Join(strings.Fields(got), " ") != "two 1.0.0 1.4.0" {
+			t.Errorf("update table = %q", got)
+		}
+	})
+}
+
+// TestPluginUpdateCompletion checks that list modes expose only compatible flags and columns.
+func TestPluginUpdateCompletion(t *testing.T) {
+	root := t.TempDir()
+	disableDevelopmentBundledPluginsForTest(t)
+	for _, prefix := range []string{"", "--"} {
+		assertNoCompletions(t, completeArgs([]string{"plugin", "list", "--updates", prefix}, root), "--available")
+		assertNoCompletions(t, completeArgs([]string{"plugins", "list", "--available", prefix}, root), "--updates")
+	}
+	assertNoCompletions(t, completeArgs([]string{"plugin", "list", "--updates", "--channel", ""}, root), "all")
+	assertNoCompletions(t, completeArgs([]string{"plugin", "list", "--channel=all", "--u"}, root), "--updates")
+	assertHasCompletions(t, completeArgs([]string{"plugin", "list", "--channel", "all", "--"}, root), "--available")
+	assertHasCompletions(t, completeArgs([]string{"plugin", "list", "--updates", "--cols", ""}, root), "installed_version", "version", "plugin")
+	assertHasCompletions(t, completeArgs([]string{"plugin", "list", "--available", "--filter=ins"}, root), "--filter=installed_version=")
+	assertHasCompletions(t, completeArgs([]string{"plugin", "search", "one", "--sort", "-ins"}, root), "-installed_version")
+	assertHasCompletions(t, completeArgs([]string{"plugin", "list", "--cols", ""}, root), "commands", "operations")
+}
 
 // TestPluginListAvailableShowsInstallStatusAndOutputOptions joins registry versions with installation state before applying output controls.
 func TestPluginListAvailableShowsInstallStatusAndOutputOptions(t *testing.T) {
@@ -226,6 +298,10 @@ func TestPluginListAndSearchUseBundledRegistryInDevelopmentBuild(t *testing.T) {
 	}
 	if got := updatesOut.String(); !strings.Contains(got, "Update available for \"ecs\": \"0.0.1\" -> \"0.2.0-beta.1\".") {
 		t.Fatalf("bundled updates output mismatch:\n%s", got)
+	}
+	updatesOut.Reset()
+	if err := Run(Config{Args: []string{"plugin", "list", "--updates", "--bundled", "--output", "json"}, Stdout: &updatesOut, PluginRoot: pluginRoot}); err != nil || strings.TrimSpace(updatesOut.String()) != "[]" {
+		t.Fatalf("empty stable updates = %q, error = %v", updatesOut.String(), err)
 	}
 
 	var betaOut bytes.Buffer
