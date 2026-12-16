@@ -333,12 +333,22 @@ func widestCellLine(cell string) int {
 // fits within a positive terminal display-width limit.
 func constrainTableWidths(widths []int, style string, maximum int) []int {
 	constrained := slices.Clone(widths)
-	if maximum <= 0 || len(constrained) == 0 {
-		return constrained
-	}
-	overhead := 2 * (len(constrained) - 1)
+	count := len(constrained)
+	step := 1
+	overhead := 2 * (count - 1)
 	if style != "compact" {
-		overhead = 3*len(constrained) + 1
+		if style == "bordered" {
+			// Box-drawing glyphs occupy two cells in some locales. Fit whole
+			// horizontal strokes even when output has no terminal width limit.
+			step = displayWidth(lightBox.horizontal)
+			for i, width := range constrained {
+				constrained[i] = (width + step - 1) / step * step
+			}
+		}
+		overhead = 2*count + (count+1)*step
+	}
+	if maximum <= 0 || count == 0 {
+		return constrained
 	}
 	available := maximum - overhead
 	const minimumColumnWidth = 2
@@ -356,8 +366,8 @@ func constrainTableWidths(widths []int, style string, maximum int) []int {
 				widest = index
 			}
 		}
-		constrained[widest]--
-		total--
+		constrained[widest] -= step
+		total -= step
 	}
 	return constrained
 }
@@ -545,8 +555,9 @@ func wrappedCellLine(lines []string, index int) string {
 // writeBorder appends one horizontal borderline for the supplied widths.
 func writeBorder(b *strings.Builder, widths []int, left, separator, right, horizontal string) {
 	b.WriteString(left)
+	strokeWidth := displayWidth(horizontal)
 	for i, width := range widths {
-		b.WriteString(strings.Repeat(horizontal, width+2))
+		b.WriteString(strings.Repeat(horizontal, (width+2)/strokeWidth))
 		if i == len(widths)-1 {
 			b.WriteString(right)
 		} else {

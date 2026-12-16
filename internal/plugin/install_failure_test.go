@@ -44,6 +44,26 @@ type archiveCloseFailure struct {
 // Close releases its destination before returning the injected failure.
 func (f archiveCloseFailure) Close() error { _ = f.WriteCloser.Close(); return f.err }
 
+// TestInstallRejectsMissingGzipTrailer covers a complete tar stream with a truncated gzip footer.
+func TestInstallRejectsMissingGzipTrailer(t *testing.T) {
+	archive := filepath.Join(t.TempDir(), "bundle.tar.gz")
+	writeTarGz(t, archive, writeBundle(t, "demo", testCompatibleCoreConstraint()))
+	info, err := os.Stat(archive)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Truncate(archive, info.Size()-8); err != nil {
+		t.Fatal(err)
+	}
+	root := t.TempDir()
+	if _, err := InstallNewVerifiedLocalBundle(archive, root, testCoreVersion()); !errors.Is(err, io.ErrUnexpectedEOF) {
+		t.Errorf("expected a truncated gzip stream, got %v", err)
+	}
+	if entries, err := os.ReadDir(root); err != nil || len(entries) != 0 {
+		t.Fatalf("plugin store after failed installation = %v, %v", entries, err)
+	}
+}
+
 // TestArchiveCloseFailure rejects an archive whose extracted file did not close cleanly.
 func TestArchiveCloseFailure(t *testing.T) {
 	original := openArchiveOutput
@@ -174,5 +194,54 @@ func TestReplacementChecksInstalledManifest(t *testing.T) {
 	}
 	if err := WithStoreLock(filepath.Join(root, "absent"), false, func() error { return os.ErrNotExist }); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("empty inventory: %v", err)
+	}
+}
+
+// TestStoreRejectsFileRoot prevents a regular file from appearing to be an empty plugin store.
+func TestStoreRejectsFileRoot(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "plugins")
+	if err := os.WriteFile(root, []byte("unrelated"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, exclusive := range []bool{false, true} {
+		err := WithStoreLock(root, exclusive, func() error {
+			t.Error("ran a store operation against a file")
+			return nil
+		})
+		if cause, ok := errors.AsType[*os.PathError](err); !ok || cause.Path != root || cause.Err.Error() != "error.plugin_root_not_directory" {
+			t.Errorf("exclusive=%t: %v", exclusive, err)
+		}
+	}
+}
+
+// TestMissingStoreAncestors simulates Windows reporting a missing path below a file.
+func TestMissingStoreAncestors(t *testing.T) {
+	dir := t.TempDir()
+	file := filepath.Join(dir, "file")
+	if err := os.WriteFile(file, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	missing := filepath.Join(dir, "missing", "plugins")
+	if _, err := StatStore(missing, os.Stat); !os.IsNotExist(err) {
+		t.Fatalf("missing parent: %v", err)
+	}
+	root := filepath.Join(file, "nested", "plugins")
+	for _, cause := range []error{nil, os.ErrPermission} {
+		_, err := StatStore(root, func(path string) (os.FileInfo, error) {
+			if path != file {
+				return nil, os.ErrNotExist
+			}
+			if cause != nil {
+				return nil, cause
+			}
+			return os.Stat(path)
+		})
+		if cause != nil {
+			if !errors.Is(err, cause) {
+				t.Fatalf("parent error: %v", err)
+			}
+		} else if pathErr, ok := errors.AsType[*os.PathError](err); !ok || pathErr.Path != root {
+			t.Fatalf("invalid parent treated as a missing store: %v", err)
+		}
 	}
 }

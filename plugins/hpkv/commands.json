@@ -1,0 +1,308 @@
+{
+  "commands": [
+    {
+      "id": "hpkv.instance.list",
+      "path": [
+        "hpkv",
+        "instance",
+        "list"
+      ],
+      "operation": "hpkv.instance.list",
+      "table": "hpkv.instance.list",
+      "parameters": [
+        {
+          "name": "region",
+          "flag": "region",
+          "target": "regionID",
+          "required": false,
+          "description": "Region ID"
+        },
+        {
+          "name": "az_name",
+          "flag": "az-name",
+          "target": "azName",
+          "required": false,
+          "description": "Availability zone name"
+        },
+        {
+          "name": "project_id",
+          "flag": "project-id",
+          "target": "projectID",
+          "required": false,
+          "description": "Enterprise project ID"
+        },
+        {
+          "name": "instance_name",
+          "flag": "instance-name",
+          "target": "instanceName",
+          "required": false,
+          "description": "Instance name or part of it, ignoring case"
+        },
+        {
+          "name": "instance_id",
+          "flag": "instance-id",
+          "target": "instanceID",
+          "required": false,
+          "description": "Instance ID or part of it, ignoring case"
+        },
+        {
+          "name": "cluster_id",
+          "flag": "cluster-id",
+          "target": "clusterID",
+          "required": false,
+          "description": "CCE cluster ID"
+        },
+        {
+          "name": "instance_status",
+          "flag": "instance-status",
+          "target": "instanceStatus",
+          "required": false,
+          "allowed_values": [
+            "available",
+            "creating",
+            "error",
+            "unusable"
+          ],
+          "description": "Instance status"
+        },
+        {
+          "name": "page_no",
+          "flag": "page-no",
+          "target": "pageNo",
+          "required": false,
+          "value_type": "integer",
+          "description": "Page number (default 1)"
+        },
+        {
+          "name": "page_size",
+          "flag": "page-size",
+          "target": "pageSize",
+          "required": false,
+          "value_type": "integer",
+          "description": "Instances per page (1–50, default 10)"
+        }
+      ],
+      "fixture_response": "fixtures/hpkv-instance-list.json",
+      "docs_url": "https://eop.ctyun.cn/ebp/ctapiDocument/search?sid=255&data=298&vid=386&api=24126&isNormal=1",
+      "examples": null,
+      "dangerous": {
+        "confirm": ""
+      }
+    },
+    {
+      "id": "hpkv.instance.show",
+      "path": [
+        "hpkv",
+        "instance",
+        "show",
+        "{instance_id}"
+      ],
+      "operation": "hpkv.instance.show",
+      "table": "hpkv.instance.show",
+      "parameters": [
+        {
+          "name": "region",
+          "flag": "region",
+          "target": "regionID",
+          "required": false,
+          "description": "Region ID"
+        }
+      ],
+      "fixture_response": "fixtures/hpkv-instance-show.json",
+      "docs_url": "https://eop.ctyun.cn/ebp/ctapiDocument/search?sid=255&data=298&vid=386&api=24127&isNormal=1",
+      "examples": [
+        "ctyun hpkv instance show a2d4b927-9511-5a9b-b1de-cfe55779c1ea"
+      ],
+      "dangerous": {
+        "confirm": ""
+      }
+    },
+    {
+      "id": "hpkv.instance.create",
+      "path": [
+        "hpkv",
+        "instance",
+        "create"
+      ],
+      "operation": "hpkv.instance.create",
+      "table": "hpkv.instance.create",
+      "parameters": [
+        {
+          "name": "client_token",
+          "flag": "client-token",
+          "target": "clientToken",
+          "required": false,
+          "description": "Unique token for idempotent order submission"
+        },
+        {
+          "name": "region",
+          "flag": "region",
+          "target": "regionID",
+          "required": false,
+          "description": "Region ID"
+        },
+        {
+          "name": "az_name",
+          "flag": "az-name",
+          "target": "azName",
+          "required": true,
+          "description": "Availability zone name"
+        },
+        {
+          "name": "project_id",
+          "flag": "project-id",
+          "target": "projectID",
+          "required": false,
+          "description": "Enterprise project ID"
+        },
+        {
+          "name": "instance_name",
+          "flag": "instance-name",
+          "target": "instanceName",
+          "required": true,
+          "description": "Unique instance name of 2–63 letters, digits or hyphens, starting with a letter and ending with a letter or digit"
+        },
+        {
+          "name": "spec_type",
+          "flag": "spec-type",
+          "target": "specType",
+          "required": false,
+          "allowed_values": [
+            "basic"
+          ],
+          "description": "Service tier"
+        },
+        {
+          "name": "charge_mode",
+          "flag": "charge-mode",
+          "target": "chargeMode",
+          "required": true,
+          "allowed_values": [
+            "prepaid"
+          ],
+          "description": "Billing mode"
+        },
+        {
+          "name": "deploy_mode",
+          "flag": "deploy-mode",
+          "target": "deployMode",
+          "required": false,
+          "allowed_values": [
+            "cce"
+          ],
+          "description": "Deployment mode"
+        },
+        {
+          "name": "cluster_id",
+          "flag": "cluster-id",
+          "target": "clusterID",
+          "required": true,
+          "description": "CCE cluster ID"
+        },
+        {
+          "name": "node_list",
+          "flag": "node-list",
+          "target": "nodeList",
+          "required": true,
+          "value_type": "object_array",
+          "description": "GPU nodes in the cluster as an array of objects with nodeName"
+        },
+        {
+          "name": "storage_config",
+          "flag": "storage-config",
+          "target": "storageConfig",
+          "required": true,
+          "value_type": "json",
+          "description": "Storage settings including storageType and dramSize"
+        },
+        {
+          "name": "cycle_type",
+          "flag": "cycle-type",
+          "target": "cycleType",
+          "required": true,
+          "allowed_values": [
+            "month"
+          ],
+          "description": "Subscription period unit"
+        },
+        {
+          "name": "cycle_count",
+          "flag": "cycle-count",
+          "target": "cycleCount",
+          "required": true,
+          "value_type": "integer",
+          "allowed_values": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6"
+          ],
+          "description": "Number of months"
+        },
+        {
+          "name": "auto_renew",
+          "flag": "auto-renew",
+          "target": "autoRenew",
+          "required": false,
+          "value_type": "boolean",
+          "description": "Renew the subscription automatically"
+        },
+        {
+          "name": "label_list",
+          "flag": "label-list",
+          "target": "labelList",
+          "required": false,
+          "value_type": "object_array",
+          "description": "Instance tags as an array of key and value pairs"
+        }
+      ],
+      "fixture_response": "fixtures/hpkv-instance-create.json",
+      "docs_url": "https://eop.ctyun.cn/ebp/ctapiDocument/search?sid=255&data=298&vid=386&api=24466&isNormal=1",
+      "examples": [
+        "ctyun hpkv instance create --az-name az1 --instance-name hpkv-kuby7t --charge-mode prepaid --cluster-id f20f0eea86664912bada146c077f175e --node-list '[{\"nodeName\":\"gpu-node-001\"},{\"nodeName\":\"gpu-node-002\"}]' --storage-config '{\"storageType\":\"dram_hpfs\",\"dramSize\":64,\"sfsUID\":\"39aff095-f202-535d-a240-8c3c2311cfd7\"}' --cycle-type month --cycle-count 1"
+      ],
+      "dangerous": {
+        "confirm": "yes",
+        "message": "create"
+      }
+    },
+    {
+      "id": "hpkv.instance.unsubscribe",
+      "path": [
+        "hpkv",
+        "instance",
+        "unsubscribe",
+        "{instance_id}"
+      ],
+      "operation": "hpkv.instance.unsubscribe",
+      "table": "hpkv.instance.unsubscribe",
+      "parameters": [
+        {
+          "name": "client_token",
+          "flag": "client-token",
+          "target": "clientToken",
+          "required": false,
+          "description": "Unique token for idempotent order submission"
+        },
+        {
+          "name": "region",
+          "flag": "region",
+          "target": "regionID",
+          "required": false,
+          "description": "Region ID"
+        }
+      ],
+      "fixture_response": "fixtures/hpkv-instance-unsubscribe.json",
+      "docs_url": "https://eop.ctyun.cn/ebp/ctapiDocument/search?sid=255&data=298&vid=386&api=24467&isNormal=1",
+      "examples": [
+        "ctyun hpkv instance unsubscribe a2d4b927-9511-5a9b-b1de-cfe55779c1ea"
+      ],
+      "dangerous": {
+        "confirm": "yes",
+        "message": "unsubscribe"
+      }
+    }
+  ]
+}

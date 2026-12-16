@@ -162,7 +162,7 @@ func TestWaitFlagPollsUntilWaiterSucceeds(t *testing.T) {
 
 	var stdout bytes.Buffer
 	err := Run(Config{
-		Args:          []string{"--wait", "ecs.instance.running", "ecs", "instance", "show", "ins-demo-1", "--cols", "instance_id"},
+		Args:          []string{"--lang", "en-GB", "--wait", "ecs.instance.running", "ecs", "instance", "show", "ins-demo-1", "--cols", "instance_id"},
 		Stdout:        &stdout,
 		PluginRoot:    pluginRoot,
 		HTTPTransport: transport,
@@ -219,7 +219,7 @@ func TestWaitFlagReportsTimeoutAfterMaxAttempts(t *testing.T) {
 
 	var stdout bytes.Buffer
 	err := Run(Config{
-		Args:          []string{"--wait", "ecs.instance.running", "ecs", "instance", "show", "ins-demo-1", "--cols", "instance_id"},
+		Args:          []string{"--lang", "en-GB", "--wait", "ecs.instance.running", "ecs", "instance", "show", "ins-demo-1", "--cols", "instance_id"},
 		Stdout:        &stdout,
 		PluginRoot:    pluginRoot,
 		HTTPTransport: transport,
@@ -937,7 +937,7 @@ func TestDebugFlagWritesRedactedHTTPDetailsToStderr(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 	err := Run(Config{
 		PluginRoot:    pluginRoot,
-		Args:          []string{"--debug", "ecs", "instance", "list"},
+		Args:          []string{"--lang", "en-GB", "--debug", "ecs", "instance", "list"},
 		Stdout:        &stdout,
 		Stderr:        &stderr,
 		HTTPTransport: transport,

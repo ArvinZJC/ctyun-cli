@@ -246,7 +246,9 @@ func extractTarGz(archivePath, destDir string) (err error) {
 	for {
 		header, err := tarReader.Next()
 		if err == io.EOF {
-			return nil
+			// Read past the tar end marker so gzip checks the trailer before installation.
+			_, err = io.Copy(io.Discard, gzipReader)
+			return err
 		}
 		if err != nil {
 			return err

@@ -155,8 +155,7 @@
           {
             "path": "error",
             "values": [
-              "CTCSSCN_000000",
-              "0"
+              "CTCSSCN_000000"
             ]
           }
         ]
@@ -317,8 +316,7 @@
           {
             "path": "error",
             "values": [
-              "CTCSSCN_000000",
-              "0"
+              "CTCSSCN_000000"
             ]
           }
         ]
@@ -822,6 +820,13 @@
       "headers": {
         "Content-Type": "application/json"
       },
+      "body": {
+        "currentPage": "$param.current_page",
+        "pageSize": "$param.page_size",
+        "param": "$param.param",
+        "paramType": "$param.param_type",
+        "taskId": "$param.task_id"
+      },
       "retryable": true
     },
     "server-security.antivirus.last-scan.show": {
@@ -918,6 +923,43 @@
         "Content-Type": "application/json"
       },
       "retryable": true
+    },
+    "server-security.antivirus.scan.start": {
+      "response": {
+        "variants": [
+          {
+            "status": 200,
+            "format": "json"
+          }
+        ],
+        "success": [
+          {
+            "path": "statusCode",
+            "values": [
+              "200"
+            ]
+          },
+          {
+            "path": "error",
+            "values": [
+              "CTCSSCN_000000"
+            ]
+          }
+        ]
+      },
+      "method": "POST",
+      "path": "/v1/virus/now",
+      "content_type": "application/json",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "agentGuidList": "$param.agent_guid_list",
+        "checkModel": "$param.check_model",
+        "nowEnableScope": "$param.now_enable_scope",
+        "path": "$param.path"
+      },
+      "retryable": false
     },
     "server-security.antivirus.scan.stop": {
       "response": {
@@ -1129,6 +1171,8 @@
         "currentPage": "$param.current_page",
         "framework": "$param.framework",
         "isHighRiskPort": "$param.is_high_risk_port",
+        "itemType": "$param.item_type",
+        "middlewareType": "$param.middleware_type",
         "name": "$param.name",
         "pageSize": "$param.page_size",
         "param": "$param.param",
@@ -1137,6 +1181,7 @@
         "port": "$param.port",
         "process": "$param.process",
         "program": "$param.program",
+        "programFormatType": "$param.program_format_type",
         "runUser": "$param.run_user",
         "selfStart": "$param.self_start",
         "startParam": "$param.start_param",
@@ -2545,13 +2590,15 @@
         "currentPage": "$param.current_page",
         "displayName": "$param.display_name",
         "guardStatus": "$param.guard_status",
+        "osType": "$param.os_type",
         "pageSize": "$param.page_size",
         "param": "$param.param",
         "paramType": "$param.param_type",
         "quotaVersion": "$param.quota_version",
         "regionId": "$profile.region",
         "riskLevel": "$param.risk_level",
-        "serverStatus": "$param.server_status"
+        "serverStatus": "$param.server_status",
+        "tagNames": "$param.tag_names"
       },
       "retryable": true
     },
@@ -2626,13 +2673,15 @@
         "currentPage": "$param.current_page",
         "displayName": "$param.display_name",
         "guardStatus": "$param.guard_status",
+        "osType": "$param.os_type",
         "pageSize": "$param.page_size",
         "param": "$param.param",
         "paramType": "$param.param_type",
         "quotaVersion": "$param.quota_version",
         "regionId": "$profile.region",
         "riskLevel": "$param.risk_level",
-        "serverStatus": "$param.server_status"
+        "serverStatus": "$param.server_status",
+        "tagNames": "$param.tag_names"
       },
       "retryable": true
     },
@@ -3521,11 +3570,11 @@
         "Content-Type": "application/json"
       },
       "body": {
-        "azName": "$param.az_name",
         "currentPage": "$param.current_page",
         "pageSize": "$param.page_size",
         "param": "$param.param",
-        "regionId": "$profile.region"
+        "paramType": "$param.param_type",
+        "quotaVersion": "$param.quota_version"
       },
       "retryable": true
     },
@@ -3594,9 +3643,7 @@
       "path": "/v1/quota/overview",
       "content_type": "application/json",
       "headers": {
-        "Content-Type": "application/json",
-        "regionid": "$profile.region",
-        "urlType": "CTAPI"
+        "Content-Type": "application/json"
       },
       "retryable": true
     },
@@ -4052,7 +4099,8 @@
       },
       "body": {
         "agentGuid": "$param.agent_guid",
-        "vulAnnouncementId": "$param.vul_announcement_id"
+        "vulAnnouncementId": "$param.vul_announcement_id",
+        "vulTypeCode": "$param.vul_type_code"
       },
       "retryable": true
     },

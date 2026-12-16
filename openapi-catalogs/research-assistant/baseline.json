@@ -475,6 +475,32 @@
           "cli_flag": "dind-enabled",
           "table_target": "",
           "example": true
+        },
+        {
+          "name": "useIdleResource",
+          "location": "body",
+          "required": false,
+          "type": "Boolean",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "是否开启闲时借用，true-开启，false-不开启，默认不开启，计费模式为专属资源池时可进行配置，开启后，开发机将自动调度至公共闲时队列；请注意：该模式下开发机可能因资源不足被抢占而随时停止，请谨慎开启",
+          "descriptions": {
+            "en-GB": "Borrow idle capacity for a dedicated pool. The machine may be stopped when capacity is reclaimed",
+            "en-US": "Borrow idle capacity for a dedicated pool. The machine may be stopped when capacity is reclaimed",
+            "zh-CN": "专属资源池是否借用闲时资源，资源被抢占时开发机可能停机"
+          },
+          "help_descriptions": {
+            "en-GB": "Borrow idle capacity for a dedicated pool. The machine may be stopped when capacity is reclaimed",
+            "en-US": "Borrow idle capacity for a dedicated pool. The machine may be stopped when capacity is reclaimed",
+            "zh-CN": "专属资源池是否借用闲时资源，资源被抢占时开发机可能停机"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "use_idle_resource",
+          "cli_flag": "use-idle-resource",
+          "table_target": "",
+          "example": false
         }
       ],
       "response": {
@@ -1056,6 +1082,32 @@
           "cli_flag": "image-tag",
           "table_target": "",
           "example": "v1"
+        },
+        {
+          "name": "projectId",
+          "location": "body",
+          "required": false,
+          "type": "String",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "企业项目id，默认为default项目，值为\"0\"",
+          "descriptions": {
+            "en-GB": "Enterprise project ID (default 0)",
+            "en-US": "Enterprise project ID (default 0)",
+            "zh-CN": "企业项目 ID（默认 0）"
+          },
+          "help_descriptions": {
+            "en-GB": "Enterprise project ID (default 0)",
+            "en-US": "Enterprise project ID (default 0)",
+            "zh-CN": "企业项目 ID（默认 0）"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "project_id",
+          "cli_flag": "project-id",
+          "table_target": "",
+          "example": "0"
         }
       ],
       "response": {
@@ -1113,7 +1165,8 @@
         "imageName": "minimal-test",
         "imageTag": "v0.0.2",
         "orgId": 99,
-        "orgRegionId": 1
+        "orgRegionId": 1,
+        "projectId": "0"
       },
       "example_response": null
     },
@@ -1519,7 +1572,7 @@
         "schema_version": 1,
         "status": 200,
         "headers": null,
-        "body_base64": "eyJyZXR1cm5PYmoiOiB7InJlcXVlc3RJZCI6ICI2ZTRlZmY5ZjhlNjM0YTkxN2FlMTk1MGJjYTFkNzFhZCIsICJzdGF0dXMiOiB7ImNvZGUiOiAib2siLCAibWVzc2FnZSI6ICLmk43kvZzmiJDlip8ifSwgInN0b3JhZ2VSZXNlYXJjaCI6IHsic3RvcmFnZUlkIjogNTYxLCAic3RvcmFnZU5hbWUiOiAicmVzZWFyY2gtc3RvcmFnZS1yOWZkYmEwIiwgInZvbHVtZVNpemUiOiAxMCwgInJlc291cmNlSWQiOiAxMDQwLCAicmVzb3VyY2VOYW1lIjogImh1MTAtc2ZzLTgzOSIsICJyZWdpb25JZCI6IDE5NCwgInNwZWNOYW1lIjogIkJDX1NUTy7ln7rnoYDmgKfog73niYgiLCAic3RhdGUiOiAiQ3JlYXRlZCIsICJzcGVjSWQiOiAzMDcyLCAiY3JlYXRlVGltZSI6ICIyMDI0LTExLTE4VDE0OjUxOjEwKzA4OjAwIiwgInByb3ZpZGVyIjogIlNGUyIsICJ1dWlkIjogIjk0YWM2YjFkLThmZjQtNGI2Zi04NzZkLTEyNzM2ZmU0YjI4MiIsICJjaHVua1NpemUiOiAxMDQ4NTc2LCAicXBzIjogNSwgInByb2plY3RJZCI6ICIwIiwgInByb2plY3ROYW1lIjogImRlZmF1bHQifX0sICJzdGF0dXNDb2RlIjogIjIwMCIsICJtZXNzYWdlIjogIuaTjeS9nOaIkOWKnyIsICJlcnJvciI6ICIifQ=="
+        "body_base64": "eyJyZXR1cm5PYmoiOiB7InJlcXVlc3RJZCI6ICI2ZTRlZmY5ZjhlNjM0YTkxN2FlMTk1MGJjYTFkNzFhZCIsICJzdGF0dXMiOiB7ImNvZGUiOiAib2siLCAibWVzc2FnZSI6ICLmk43kvZzmiJDlip8ifSwgInN0b3JhZ2VSZXNlYXJjaCI6IHsic3RvcmFnZUlkIjogNTYxLCAic3RvcmFnZU5hbWUiOiAicmVzZWFyY2gtc3RvcmFnZS1yOWZkYmEwIiwgInZvbHVtZVNpemUiOiAxMCwgInJlc291cmNlSWQiOiAxMDQwLCAicmVzb3VyY2VOYW1lIjogImh1MTAtc2ZzLTgzOSIsICJyZWdpb25JZCI6IDE5NCwgInNwZWNOYW1lIjogIkJDX1NUTy7ln7rnoYDmgKfog73niYgiLCAic3RhdGUiOiAiQ3JlYXRlZCIsICJzcGVjSWQiOiAzMDcyLCAiY3JlYXRlVGltZSI6ICIyMDI0LTExLTE4VDE0OjUxOjEwKzA4OjAwIiwgInByb3ZpZGVyIjogIlNGUyIsICJ1dWlkIjogIjk0YWM2YjFkLThmZjQtNGI2Zi04NzZkLTEyNzM2ZmU0YjI4MiIsICJjaHVua1NpemUiOiAxMDQ4NTc2LCAicXBzIjogNSwgInByb2plY3RJZCI6ICIwIiwgInByb2plY3ROYW1lIjogImRlZmF1bHQiLCAic3BhY2VFbmFibGUiOiBmYWxzZX19LCAic3RhdHVzQ29kZSI6ICIyMDAiLCAibWVzc2FnZSI6ICLmk43kvZzmiJDlip8iLCAiZXJyb3IiOiAiIn0="
       },
       "id": "research-assistant.storage.show",
       "api_id": "21416",
@@ -1715,6 +1768,13 @@
             "label_en": "Project Name",
             "label_zh": "企业项目名称",
             "description": "default"
+          },
+          {
+            "key": "space_enable",
+            "path": "spaceEnable",
+            "label_en": "Dedicated Spaces Enabled",
+            "label_zh": "已开启专属空间",
+            "description": "是否开启专属空间功能，默认不开启"
           }
         ]
       },
@@ -4664,7 +4724,7 @@
         "schema_version": 1,
         "status": 200,
         "headers": null,
-        "body_base64": "eyJyZXR1cm5PYmoiOiB7InJlcXVlc3RJZCI6ICIiLCAic3BlY3MiOiBbeyJkZXNjcmlwdGlvbiI6ICIiLCAiaWQiOiAzMDM0LCAicXVvdGFDcHUiOiAyLCAicXVvdGFHcHUiOiAxLCAicXVvdGFNZW0iOiA0LCAic2VsbG91dCI6ICJVTlNPTERPVVQiLCAic3BlY1R5cGUiOiAiR1BVIiwgImdwdU1vZGVsIjogIk5WSURJQS1BODAwLVNYTTQtNDBHQiIsICJncHVNZW0iOiAiMjQifSwgeyJkZXNjcmlwdGlvbiI6ICIiLCAiaWQiOiAzMDM3LCAicXVvdGFDcHUiOiAyLCAicXVvdGFHcHUiOiAxLCAicXVvdGFNZW0iOiA2LCAic2VsbG91dCI6ICJVTlNPTERPVVQiLCAic3BlY1R5cGUiOiAiR1BVIiwgImdwdU1vZGVsIjogIk5WSURJQS1BODAwLVNYTTQtNDBHQiIsICJncHVNZW0iOiAiMjQifSwgeyJkZXNjcmlwdGlvbiI6ICIiLCAiaWQiOiAzMDM4LCAicXVvdGFDcHUiOiAyLCAicXVvdGFHcHUiOiAxLCAicXVvdGFNZW0iOiA4LCAic2VsbG91dCI6ICJVTlNPTERPVVQiLCAic3BlY1R5cGUiOiAiR1BVIiwgImdwdU1vZGVsIjogIk5WSURJQS1BODAwLVNYTTQtNDBHQiIsICJncHVNZW0iOiAiMjQifSwgeyJkZXNjcmlwdGlvbiI6ICIiLCAiaWQiOiAzMDMwLCAicXVvdGFDcHUiOiA0LCAicXVvdGFHcHUiOiAxLCAicXVvdGFNZW0iOiA4LCAic2VsbG91dCI6ICJVTlNPTERPVVQiLCAic3BlY1R5cGUiOiAiR1BVIiwgImdwdU1vZGVsIjogIk5WSURJQS1BODAwLVNYTTQtNDBHQiIsICJncHVNZW0iOiAiMjQifSwgeyJkZXNjcmlwdGlvbiI6ICIiLCAiaWQiOiAzMDMxLCAicXVvdGFDcHUiOiA0LCAicXVvdGFHcHUiOiAxLCAicXVvdGFNZW0iOiAxMCwgInNlbGxvdXQiOiAiVU5TT0xET1VUIiwgInNwZWNUeXBlIjogIkdQVSIsICJncHVNb2RlbCI6ICJOVklESUEtQTgwMC1TWE00LTQwR0IiLCAiZ3B1TWVtIjogIjI0In0sIHsiZGVzY3JpcHRpb24iOiAiIiwgImlkIjogMzAyOCwgInF1b3RhQ3B1IjogNiwgInF1b3RhR3B1IjogMSwgInF1b3RhTWVtIjogMjQsICJzZWxsb3V0IjogIlVOU09MRE9VVCIsICJzcGVjVHlwZSI6ICJHUFUiLCAiZ3B1TW9kZWwiOiAiTlZJRElBLUE4MDAtU1hNNC00MEdCIiwgImdwdU1lbSI6ICIyNCJ9LCB7ImRlc2NyaXB0aW9uIjogImhybiIsICJpZCI6IDUsICJxdW90YUNwdSI6IDIsICJxdW90YUdwdSI6IDAsICJxdW90YU1lbSI6IDQsICJzZWxsb3V0IjogIlVOU09MRE9VVCIsICJzcGVjVHlwZSI6ICJHRU5FUkFMIiwgImdwdU1vZGVsIjogIk5WSURJQS1BMTAwIiwgImdwdU1lbSI6ICIxMDAifSwgeyJkZXNjcmlwdGlvbiI6ICJocm4iLCAiaWQiOiA2LCAicXVvdGFDcHUiOiAyLCAicXVvdGFHcHUiOiAwLCAicXVvdGFNZW0iOiA0LCAic2VsbG91dCI6ICJVTlNPTERPVVQiLCAic3BlY1R5cGUiOiAiR0VORVJBTCIsICJncHVNb2RlbCI6ICJOVklESUEtQTEwMCIsICJncHVNZW0iOiAiMTAwIn0sIHsiZGVzY3JpcHRpb24iOiAiIiwgImlkIjogMzAwOSwgInF1b3RhQ3B1IjogNCwgInF1b3RhR3B1IjogMCwgInF1b3RhTWVtIjogOCwgInNlbGxvdXQiOiAiVU5TT0xET1VUIiwgInNwZWNUeXBlIjogIkdFTkVSQUwiLCAiZ3B1TW9kZWwiOiAiTlZJRElBLUExMDAiLCAiZ3B1TWVtIjogIjEwMCJ9LCB7ImRlc2NyaXB0aW9uIjogIumAmueUqOWkp+aVsOaNrua1i+ivlSIsICJpZCI6IDMwMzUsICJxdW90YUNwdSI6IDg4LCAicXVvdGFHcHUiOiAwLCAicXVvdGFNZW0iOiA4ODgsICJzZWxsb3V0IjogIlNPTERPVVQiLCAic3BlY1R5cGUiOiAiR0VORVJBTCIsICJncHVNb2RlbCI6ICJOVklESUEtQTEwMCIsICJncHVNZW0iOiAiMTAwIn1dLCAic3RhdHVzIjogeyJjb2RlIjogIm9rIiwgIm1lc3NhZ2UiOiAi5pON5L2c5oiQ5YqfIn0sICJ0b3RhbFJlY29yZCI6IDEwfSwgInN0YXR1c0NvZGUiOiAiMjAwIiwgIm1lc3NhZ2UiOiAi5pON5L2c5oiQ5YqfIiwgImVycm9yIjogIiJ9"
+        "body_base64": "eyJyZXR1cm5PYmoiOiB7InJlcXVlc3RJZCI6ICIiLCAic3BlY3MiOiBbeyJkZXNjcmlwdGlvbiI6ICIiLCAiaWQiOiAzMDM0LCAicXVvdGFDcHUiOiAyLCAicXVvdGFHcHUiOiAxLCAicXVvdGFNZW0iOiA0LCAic2VsbG91dCI6ICJVTlNPTERPVVQiLCAic3BlY1R5cGUiOiAiR1BVIiwgImdwdU1vZGVsIjogIk5WSURJQS1BODAwLVNYTTQtNDBHQiIsICJncHVNZW0iOiAiMjQiLCAiY29tcG9uZW50U3BlY3MiOiBbeyJjb21wb25lbnRUeXBlIjogIkdQVSIsICJiaWxsaW5nU3BlYyI6ICJHUFUuTlZJRElBLUE4MDAtU1hNNC00MEdCIn0sIHsiY29tcG9uZW50VHlwZSI6ICJDUFUiLCAiYmlsbGluZ1NwZWMiOiAiQ09NTU9OIn0sIHsiY29tcG9uZW50VHlwZSI6ICJNRU0iLCAiYmlsbGluZ1NwZWMiOiAiQ09NTU9OIn1dfSwgeyJkZXNjcmlwdGlvbiI6ICIiLCAiaWQiOiAzMDM3LCAicXVvdGFDcHUiOiAyLCAicXVvdGFHcHUiOiAxLCAicXVvdGFNZW0iOiA2LCAic2VsbG91dCI6ICJVTlNPTERPVVQiLCAic3BlY1R5cGUiOiAiR1BVIiwgImdwdU1vZGVsIjogIk5WSURJQS1BODAwLVNYTTQtNDBHQiIsICJncHVNZW0iOiAiMjQiLCAiY29tcG9uZW50U3BlY3MiOiBbeyJjb21wb25lbnRUeXBlIjogIkdQVSIsICJiaWxsaW5nU3BlYyI6ICJHUFUuTlZJRElBLUE4MDAtU1hNNC00MEdCIn0sIHsiY29tcG9uZW50VHlwZSI6ICJDUFUiLCAiYmlsbGluZ1NwZWMiOiAiQ09NTU9OIn0sIHsiY29tcG9uZW50VHlwZSI6ICJNRU0iLCAiYmlsbGluZ1NwZWMiOiAiQ09NTU9OIn1dfSwgeyJkZXNjcmlwdGlvbiI6ICIiLCAiaWQiOiAzMDM4LCAicXVvdGFDcHUiOiAyLCAicXVvdGFHcHUiOiAxLCAicXVvdGFNZW0iOiA4LCAic2VsbG91dCI6ICJVTlNPTERPVVQiLCAic3BlY1R5cGUiOiAiR1BVIiwgImdwdU1vZGVsIjogIk5WSURJQS1BODAwLVNYTTQtNDBHQiIsICJncHVNZW0iOiAiMjQiLCAiY29tcG9uZW50U3BlY3MiOiBbeyJjb21wb25lbnRUeXBlIjogIkdQVSIsICJiaWxsaW5nU3BlYyI6ICJHUFUuTlZJRElBLUE4MDAtU1hNNC00MEdCIn0sIHsiY29tcG9uZW50VHlwZSI6ICJDUFUiLCAiYmlsbGluZ1NwZWMiOiAiQ09NTU9OIn0sIHsiY29tcG9uZW50VHlwZSI6ICJNRU0iLCAiYmlsbGluZ1NwZWMiOiAiQ09NTU9OIn1dfSwgeyJkZXNjcmlwdGlvbiI6ICIiLCAiaWQiOiAzMDMwLCAicXVvdGFDcHUiOiA0LCAicXVvdGFHcHUiOiAxLCAicXVvdGFNZW0iOiA4LCAic2VsbG91dCI6ICJVTlNPTERPVVQiLCAic3BlY1R5cGUiOiAiR1BVIiwgImdwdU1vZGVsIjogIk5WSURJQS1BODAwLVNYTTQtNDBHQiIsICJncHVNZW0iOiAiMjQiLCAiY29tcG9uZW50U3BlY3MiOiBbeyJjb21wb25lbnRUeXBlIjogIkdQVSIsICJiaWxsaW5nU3BlYyI6ICJHUFUuTlZJRElBLUE4MDAtU1hNNC00MEdCIn0sIHsiY29tcG9uZW50VHlwZSI6ICJDUFUiLCAiYmlsbGluZ1NwZWMiOiAiQ09NTU9OIn0sIHsiY29tcG9uZW50VHlwZSI6ICJNRU0iLCAiYmlsbGluZ1NwZWMiOiAiQ09NTU9OIn1dfSwgeyJkZXNjcmlwdGlvbiI6ICIiLCAiaWQiOiAzMDMxLCAicXVvdGFDcHUiOiA0LCAicXVvdGFHcHUiOiAxLCAicXVvdGFNZW0iOiAxMCwgInNlbGxvdXQiOiAiVU5TT0xET1VUIiwgInNwZWNUeXBlIjogIkdQVSIsICJncHVNb2RlbCI6ICJOVklESUEtQTgwMC1TWE00LTQwR0IiLCAiZ3B1TWVtIjogIjI0IiwgImNvbXBvbmVudFNwZWNzIjogW3siY29tcG9uZW50VHlwZSI6ICJHUFUiLCAiYmlsbGluZ1NwZWMiOiAiR1BVLk5WSURJQS1BODAwLVNYTTQtNDBHQiJ9LCB7ImNvbXBvbmVudFR5cGUiOiAiQ1BVIiwgImJpbGxpbmdTcGVjIjogIkNPTU1PTiJ9LCB7ImNvbXBvbmVudFR5cGUiOiAiTUVNIiwgImJpbGxpbmdTcGVjIjogIkNPTU1PTiJ9XX0sIHsiZGVzY3JpcHRpb24iOiAiIiwgImlkIjogMzAyOCwgInF1b3RhQ3B1IjogNiwgInF1b3RhR3B1IjogMSwgInF1b3RhTWVtIjogMjQsICJzZWxsb3V0IjogIlVOU09MRE9VVCIsICJzcGVjVHlwZSI6ICJHUFUiLCAiZ3B1TW9kZWwiOiAiTlZJRElBLUE4MDAtU1hNNC00MEdCIiwgImdwdU1lbSI6ICIyNCIsICJjb21wb25lbnRTcGVjcyI6IFt7ImNvbXBvbmVudFR5cGUiOiAiR1BVIiwgImJpbGxpbmdTcGVjIjogIkdQVS5OVklESUEtQTgwMC1TWE00LTQwR0IifSwgeyJjb21wb25lbnRUeXBlIjogIkNQVSIsICJiaWxsaW5nU3BlYyI6ICJDT01NT04ifSwgeyJjb21wb25lbnRUeXBlIjogIk1FTSIsICJiaWxsaW5nU3BlYyI6ICJDT01NT04ifV19LCB7ImRlc2NyaXB0aW9uIjogImhybiIsICJpZCI6IDUsICJxdW90YUNwdSI6IDIsICJxdW90YUdwdSI6IDAsICJxdW90YU1lbSI6IDQsICJzZWxsb3V0IjogIlVOU09MRE9VVCIsICJzcGVjVHlwZSI6ICJHRU5FUkFMIiwgImdwdU1vZGVsIjogIk5WSURJQS1BMTAwIiwgImdwdU1lbSI6ICIxMDAiLCAiY29tcG9uZW50U3BlY3MiOiBbeyJjb21wb25lbnRUeXBlIjogIkdQVSIsICJiaWxsaW5nU3BlYyI6ICJHUFUuTlZJRElBLUE4MDAtU1hNNC00MEdCIn0sIHsiY29tcG9uZW50VHlwZSI6ICJDUFUiLCAiYmlsbGluZ1NwZWMiOiAiQ09NTU9OIn0sIHsiY29tcG9uZW50VHlwZSI6ICJNRU0iLCAiYmlsbGluZ1NwZWMiOiAiQ09NTU9OIn1dfSwgeyJkZXNjcmlwdGlvbiI6ICJocm4iLCAiaWQiOiA2LCAicXVvdGFDcHUiOiAyLCAicXVvdGFHcHUiOiAwLCAicXVvdGFNZW0iOiA0LCAic2VsbG91dCI6ICJVTlNPTERPVVQiLCAic3BlY1R5cGUiOiAiR0VORVJBTCIsICJncHVNb2RlbCI6ICJOVklESUEtQTEwMCIsICJncHVNZW0iOiAiMTAwIiwgImNvbXBvbmVudFNwZWNzIjogW3siY29tcG9uZW50VHlwZSI6ICJDUFUiLCAiYmlsbGluZ1NwZWMiOiAiQ09NTU9OIn0sIHsiY29tcG9uZW50VHlwZSI6ICJNRU0iLCAiYmlsbGluZ1NwZWMiOiAiQ09NTU9OIn1dfSwgeyJkZXNjcmlwdGlvbiI6ICIiLCAiaWQiOiAzMDA5LCAicXVvdGFDcHUiOiA0LCAicXVvdGFHcHUiOiAwLCAicXVvdGFNZW0iOiA4LCAic2VsbG91dCI6ICJVTlNPTERPVVQiLCAic3BlY1R5cGUiOiAiR0VORVJBTCIsICJncHVNb2RlbCI6ICJOVklESUEtQTEwMCIsICJncHVNZW0iOiAiMTAwIiwgImNvbXBvbmVudFNwZWNzIjogW3siY29tcG9uZW50VHlwZSI6ICJDUFUiLCAiYmlsbGluZ1NwZWMiOiAiQ09NTU9OIn0sIHsiY29tcG9uZW50VHlwZSI6ICJNRU0iLCAiYmlsbGluZ1NwZWMiOiAiQ09NTU9OIn1dfSwgeyJkZXNjcmlwdGlvbiI6ICLpgJrnlKjlpKfmlbDmja7mtYvor5UiLCAiaWQiOiAzMDM1LCAicXVvdGFDcHUiOiA4OCwgInF1b3RhR3B1IjogMCwgInF1b3RhTWVtIjogODg4LCAic2VsbG91dCI6ICJTT0xET1VUIiwgInNwZWNUeXBlIjogIkdFTkVSQUwiLCAiZ3B1TW9kZWwiOiAiTlZJRElBLUExMDAiLCAiZ3B1TWVtIjogIjEwMCIsICJjb21wb25lbnRTcGVjcyI6IFt7ImNvbXBvbmVudFR5cGUiOiAiQ1BVIiwgImJpbGxpbmdTcGVjIjogIkNPTU1PTiJ9LCB7ImNvbXBvbmVudFR5cGUiOiAiTUVNIiwgImJpbGxpbmdTcGVjIjogIkNPTU1PTiJ9XX1dLCAic3RhdHVzIjogeyJjb2RlIjogIm9rIiwgIm1lc3NhZ2UiOiAi5pON5L2c5oiQ5YqfIn0sICJ0b3RhbFJlY29yZCI6IDEwfSwgInN0YXR1c0NvZGUiOiAiMjAwIiwgIm1lc3NhZ2UiOiAi5pON5L2c5oiQ5YqfIiwgImVycm9yIjogIiJ9"
       },
       "id": "research-assistant.resource.specification.list",
       "api_id": "17293",
@@ -4716,7 +4776,7 @@
         {
           "name": "regionName",
           "location": "body",
-          "required": true,
+          "required": false,
           "type": "String",
           "enum": null,
           "default": "",
@@ -4790,6 +4850,60 @@
           "cli_flag": "page-size",
           "table_target": "",
           "example": 20
+        },
+        {
+          "name": "resourcePoolType",
+          "location": "body",
+          "required": false,
+          "type": "Integer",
+          "enum": [
+            "1",
+            "2"
+          ],
+          "default": "",
+          "pattern": "",
+          "description": "资源池类型，1-专属资源池 2-共享资源池，默认为共享资源池",
+          "descriptions": {
+            "en-GB": "Pool type (1 for dedicated, 2 for shared by default)",
+            "en-US": "Pool type (1 for dedicated, 2 for shared by default)",
+            "zh-CN": "资源池类型（1 为专属，2 为共享，默认共享）"
+          },
+          "help_descriptions": {
+            "en-GB": "Pool type (1 for dedicated, 2 for shared by default)",
+            "en-US": "Pool type (1 for dedicated, 2 for shared by default)",
+            "zh-CN": "资源池类型（1 为专属，2 为共享，默认共享）"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "resource_pool_type",
+          "cli_flag": "resource-pool-type",
+          "table_target": "",
+          "example": 2
+        },
+        {
+          "name": "exclusivePoolUuid",
+          "location": "body",
+          "required": false,
+          "type": "String",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "专属资源池的uuid，查询共享资源池时无需填写",
+          "descriptions": {
+            "en-GB": "Dedicated pool UUID",
+            "en-US": "Dedicated pool UUID",
+            "zh-CN": "专属资源池 UUID"
+          },
+          "help_descriptions": {
+            "en-GB": "Dedicated pool UUID",
+            "en-US": "Dedicated pool UUID",
+            "zh-CN": "专属资源池 UUID"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "exclusive_pool_uuid",
+          "cli_flag": "exclusive-pool-uuid",
+          "table_target": ""
         }
       ],
       "response": {
@@ -4890,15 +5004,24 @@
             "label_en": "GPU Mem",
             "label_zh": "GPU 内存大小",
             "description": "gpu内存大小"
+          },
+          {
+            "key": "component_specs",
+            "path": "componentSpecs",
+            "label_en": "Component Specifications",
+            "label_zh": "元件规格",
+            "description": "元件规格信息"
           }
         ]
       },
       "dangerous": false,
       "request_example": {
+        "exclusivePoolUuid": "",
         "pageNum": 1,
         "pageSize": 10,
         "regionName": "huhehaote-10",
-        "resourcePoolId": 819
+        "resourcePoolId": 819,
+        "resourcePoolType": 2
       },
       "example_response": null
     },
@@ -4907,7 +5030,7 @@
         "schema_version": 1,
         "status": 200,
         "headers": null,
-        "body_base64": "eyJyZXR1cm5PYmoiOiB7InF1ZXVlcyI6IFt7ImNhcGFiaWxpdHlDcHUiOiAiMSIsICJjYXBhYmlsaXR5R3B1IjogIjEiLCAiY2FwYWJpbGl0eU1lbSI6ICIxIiwgImNsdXN0ZXJJZCI6IDE4MjI5LCAiY3JlYXRlVGltZSI6ICIyMDI0LTA2LTAzVDA5OjI3OjE2KzA4OjAwIiwgImlkIjogNzM3LCAicXVldWVOYW1lIjogImNzbDEyMzQiLCAicmVzb3VyY2VQb29sSWQiOiA0MTAsICJyZXNvdXJjZVBvb2xOYW1lIjogImJjLWNzbDEyMyIsICJzdGF0ZSI6ICJPcGVuIiwgInByb2plY3RJZCI6ICItMSIsICJwcm9qZWN0TmFtZSI6ICIifV0sICJyZXF1ZXN0SWQiOiAiMDE1YWY4MTNmOWFlNDg0MDAyZmIwMjM1NGM1YTViM2EiLCAic3RhdHVzIjogeyJjb2RlIjogIm9rIiwgIm1lc3NhZ2UiOiAi5pON5L2c5oiQ5YqfIn0sICJ0b3RhbFJlY29yZCI6IDF9LCAic3RhdHVzQ29kZSI6ICIyMDAiLCAibWVzc2FnZSI6ICLmk43kvZzmiJDlip8iLCAiZXJyb3IiOiAiIn0="
+        "body_base64": "eyJyZXR1cm5PYmoiOiB7InF1ZXVlcyI6IFt7ImFsbG9jYXRlZENwdSI6ICIxIiwgImFsbG9jYXRlZE1lbSI6ICIxLjUiLCAiYWxsb2NhdGVkR3B1IjogIjEiLCAiY2FwYWJpbGl0eUNwdSI6ICIxIiwgImNhcGFiaWxpdHlHcHUiOiAiMSIsICJjYXBhYmlsaXR5TWVtIjogIjIiLCAiY2x1c3RlcklkIjogMTgyMjksICJjcmVhdGVUaW1lIjogIjIwMjQtMDYtMDNUMDk6Mjc6MTYrMDg6MDAiLCAiaWQiOiA3MzcsICJxdWV1ZU5hbWUiOiAiY3NsMTIzNCIsICJyZXNvdXJjZVBvb2xJZCI6IDQxMCwgInJlc291cmNlUG9vbE5hbWUiOiAiYmMtY3NsMTIzIiwgInN0YXRlIjogIk9wZW4iLCAicHJvamVjdElkIjogIi0xIiwgInByb2plY3ROYW1lIjogIiIsICJyZXNvdXJjZVBvb2xUeXBlIjogIuS4k+Wxnui1hOa6kOaxoCIsICJleGNsdXNpdmVQb29sVXVpZCI6ICIyYzE1N2I1N2F4eHh4MDE5N2U0MXh4ODMyYjExZSJ9XSwgInJlcXVlc3RJZCI6ICIwMTVhZjgxM2Y5YWU0ODQwMDJmYjAyMzU0YzVhNWIzYSIsICJzdGF0dXMiOiB7ImNvZGUiOiAib2siLCAibWVzc2FnZSI6ICLmk43kvZzmiJDlip8ifSwgInRvdGFsUmVjb3JkIjogMX0sICJzdGF0dXNDb2RlIjogIjIwMCIsICJtZXNzYWdlIjogIuaTjeS9nOaIkOWKnyIsICJlcnJvciI6ICIifQ=="
       },
       "id": "research-assistant.queue.list",
       "api_id": "17294",
@@ -5127,6 +5250,41 @@
             "label_en": "Project Name",
             "label_zh": "队列所属企业项目名称",
             "description": "队列所属企业项目名称，当projectId为-1时，该值为空"
+          },
+          {
+            "key": "allocated_cpu",
+            "path": "allocatedCpu",
+            "label_en": "CPU Usage",
+            "label_zh": "CPU 使用量",
+            "description": "CPU使用量，无法获取时则展示空值"
+          },
+          {
+            "key": "allocated_gpu",
+            "path": "allocatedGpu",
+            "label_en": "GPUs in Use",
+            "label_zh": "GPU 使用量",
+            "description": "GPU卡数使用量，无法获取时则展示空值"
+          },
+          {
+            "key": "allocated_mem",
+            "path": "allocatedMem",
+            "label_en": "Memory Usage",
+            "label_zh": "内存使用量",
+            "description": "内存使用量，无法获取时则展示空值"
+          },
+          {
+            "key": "exclusive_pool_uuid",
+            "path": "exclusivePoolUuid",
+            "label_en": "Dedicated Pool UUID",
+            "label_zh": "专属资源池 UUID",
+            "description": "队列关联的资源池类型若为专属资源池，则会返回专属资源池的uuid"
+          },
+          {
+            "key": "resource_pool_type",
+            "path": "resourcePoolType",
+            "label_en": "Resource Pool Type",
+            "label_zh": "资源池类型",
+            "description": "队列关联的资源池类型包括共享资源池和专属资源池"
           }
         ]
       },
@@ -5294,6 +5452,58 @@
           "cli_flag": "project-id",
           "table_target": "",
           "example": "0"
+        },
+        {
+          "name": "spaceEnable",
+          "location": "body",
+          "required": false,
+          "type": "Boolean",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "是否开启专属空间功能，默认不开启",
+          "descriptions": {
+            "en-GB": "Enable dedicated spaces",
+            "en-US": "Enable dedicated spaces",
+            "zh-CN": "是否开启专属空间"
+          },
+          "help_descriptions": {
+            "en-GB": "Enable dedicated spaces",
+            "en-US": "Enable dedicated spaces",
+            "zh-CN": "是否开启专属空间"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "space_enable",
+          "cli_flag": "space-enable",
+          "table_target": "",
+          "example": true
+        },
+        {
+          "name": "provider",
+          "location": "body",
+          "required": false,
+          "type": "String",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "存储类型，非必填，未填则默认选择第一个。输入范围为大小写字母+数字+中划线（-），长度2-32位。该字段可通过 /bc/v2/listStorageResearchSpecs 接口获取",
+          "descriptions": {
+            "en-GB": "Storage provider listed by research-assistant storage specification list",
+            "en-US": "Storage provider listed by research-assistant storage specification list",
+            "zh-CN": "存储类型，可通过存储规格列表查询"
+          },
+          "help_descriptions": {
+            "en-GB": "Storage provider listed by research-assistant storage specification list",
+            "en-US": "Storage provider listed by research-assistant storage specification list",
+            "zh-CN": "存储类型，可通过存储规格列表查询"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "provider",
+          "cli_flag": "provider",
+          "table_target": "",
+          "example": "CustomerDisk-test1"
         }
       ],
       "response": {
@@ -5415,7 +5625,9 @@
       "request_example": {
         "name": "rese2ar1ch-st1wor2age-2cw1g",
         "projectId": "0",
+        "provider": "CustomerDisk-test1",
         "regionId": 194,
+        "spaceEnable": true,
         "specId": 3066,
         "volumeSize": 10
       },
@@ -5535,7 +5747,7 @@
         "schema_version": 1,
         "status": 200,
         "headers": null,
-        "body_base64": "eyJyZXR1cm5PYmoiOiB7InJlcXVlc3RJZCI6ICIiLCAic3RhdHVzIjogeyJjb2RlIjogIm9rIiwgIm1lc3NhZ2UiOiAi5pON5L2c5oiQ5YqfIn0sICJzdG9yYWdlUmVzZWFyY2hlcyI6IFt7InN0b3JhZ2VJZCI6IDkwLCAic3RvcmFnZU5hbWUiOiAicmVzZWFyY2gtc3RvcmFnZS1tOWdpeHYiLCAidm9sdW1lU2l6ZSI6IDEwLCAicmVzb3VyY2VJZCI6IDM5NCwgInJlc291cmNlTmFtZSI6ICJiYy1odWFuYW4wMyIsICJyZWdpb25JZCI6IDE5NCwgInNwZWNOYW1lIjogIkJDX1NUTy7ln7rnoYDmgKfog73niYgiLCAic3RhdGUiOiAiQ3JlYXRlZCIsICJzcGVjSWQiOiAzMDcyLCAiY3JlYXRlVGltZSI6ICIyMDI0LTExLTE4VDE0OjUxOjEwKzA4OjAwIiwgInByb3ZpZGVyIjogIlNGUyIsICJ1dWlkIjogIjk0YWM2YjFkLThmZjQtNGI2Zi04NzZkLTEyNzM2ZmU0YjI4MiIsICJwcm9qZWN0SWQiOiAiMCIsICJwcm9qZWN0TmFtZSI6ICJkZWZhdWx0In1dLCAicGFnaW5nIjogeyJ0b3RhbFBhZ2UiOiAxLCAicGFnZSI6IDEsICJwZXJQYWdlIjogMjAsICJ0b3RhbFJlY29yZCI6IDF9fSwgInN0YXR1c0NvZGUiOiAiMjAwIiwgIm1lc3NhZ2UiOiAi5pON5L2c5oiQ5YqfIiwgImVycm9yIjogIiJ9"
+        "body_base64": "eyJyZXR1cm5PYmoiOiB7InJlcXVlc3RJZCI6ICIxMzYzN2ZkNzkwNzkwMDkyNmE5NTkxNjMxY2RhN2FkYSIsICJzdGF0dXMiOiB7ImNvZGUiOiAib2siLCAibWVzc2FnZSI6ICLmk43kvZzmiJDlip8ifSwgInN0b3JhZ2VSZXNlYXJjaGVzIjogW3sic3RvcmFnZUlkIjogNjksICJzdG9yYWdlTmFtZSI6ICJyZXNlYXJjaC1zdG9yYWdlLW05Z2l4diIsICJ2b2x1bWVTaXplIjogMTAsICJyZXNvdXJjZUlkIjogMzk0LCAicmVzb3VyY2VOYW1lIjogImJjLWh1YW5hbjAzIiwgInJlZ2lvbklkIjogMTk0LCAic3BlY05hbWUiOiAiQkNfU1RPLuWfuuehgOaAp+iDveeJiCIsICJzdGF0ZSI6ICJDcmVhdGVkIiwgInNwZWNJZCI6IDMwNzIsICJjcmVhdGVUaW1lIjogIjIwMjQtMTEtMThUMTQ6NTE6MTArMDg6MDAiLCAicHJvdmlkZXIiOiAiU0ZTIiwgInV1aWQiOiAiOTRhYzZiMWQtOGZmNC00YjZmLTg3NmQtMTI3MzZmZTRiMjgyIiwgInByb2plY3RJZCI6ICIwIiwgInByb2plY3ROYW1lIjogImRlZmF1bHQiLCAic3BhY2VFbmFibGUiOiBmYWxzZX1dLCAicGFnaW5nIjogeyJ0b3RhbFBhZ2UiOiAxLCAicGFnZSI6IDEsICJwZXJQYWdlIjogMjAsICJ0b3RhbFJlY29yZCI6IDF9fSwgInN0YXR1c0NvZGUiOiAiMjAwIiwgIm1lc3NhZ2UiOiAi5pON5L2c5oiQ5YqfIiwgImVycm9yIjogIiJ9"
       },
       "id": "research-assistant.storage.list",
       "api_id": "18805",
@@ -5795,6 +6007,13 @@
             "label_en": "Project Name",
             "label_zh": "科研文件所属企业项目名称",
             "description": "科研文件所属企业项目名称，默认为 default"
+          },
+          {
+            "key": "space_enable",
+            "path": "spaceEnable",
+            "label_en": "Dedicated Spaces Enabled",
+            "label_zh": "已开启专属空间",
+            "description": "是否开启专属空间功能，默认不开启"
           }
         ]
       },
@@ -5812,7 +6031,7 @@
         "schema_version": 1,
         "status": 200,
         "headers": null,
-        "body_base64": "ewogICJyZXR1cm5PYmoiIDogewogICAgInJlcXVlc3RJZCIgOiAiIiwKICAgICJzdGF0dXMiIDogewogICAgICAiY29kZSIgOiAib2siLAogICAgICAibWVzc2FnZSIgOiAi5pON5L2c5oiQ5YqfIgogICAgfSwKICAgICJzcGVjcyIgOiBbIHsKICAgICAgInNwZWNJZCIgOiAzMDcyLAogICAgICAic3BlY05hbWUiIDogIkJDX1NUTy7ln7rnoYDmgKfog73niYgiLAogICAgICAicmVzb3VyY2VJZCIgOiAzOTQsCiAgICAgICJyZWdpb25JZCIgOiAxOTQsCiAgICAgICJyZWdpb25OYW1lIiA6ICJodS0xMCIsCiAgICAgICJleHRyYUluZm8iIDogewogICAgICAgICJtaW5TaXplIiA6IDEwLAogICAgICAgICJtaW5FeHBhbmRTaXplIiA6IDEsCiAgICAgICAgInByb3ZpZGVyIiA6ICJKdWljZWZzIgogICAgICB9CiAgICB9LCB7CiAgICAgICJzcGVjSWQiIDogMzA2NiwKICAgICAgInNwZWNOYW1lIiA6ICJCQ19TVE8u5LiT5Lia5YWl6Zeo54mIIiwKICAgICAgInJlc291cmNlSWQiIDogMzk0LAogICAgICAicmVnaW9uSWQiIDogMTk0LAogICAgICAicmVnaW9uTmFtZSIgOiAiaHUtMTAiLAogICAgICAiZXh0cmFJbmZvIiA6IHsKICAgICAgICAibWluU2l6ZSIgOiA1MTIsCiAgICAgICAgIm1pbkV4cGFuZFNpemUiIDogNTEyLAogICAgICAgICJwcm92aWRlciIgOiAiSHBmcyIKICAgICAgfQogICAgfSBdLAogICAgInBhZ2luZyIgOiB7CiAgICAgICJ0b3RhbFBhZ2UiIDogMSwKICAgICAgInBhZ2UiIDogMSwKICAgICAgInBlclBhZ2UiIDogMjAsCiAgICAgICJ0b3RhbFJlY29yZCIgOiAyCiAgICB9CiAgfSwKICAic3RhdHVzQ29kZSIgOiAiMjAwIiwKICAibWVzc2FnZSIgOiAi5pON5L2c5oiQ5YqfIiwKICAiZXJyb3IiIDogIiIKfQ=="
+        "body_base64": "eyJyZXR1cm5PYmoiOiB7InJlcXVlc3RJZCI6ICIiLCAic3RhdHVzIjogeyJjb2RlIjogIm9rIiwgIm1lc3NhZ2UiOiAi5pON5L2c5oiQ5YqfIn0sICJzcGVjcyI6IFt7InNwZWNJZCI6IDMwNzIsICJzcGVjTmFtZSI6ICJCQ19TVE8u5Z+656GA5oCn6IO954mIIiwgInJlc291cmNlSWQiOiAzOTQsICJyZWdpb25JZCI6IDE5NCwgInJlZ2lvbk5hbWUiOiAiaHUtMTAiLCAiZXh0cmFJbmZvIjogeyJtaW5TaXplIjogMTAsICJtaW5FeHBhbmRTaXplIjogMSwgInByb3ZpZGVyIjogIkp1aWNlZnMiLCAic3RvcmFnZVBvb2xOYW1lIjogImh1LTEwLXBvb2wiLCAiYXZhaWxhYmxlU3RvY2siOiAxMDAwfX0sIHsic3BlY0lkIjogMzA2NiwgInNwZWNOYW1lIjogIkJDX1NUTy7kuJPkuJrlhaXpl6jniYgiLCAicmVzb3VyY2VJZCI6IDM5NCwgInJlZ2lvbklkIjogMTk0LCAicmVnaW9uTmFtZSI6ICJodS0xMCIsICJleHRyYUluZm8iOiB7Im1pblNpemUiOiA1MTIsICJtaW5FeHBhbmRTaXplIjogNTEyLCAicHJvdmlkZXIiOiAiSHBmcyIsICJzdG9yYWdlUG9vbE5hbWUiOiAiaHUtMTAtcG9vbCIsICJhdmFpbGFibGVTdG9jayI6IDIwMDB9fV0sICJwYWdpbmciOiB7InRvdGFsUGFnZSI6IDEsICJwYWdlIjogMSwgInBlclBhZ2UiOiAyMCwgInRvdGFsUmVjb3JkIjogMn19LCAic3RhdHVzQ29kZSI6ICIyMDAiLCAibWVzc2FnZSI6ICLmk43kvZzmiJDlip8iLCAiZXJyb3IiOiAiIn0="
       },
       "id": "research-assistant.storage.specification.list",
       "api_id": "18806",
@@ -6306,7 +6525,7 @@
         "schema_version": 1,
         "status": 200,
         "headers": null,
-        "body_base64": "eyJyZXR1cm5PYmoiOiB7ImlkZXMiOiBbeyJhY3RpdmVEdXJhdGlvbiI6IDAsICJhcmNoIjogIng2NCIsICJjcmVhdGVUaW1lIjogIjIwMjQtMDYtMjRUMTE6MjM6MDQrMDg6MDAiLCAiZGVzY3JpcHRpb24iOiAiIiwgImZyYW1ld29yayI6ICJtaW5pbWFsLWp1cHl0ZXJsYWItdGVzdCIsICJpZCI6IDE3ODUsICJpZGVOYW1lIjogInR0dHR0dHQxIiwgImlkZVR5cGUiOiAiSnVweXRlciIsICJpbWFnZUlkIjogNDUwMiwgImlzRnJlZXplZCI6IGZhbHNlLCAibGVmdFRpbWUiOiAwLCAib3BlbkxpbmsiOiAiaHR0cDovL2huLTAwMi5lc3gtbm0tZGV2ZWxvcC5jdHl1bi54eXo6MTE4MC9iYy92MS9KdXB5dGVyL2QwNmMzOTA0MmY4YTQwNzg4N2RjZmFiZjU5ZjYzMWJjLz90b2tlbj14eHgiLCAicXVldWVJZCI6IDI5MywgInJlZ2lvbk5hbWUiOiAiZnV6aG91LTYiLCAicHJvamVjdElkIjogIjAiLCAicHJvamVjdE5hbWUiOiAiZGVmYXVsdCIsICJzc2hFbmFibGVkIjogdHJ1ZSwgInNzaEtleXMiOiBbeyJuYW1lIjogInRlc3Qtc3VwZXJ2aXNvciIsICJpZCI6IDIxfV0sICJzc2hDbGllbnRJcHMiOiAiMjM0LjE2OC40LjMvMzIsMjY4LjE2OC40LjQvMzIiLCAic3NoQ29tbWFuZCI6ICJzc2ggLXAgMzAwMDQgYmF0Y2hjb21AMjM0LjYzLjEwLjEzIiwgInJlc291cmNlU3BlY2lmaWMiOiB7ImdwdU1vZGVsIjogIkNQVSIsICJxdW90YUNwdSI6IDEsICJxdW90YUdwdSI6IDAsICJxdW90YU1lbSI6IDEsICJzcGVjVHlwZSI6ICJHRU5FUkFMIn0sICJzcGVjSWQiOiAzMDQxLCAic3RhdGUiOiAiU1RPUFBFRCIsICJ0b2tlbiI6ICJ4eHgiLCAidXJsUmVhZHkiOiBmYWxzZSwgInV1aWQiOiAiMmU5ZjBlZTU2MTU2NGNiMmFkNWJhMGM5NDU2OWU3NDciLCAiYXV0b1N0b3AiOiAiT04iLCAic3RvcER1cmF0aW9uIjogMiwgImRpbmRFbmFibGVkIjogdHJ1ZSwgImRpbmRJbmZvIjogeyJxdW90YUNwdSI6IDIsICJxdW90YUdwdSI6IDQsICJxdW90YU1lbSI6IDUwfX1dLCAicmVxdWVzdElkIjogIjNiMWY2YTEyNjM2MTMzZjgzNmYxODk1MGE0YzRjMDEyIiwgInN0YXR1cyI6IHsiY29kZSI6ICJvayIsICJtZXNzYWdlIjogIuaTjeS9nOaIkOWKnyJ9LCAidG90YWxSZWNvcmQiOiA1fSwgInN0YXR1c0NvZGUiOiAiMjAwIiwgIm1lc3NhZ2UiOiAi5pON5L2c5oiQ5YqfIiwgImVycm9yIjogIiJ9"
+        "body_base64": "eyJyZXR1cm5PYmoiOiB7ImlkZXMiOiBbeyJhY3RpdmVEdXJhdGlvbiI6IDAsICJhcmNoIjogIng2NCIsICJjcmVhdGVUaW1lIjogIjIwMjQtMDYtMjRUMTE6MjM6MDQrMDg6MDAiLCAiZGVzY3JpcHRpb24iOiAiIiwgImZyYW1ld29yayI6ICJtaW5pbWFsLWp1cHl0ZXJsYWItdGVzdCIsICJpZCI6IDE3ODUsICJpZGVOYW1lIjogInR0dHR0dHQxIiwgImlkZVR5cGUiOiAiSnVweXRlciIsICJpbWFnZUlkIjogNDUwMiwgImlzRnJlZXplZCI6IGZhbHNlLCAibGVmdFRpbWUiOiAwLCAib3BlbkxpbmsiOiAiaHR0cDovL2huLTAwMi5lc3gtbm0tZGV2ZWxvcC5jdHl1bi54eXo6MTE4MC9iYy92MS9KdXB5dGVyL2QwNmMzOTA0MmY4YTQwNzg4N2RjZmFiZjU5ZjYzMWJjLz90b2tlbj14eHgiLCAicXVldWVJZCI6IDI5MywgInJlZ2lvbk5hbWUiOiAiZnV6aG91LTYiLCAicHJvamVjdElkIjogIjAiLCAicHJvamVjdE5hbWUiOiAiZGVmYXVsdCIsICJzc2hFbmFibGVkIjogdHJ1ZSwgInNzaEtleXMiOiBbeyJuYW1lIjogInRlc3Qtc3VwZXJ2aXNvciIsICJpZCI6IDIxfV0sICJzc2hDbGllbnRJcHMiOiAiMjM0LjE2OC40LjMvMzIsMjY4LjE2OC40LjQvMzIiLCAic3NoQ29tbWFuZCI6ICJzc2ggLXAgMzAwMDQgYmF0Y2hjb21AMjM0LjYzLjEwLjEzIiwgInJlc291cmNlU3BlY2lmaWMiOiB7ImdwdU1vZGVsIjogIkNQVSIsICJxdW90YUNwdSI6IDEsICJxdW90YUdwdSI6IDAsICJxdW90YU1lbSI6IDEsICJzcGVjVHlwZSI6ICJHRU5FUkFMIn0sICJzcGVjSWQiOiAzMDQxLCAic3RhdGUiOiAiU1RPUFBFRCIsICJ0b2tlbiI6ICJ4eHgiLCAidXJsUmVhZHkiOiBmYWxzZSwgInV1aWQiOiAiMmU5ZjBlZTU2MTU2NGNiMmFkNWJhMGM5NDU2OWU3NDciLCAiYXV0b1N0b3AiOiAiT04iLCAiYmlsbGluZ01vZGUiOiAi5oyJ6ZyA6K6h6LS5IiwgImV4Y2x1c2l2ZVBvb2xVdWlkIjogIiIsICJzdG9wRHVyYXRpb24iOiAyLCAiZGluZEVuYWJsZWQiOiB0cnVlLCAiZGluZEluZm8iOiB7InF1b3RhQ3B1IjogMiwgInF1b3RhR3B1IjogNCwgInF1b3RhTWVtIjogNTB9fV0sICJyZXF1ZXN0SWQiOiAiM2IxZjZhMTI2MzYxMzNmODM2ZjE4OTUwYTRjNGMwMTIiLCAic3RhdHVzIjogeyJjb2RlIjogIm9rIiwgIm1lc3NhZ2UiOiAi5pON5L2c5oiQ5YqfIn0sICJ0b3RhbFJlY29yZCI6IDV9LCAic3RhdHVzQ29kZSI6ICIyMDAiLCAibWVzc2FnZSI6ICLmk43kvZzmiJDlip8iLCAiZXJyb3IiOiAiIn0="
       },
       "id": "research-assistant.development-machine.list",
       "api_id": "17298",
@@ -6514,12 +6733,6 @@
             "description": "是否冻结"
           },
           {
-            "key": "left_time",
-            "path": "leftTime",
-            "label_en": "Remaining Time",
-            "label_zh": "剩余时间"
-          },
-          {
             "key": "open_link",
             "path": "openLink",
             "label_en": "Development Environment URL",
@@ -6651,6 +6864,13 @@
             "label_en": "Nested Container Engine Resources",
             "label_zh": "嵌套容器引擎资源",
             "description": "启用Docker分配的GPU、CPU与内存信息，不启用Docker时为空"
+          },
+          {
+            "key": "billing_mode",
+            "path": "billingMode",
+            "label_en": "Billing Mode",
+            "label_zh": "计费模式",
+            "description": "计费模式 按需计费，包年包月，专属资源池"
           }
         ]
       },
@@ -8449,6 +8669,57 @@
           "cli_flag": "image-type",
           "table_target": "",
           "example": 0
+        },
+        {
+          "name": "useIdleResource",
+          "location": "body",
+          "required": false,
+          "type": "Boolean",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "是否开启闲时借用，true-开启，false-不开启，默认不开启，计费模式为专属资源池时可进行配置，开启后，开发机将自动调度至公共闲时队列；请注意：该模式下开发机可能因资源不足被抢占而随时停止，请谨慎开启",
+          "descriptions": {
+            "en-GB": "Borrow idle capacity for a dedicated pool. The machine may be stopped when capacity is reclaimed",
+            "en-US": "Borrow idle capacity for a dedicated pool. The machine may be stopped when capacity is reclaimed",
+            "zh-CN": "专属资源池是否借用闲时资源，资源被抢占时开发机可能停机"
+          },
+          "help_descriptions": {
+            "en-GB": "Borrow idle capacity for a dedicated pool. The machine may be stopped when capacity is reclaimed",
+            "en-US": "Borrow idle capacity for a dedicated pool. The machine may be stopped when capacity is reclaimed",
+            "zh-CN": "专属资源池是否借用闲时资源，资源被抢占时开发机可能停机"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "use_idle_resource",
+          "cli_flag": "use-idle-resource",
+          "table_target": "",
+          "example": false
+        },
+        {
+          "name": "storageInfo",
+          "location": "body",
+          "required": false,
+          "type": "Array of Objects",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "数据集挂载信息，最多可填写10个，仅白名单内客户可调用",
+          "descriptions": {
+            "en-GB": "Up to ten dataset mounts for authorised accounts",
+            "en-US": "Up to ten dataset mounts for authorised accounts",
+            "zh-CN": "数据集挂载信息，最多 10 个，仅限已获授权的账户"
+          },
+          "help_descriptions": {
+            "en-GB": "Up to ten dataset mounts for authorised accounts",
+            "en-US": "Up to ten dataset mounts for authorised accounts",
+            "zh-CN": "数据集挂载信息，最多 10 个，仅限已获授权的账户"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "storage_info",
+          "cli_flag": "storage-info",
+          "table_target": ""
         }
       ],
       "response": {
@@ -8516,7 +8787,7 @@
         "localStorageInfo": {
           "pvSize": 50,
           "mountPath": "/data/demo",
-          "isPersistenceEnabled": false
+          "isPersistenceEnable": false
         },
         "name": "ttttttt13",
         "projectId": "0",
@@ -8530,7 +8801,8 @@
           16,
           10
         ],
-        "stopDuration": 2
+        "stopDuration": 2,
+        "useIdleResource": false
       },
       "example_response": null
     },
@@ -8539,7 +8811,7 @@
         "schema_version": 1,
         "status": 200,
         "headers": null,
-        "body_base64": "eyJyZXR1cm5PYmoiOiB7ImFjdGl2ZUR1cmF0aW9uIjogIjAiLCAiYXJjaCI6ICJ4NjQiLCAiY3JlYXRlVGltZSI6ICIyMDI0LTA2LTI0VDExOjIzOjA0KzA4OjAwIiwgImRlc2NyaXB0aW9uIjogIiIsICJmcmFtZXdvcmsiOiAiIiwgImlkZVR5cGUiOiAyLCAiaW1hZ2VJZCI6IDQ1MDIsICJpc0ZyZWV6ZWQiOiBmYWxzZSwgImxlZnRUaW1lIjogIjAiLCAibW9kaWZ5VGltZSI6ICIyMDI0LTA2LTI0VDEyOjIzOjA3KzA4OjAwIiwgIm5hbWUiOiAiIiwgIm9wZW5MaW5rIjogImh0dHA6Ly9obi0wMDIuZXN4LW5tLWRldmVsb3AuY3R5dW4ueHl6OjExODAvYmMvdjEvSnVweXRlci9kMDZjMzkwNDJmOGE0MDc4ODdkY2ZhYmY1OWY2MzFiYy8/dG9rZW49eHh4IiwgInF1ZXVlSWQiOiAyOTMsICJyZWdpb25OYW1lIjogImZ1emhvdS02IiwgInJlcXVlc3RJZCI6ICIzODAxYTVjMDExMjUxODIzMDkwYWY3YTdjMWE0NzcxMSIsICJyZXNvdXJjZVBvb2xJZCI6IDQxMCwgImF1dG9TdG9wIjogIk9GRiIsICJzdG9wRHVyYXRpb24iOiAwLCAicHJvamVjdElkIjogIjAiLCAicHJvamVjdE5hbWUiOiAiZGVmYXVsdCIsICJzc2hFbmFibGVkIjogdHJ1ZSwgInNzaEtleXMiOiBbeyJuYW1lIjogInRlc3Qtc3VwZXJ2aXNvciIsICJpZCI6IDIxfV0sICJzc2hDbGllbnRJcHMiOiAiMjM0LjE2OC40LjMvMzIsMjY4LjE2OC40LjQvMzIiLCAic3NoQ29tbWFuZCI6ICJzc2ggLXAgMzAwMDQgYmF0Y2hjb21AMjM0LjYzLjEwLjEzIiwgInJlc291cmNlU3BlY2lmaWMiOiB7ImdwdU1vZGVsIjogIkNQVSIsICJxdW90YUNwdSI6IDEsICJxdW90YUdwdSI6IDAsICJxdW90YU1lbSI6IDEsICJzcGVjVHlwZSI6ICJHUFUifSwgInNwZWNJZCI6IDMwNDEsICJzdGF0ZSI6ICJTVE9QUEVEIiwgInN0YXR1cyI6IHsiY29kZSI6ICJvayIsICJtZXNzYWdlIjogIuaTjeS9nOaIkOWKnyJ9LCAidG9rZW4iOiAieHh4IiwgInVybFJlYWR5IjogZmFsc2UsICJ2bmNJbmZvIjogeyJwYXNzd29yZCI6ICIiLCAidXNlck5hbWUiOiAiYmF0Y2hjb20ifSwgImRpbmRFbmFibGVkIjogdHJ1ZSwgImRpbmRJbmZvIjogeyJxdW90YUNwdSI6IDIsICJxdW90YUdwdSI6IDQsICJxdW90YU1lbSI6IDUwfSwgImxvY2FsU3RvcmFnZUluZm8iOiB7InB2U2l6ZSI6IDUwLCAiaXNQZXJzaXN0ZW5jZUVuYWJsZWQiOiBmYWxzZSwgIm1vdW50UGF0aCI6ICIvaG9tZS9kYXRhc2V0LWxvY2FsL2RhdGEvZGVtbzEifX0sICJzdGF0dXNDb2RlIjogIjIwMCIsICJtZXNzYWdlIjogIuaTjeS9nOaIkOWKnyIsICJlcnJvciI6ICIifQ=="
+        "body_base64": "eyJyZXR1cm5PYmoiOiB7ImFjdGl2ZUR1cmF0aW9uIjogIjAiLCAiYXJjaCI6ICJ4NjQiLCAiY3JlYXRlVGltZSI6ICIyMDI0LTA2LTI0VDExOjIzOjA0KzA4OjAwIiwgImRlc2NyaXB0aW9uIjogIiIsICJmcmFtZXdvcmsiOiAiIiwgImlkZVR5cGUiOiAyLCAiaW1hZ2VJZCI6IDQ1MDIsICJpc0ZyZWV6ZWQiOiBmYWxzZSwgImxlZnRUaW1lIjogIjAiLCAibW9kaWZ5VGltZSI6ICIyMDI0LTA2LTI0VDEyOjIzOjA3KzA4OjAwIiwgIm5hbWUiOiAiIiwgIm9wZW5MaW5rIjogImh0dHA6Ly9obi0wMDIuZXN4LW5tLWRldmVsb3AuY3R5dW4ueHl6OjExODAvYmMvdjEvSnVweXRlci9kMDZjMzkwNDJmOGE0MDc4ODdkY2ZhYmY1OWY2MzFiYy8/dG9rZW49eHh4IiwgInF1ZXVlSWQiOiAyOTMsICJyZWdpb25OYW1lIjogImZ1emhvdS02IiwgInJlcXVlc3RJZCI6ICIzODAxYTVjMDExMjUxODIzMDkwYWY3YTdjMWE0NzcxMSIsICJyZXNvdXJjZVBvb2xJZCI6IDQxMCwgImF1dG9TdG9wIjogIk9GRiIsICJzdG9wRHVyYXRpb24iOiAwLCAicHJvamVjdElkIjogIjAiLCAicHJvamVjdE5hbWUiOiAiZGVmYXVsdCIsICJiaWxsaW5nTW9kZSI6ICLmjInpnIDorqHotLkiLCAiZXhjbHVzaXZlUG9vbFV1aWQiOiAiIiwgInV1aWQiOiAiMmU5ZjBlZTU2MTU2NGNiMmFkNWJhMGM5NDU2OWU3NDciLCAic3NoRW5hYmxlZCI6IHRydWUsICJzc2hLZXlzIjogW3sibmFtZSI6ICJ0ZXN0LXN1cGVydmlzb3IiLCAiaWQiOiAyMX1dLCAic3NoQ2xpZW50SXBzIjogIjIzNC4xNjguNC4zLzMyLDI2OC4xNjguNC40LzMyIiwgInNzaENvbW1hbmQiOiAic3NoIC1wIDMwMDA0IGJhdGNoY29tQDIzNC42My4xMC4xMyIsICJyZXNvdXJjZVNwZWNpZmljIjogeyJncHVNb2RlbCI6ICJDUFUiLCAicXVvdGFDcHUiOiAxLCAicXVvdGFHcHUiOiAwLCAicXVvdGFNZW0iOiAxLCAic3BlY1R5cGUiOiAiR1BVIn0sICJzcGVjSWQiOiAzMDQxLCAic3RhdGUiOiAiU1RPUFBFRCIsICJzdGF0dXMiOiB7ImNvZGUiOiAib2siLCAibWVzc2FnZSI6ICLmk43kvZzmiJDlip8ifSwgInRva2VuIjogInh4eCIsICJ1cmxSZWFkeSI6IGZhbHNlLCAidm5jSW5mbyI6IHsicGFzc3dvcmQiOiAiIiwgInVzZXJOYW1lIjogImJhdGNoY29tIn0sICJkaW5kRW5hYmxlZCI6IHRydWUsICJkaW5kSW5mbyI6IHsicXVvdGFDcHUiOiAyLCAicXVvdGFHcHUiOiA0LCAicXVvdGFNZW0iOiA1MH0sICJsb2NhbFN0b3JhZ2VJbmZvIjogeyJwdlNpemUiOiA1MCwgImlzUGVyc2lzdGVuY2VFbmFibGVkIjogZmFsc2UsICJtb3VudFBhdGgiOiAiL2hvbWUvZGF0YXNldC1sb2NhbC9kYXRhL2RlbW8xIn0sICJyZXNlYXJjaFN0b3JhZ2VJbmZvIjogW3sibW91bnRQYXRoIjogIi9ob21lL2RhdGFzZXQtcmVzZWFyY2gtZnMtMC8iLCAic3RvcmFnZUlkIjogMTQwLCAidHlwZSI6ICJKdWljZWZzIiwgInN0b3JhZ2VOYW1lIjogInJlc2VhcmNoZmlsZSIsICJzcGFjZUlkIjogMTg3LCAic3BhY2VOYW1lIjogIua1i+ivleepuumXtCIsICJyZWFkT25seSI6IGZhbHNlfV19LCAic3RhdHVzQ29kZSI6ICIyMDAiLCAibWVzc2FnZSI6ICLmk43kvZzmiJDlip8iLCAiZXJyb3IiOiAiIn0="
       },
       "id": "research-assistant.development-machine.show",
       "api_id": "17297",
@@ -8869,6 +9141,20 @@
             "label_en": "Research Storage Info",
             "label_zh": "科研文件存储信息",
             "description": "科研文件存储信息"
+          },
+          {
+            "key": "billing_mode",
+            "path": "billingMode",
+            "label_en": "Billing Mode",
+            "label_zh": "计费模式",
+            "description": "计费模式 按需计费，包年包月，专属资源池"
+          },
+          {
+            "key": "uuid",
+            "path": "uuid",
+            "label_en": "Machine UUID",
+            "label_zh": "开发机 UUID",
+            "description": "uuid，与话单关联的是开发机id，不是uuid"
           }
         ]
       },
@@ -9158,6 +9444,31 @@
           "cli_flag": "local-storage-confirm-delete",
           "table_target": "",
           "example": true
+        },
+        {
+          "name": "storageInfo",
+          "location": "body",
+          "required": false,
+          "type": "Array of Objects",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "数据集挂载信息，最多可填写10个，仅白名单内客户可调用",
+          "descriptions": {
+            "en-GB": "Up to ten dataset mounts for authorised accounts",
+            "en-US": "Up to ten dataset mounts for authorised accounts",
+            "zh-CN": "数据集挂载信息，最多 10 个，仅限已获授权的账户"
+          },
+          "help_descriptions": {
+            "en-GB": "Up to ten dataset mounts for authorised accounts",
+            "en-US": "Up to ten dataset mounts for authorised accounts",
+            "zh-CN": "数据集挂载信息，最多 10 个，仅限已获授权的账户"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "storage_info",
+          "cli_flag": "storage-info",
+          "table_target": ""
         }
       ],
       "response": {
@@ -9224,6 +9535,507 @@
             "mountPath": "/data"
           }
         ]
+      },
+      "example_response": null
+    },
+    {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "eyJyZXR1cm5PYmoiOiB7InNwYWNlSWQiOiAxMjMsICJyZXF1ZXN0SWQiOiAiMTM2MzdmZDc5MDc5MDA5MjZhOTU5MTYzMWNkYTdhZGEiLCAic3RhdHVzIjogeyJjb2RlIjogIm9rIiwgIm1lc3NhZ2UiOiAi5pON5L2c5oiQ5YqfIn19LCAic3RhdHVzQ29kZSI6ICIyMDAiLCAibWVzc2FnZSI6ICLmk43kvZzmiJDlip8iLCAiZXJyb3IiOiAiIn0="
+      },
+      "id": "research-assistant.space.create",
+      "api_id": "24401",
+      "title": "创建专属空间接口",
+      "description": {
+        "en-GB": "Create a dedicated research storage space",
+        "en-US": "Create a dedicated research storage space",
+        "zh-CN": "创建科研文件专属空间"
+      },
+      "category": "space",
+      "command_path": [
+        "space",
+        "create"
+      ],
+      "method": "POST",
+      "path": "/api/bc/v2/createResearchSpace",
+      "content_type": "application/json",
+      "docs_url": "https://eop.ctyun.cn/ebp/ctapiDocument/search?sid=131&vid=265&data=187&api=24401&isNormal=1",
+      "retryable": false,
+      "examples": [],
+      "parameters": [
+        {
+          "name": "storageId",
+          "location": "body",
+          "required": true,
+          "type": "Integer",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "科研文件id，将该专属空间创建到哪个科研文件下",
+          "descriptions": {
+            "en-GB": "Research storage ID",
+            "en-US": "Research storage ID",
+            "zh-CN": "科研文件存储 ID"
+          },
+          "help_descriptions": {
+            "en-GB": "Research storage ID",
+            "en-US": "Research storage ID",
+            "zh-CN": "科研文件存储 ID"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "storage_id",
+          "cli_flag": "storage-id",
+          "table_target": "",
+          "example": 832
+        },
+        {
+          "name": "spaceName",
+          "location": "body",
+          "required": true,
+          "type": "String",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "专属空间名称：4-32位数，以小写字母开头、小写字母或数字结尾，中间以小写字母、数字或中划线（-）组成的名称",
+          "descriptions": {
+            "en-GB": "Name of 4–32 lower-case letters, digits or hyphens, starting with a letter and ending with a letter or digit",
+            "en-US": "Name of 4–32 lower-case letters, digits or hyphens, starting with a letter and ending with a letter or digit",
+            "zh-CN": "空间名称为 4–32 位小写字母、数字或连字符，以字母开头，以字母或数字结尾"
+          },
+          "help_descriptions": {
+            "en-GB": "Name of 4–32 lower-case letters, digits or hyphens, starting with a letter and ending with a letter or digit",
+            "en-US": "Name of 4–32 lower-case letters, digits or hyphens, starting with a letter and ending with a letter or digit",
+            "zh-CN": "空间名称为 4–32 位小写字母、数字或连字符，以字母开头，以字母或数字结尾"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "space_name",
+          "cli_flag": "space-name",
+          "table_target": "",
+          "example": "testSpaceName"
+        },
+        {
+          "name": "visibility",
+          "location": "body",
+          "required": false,
+          "type": "String",
+          "enum": [
+            "project",
+            "private"
+          ],
+          "default": "",
+          "pattern": "",
+          "description": "专属空间可见性，project为项目内可见，private为仅自己可见，默认为project",
+          "descriptions": {
+            "en-GB": "Space visibility (default project)",
+            "en-US": "Space visibility (default project)",
+            "zh-CN": "空间可见性（默认 project）"
+          },
+          "help_descriptions": {
+            "en-GB": "Space visibility (default project)",
+            "en-US": "Space visibility (default project)",
+            "zh-CN": "空间可见性（默认 project）"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "visibility",
+          "cli_flag": "visibility",
+          "table_target": "",
+          "example": "project"
+        },
+        {
+          "name": "readOnly",
+          "location": "body",
+          "required": false,
+          "type": "Boolean",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "是否只读模式：true-仅拥有者和管理员可读写,其他用户仅能以只读方式挂载使用，false-所有人可读写，默认为false",
+          "descriptions": {
+            "en-GB": "Restrict write access to the owner and administrators",
+            "en-US": "Restrict write access to the owner and administrators",
+            "zh-CN": "是否仅允许所有者和管理员写入"
+          },
+          "help_descriptions": {
+            "en-GB": "Restrict write access to the owner and administrators",
+            "en-US": "Restrict write access to the owner and administrators",
+            "zh-CN": "是否仅允许所有者和管理员写入"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "read_only",
+          "cli_flag": "read-only",
+          "table_target": "",
+          "example": true
+        }
+      ],
+      "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "200"
+              ]
+            },
+            {
+              "path": "returnObj.status.code",
+              "values": [
+                "ok"
+              ]
+            }
+          ]
+        },
+        "success_code": "200",
+        "result_path": "returnObj",
+        "row_path": "returnObj",
+        "layout": "vertical",
+        "job_id_path": "",
+        "columns": [
+          {
+            "key": "request_id",
+            "path": "requestId",
+            "label_en": "Request ID",
+            "label_zh": "请求 ID",
+            "description": "请求 ID"
+          },
+          {
+            "key": "space_id",
+            "path": "spaceId",
+            "label_en": "Space ID",
+            "label_zh": "空间 ID",
+            "description": "专属空间id"
+          },
+          {
+            "key": "status",
+            "path": "status",
+            "label_en": "Status",
+            "label_zh": "状态",
+            "description": "状态信息"
+          }
+        ]
+      },
+      "dangerous": true,
+      "request_example": {
+        "readOnly": true,
+        "spaceName": "testSpaceName",
+        "storageId": 832,
+        "visibility": "project"
+      },
+      "example_response": null
+    },
+    {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "eyJyZXR1cm5PYmoiOiB7InJlcXVlc3RJZCI6ICIxMzYzN2ZkNzkwNzkwMDkyNmE5NTkxNjMxY2RhN2FkYSIsICJzdGF0dXMiOiB7ImNvZGUiOiAib2siLCAibWVzc2FnZSI6ICLmk43kvZzmiJDlip8ifSwgInJlc2VhcmNoU3BhY2VzIjogW3sic3BhY2VJZCI6IDEwOCwgInN0b3JhZ2VJZCI6IDgzMiwgInNwYWNlTmFtZSI6ICLlkbzlkozmtannibnmlofku7bkuJPlsZ7nqbrpl7QiLCAidmlzaWJpbGl0eSI6ICJwcm9qZWN0IiwgImNyZWF0b3JJZCI6IDEwMDAxMjM0LCAiY3JlYXRvck5hbWUiOiAi56eR56CU5Yqp5omLIiwgInJlYWRPbmx5IjogZmFsc2V9XSwgInRvdGFsUmVjb3JkIjogMX0sICJzdGF0dXNDb2RlIjogIjIwMCIsICJtZXNzYWdlIjogIuaTjeS9nOaIkOWKnyIsICJlcnJvciI6ICIifQ=="
+      },
+      "id": "research-assistant.space.list",
+      "api_id": "24402",
+      "title": "专属空间列表",
+      "description": {
+        "en-GB": "List dedicated research storage spaces",
+        "en-US": "List dedicated research storage spaces",
+        "zh-CN": "查询科研文件专属空间列表"
+      },
+      "category": "space",
+      "command_path": [
+        "space",
+        "list"
+      ],
+      "method": "POST",
+      "path": "/api/bc/v2/listResearchSpace",
+      "content_type": "application/json",
+      "docs_url": "https://eop.ctyun.cn/ebp/ctapiDocument/search?sid=131&vid=265&data=187&api=24402&isNormal=1",
+      "retryable": true,
+      "examples": [],
+      "parameters": [
+        {
+          "name": "storageId",
+          "location": "body",
+          "required": true,
+          "type": "Integer",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "科研存储id，值大于0",
+          "descriptions": {
+            "en-GB": "Research storage ID",
+            "en-US": "Research storage ID",
+            "zh-CN": "科研文件存储 ID"
+          },
+          "help_descriptions": {
+            "en-GB": "Research storage ID",
+            "en-US": "Research storage ID",
+            "zh-CN": "科研文件存储 ID"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "storage_id",
+          "cli_flag": "storage-id",
+          "table_target": "",
+          "example": 832
+        },
+        {
+          "name": "pageNum",
+          "location": "body",
+          "required": false,
+          "type": "Integer",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "当前页，值大于等于0。pageNum或pageSize有一个不填或填0，则pageNum默认为1",
+          "descriptions": {
+            "en-GB": "Page number (default 1)",
+            "en-US": "Page number (default 1)",
+            "zh-CN": "页码（默认 1）"
+          },
+          "help_descriptions": {
+            "en-GB": "Page number (default 1)",
+            "en-US": "Page number (default 1)",
+            "zh-CN": "页码（默认 1）"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "page_num",
+          "cli_flag": "page-num",
+          "table_target": "",
+          "example": 1
+        },
+        {
+          "name": "pageSize",
+          "location": "body",
+          "required": false,
+          "type": "Integer",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "每页个数，值大于等于0且最大值为100。pageNum或pageSize有一个不填或填0，则pageSize默认为20",
+          "descriptions": {
+            "en-GB": "Spaces per page (up to 100, default 20)",
+            "en-US": "Spaces per page (up to 100, default 20)",
+            "zh-CN": "每页空间数（最多 100，默认 20）"
+          },
+          "help_descriptions": {
+            "en-GB": "Spaces per page (up to 100, default 20)",
+            "en-US": "Spaces per page (up to 100, default 20)",
+            "zh-CN": "每页空间数（最多 100，默认 20）"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "page_size",
+          "cli_flag": "page-size",
+          "table_target": "",
+          "example": 20
+        }
+      ],
+      "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "200"
+              ]
+            },
+            {
+              "path": "returnObj.status.code",
+              "values": [
+                "ok"
+              ]
+            }
+          ]
+        },
+        "success_code": "200",
+        "result_path": "returnObj.researchSpaces",
+        "row_path": "returnObj.researchSpaces",
+        "default_columns": [
+          "space_id",
+          "space_name",
+          "storage_id",
+          "visibility",
+          "read_only"
+        ],
+        "job_id_path": "",
+        "columns": [
+          {
+            "key": "space_id",
+            "path": "spaceId",
+            "label_en": "Space ID",
+            "label_zh": "空间 ID",
+            "description": "专属空间id，唯一"
+          },
+          {
+            "key": "storage_id",
+            "path": "storageId",
+            "label_en": "Storage ID",
+            "label_zh": "存储 ID",
+            "description": "科研文件id"
+          },
+          {
+            "key": "space_name",
+            "path": "spaceName",
+            "label_en": "Space Name",
+            "label_zh": "空间名称",
+            "description": "专属空间名称"
+          },
+          {
+            "key": "visibility",
+            "path": "visibility",
+            "label_en": "Visibility",
+            "label_zh": "可见性",
+            "description": "专属空间可见性：private-私有 project-项目组共享"
+          },
+          {
+            "key": "creator_id",
+            "path": "creatorId",
+            "label_en": "Creator ID",
+            "label_zh": "创建者 ID",
+            "description": "创建人id"
+          },
+          {
+            "key": "creator_name",
+            "path": "creatorName",
+            "label_en": "Creator Name",
+            "label_zh": "创建者名称",
+            "description": "创建人名称"
+          },
+          {
+            "key": "read_only",
+            "path": "readOnly",
+            "label_en": "Read Only",
+            "label_zh": "只读",
+            "description": "是否只读模式：true-仅拥有者和管理员可读写,其他用户仅能以只读方式挂载使用，false-所有人可读写"
+          }
+        ]
+      },
+      "dangerous": false,
+      "request_example": {
+        "pageNum": 1,
+        "pageSize": 20,
+        "storageId": 832
+      },
+      "example_response": null
+    },
+    {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "eyJyZXR1cm5PYmoiOiB7InJlcXVlc3RJZCI6ICIzMjUxMzMxZTdmZjJjYjBkNDE0OWQ5YWIwY2JmY2Q4MSIsICJzdGF0dXMiOiB7ImNvZGUiOiAib2siLCAibWVzc2FnZSI6ICLmk43kvZzmiJDlip8ifX0sICJzdGF0dXNDb2RlIjogIjIwMCIsICJtZXNzYWdlIjogIuaTjeS9nOaIkOWKnyIsICJlcnJvciI6ICIifQ=="
+      },
+      "id": "research-assistant.space.delete",
+      "api_id": "24403",
+      "title": "删除专属空间",
+      "description": {
+        "en-GB": "Delete a dedicated research storage space",
+        "en-US": "Delete a dedicated research storage space",
+        "zh-CN": "删除科研文件专属空间"
+      },
+      "category": "space",
+      "command_path": [
+        "space",
+        "delete"
+      ],
+      "method": "POST",
+      "path": "/api/bc/v2/deleteResearchSpace",
+      "content_type": "application/json",
+      "docs_url": "https://eop.ctyun.cn/ebp/ctapiDocument/search?sid=131&vid=265&data=187&api=24403&isNormal=1",
+      "retryable": false,
+      "examples": [],
+      "parameters": [
+        {
+          "name": "spaceId",
+          "location": "body",
+          "required": true,
+          "type": "Integer",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "专属空间id，值大于0",
+          "descriptions": {
+            "en-GB": "Dedicated space ID",
+            "en-US": "Dedicated space ID",
+            "zh-CN": "专属空间 ID"
+          },
+          "help_descriptions": {
+            "en-GB": "Dedicated space ID",
+            "en-US": "Dedicated space ID",
+            "zh-CN": "专属空间 ID"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "space_id",
+          "cli_flag": "space-id",
+          "table_target": "",
+          "example": 108
+        }
+      ],
+      "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "200"
+              ]
+            },
+            {
+              "path": "returnObj.status.code",
+              "values": [
+                "ok"
+              ]
+            }
+          ]
+        },
+        "success_code": "200",
+        "result_path": "returnObj",
+        "row_path": "returnObj",
+        "layout": "vertical",
+        "job_id_path": "",
+        "columns": [
+          {
+            "key": "request_id",
+            "path": "requestId",
+            "label_en": "Request ID",
+            "label_zh": "请求 ID",
+            "description": "一个 API 请求的唯一标识"
+          },
+          {
+            "key": "status",
+            "path": "status",
+            "label_en": "Status",
+            "label_zh": "状态",
+            "description": "状态信息"
+          }
+        ]
+      },
+      "dangerous": true,
+      "request_example": {
+        "spaceId": 108
       },
       "example_response": null
     }

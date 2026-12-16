@@ -11,6 +11,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"testing"
@@ -742,17 +743,24 @@ func TestConfigFileHelpersCoverFilesystemErrors(t *testing.T) {
 	if _, err := backupConfigFile(filepath.Join(t.TempDir(), "missing", "config.json"), nil); err == nil {
 		t.Fatal("backupConfigFile missing path returned nil error")
 	}
-	noWriteDir := t.TempDir()
-	noWriteConfig := filepath.Join(noWriteDir, "config.json")
-	mustWrite(t, noWriteConfig, "{}")
-	if err := os.Chmod(noWriteDir, 0o500); err != nil {
-		t.Fatalf("chmod no-write dir: %v", err)
-	}
-	t.Cleanup(func() {
-		_ = os.Chmod(noWriteDir, 0o700)
-	})
-	if _, err := backupConfigFile(noWriteConfig, []byte("{}")); err == nil {
-		t.Fatal("backupConfigFile in no-write dir returned nil error")
+	// Windows directory permissions are independent of Unix mode bits.
+	if runtime.GOOS == "windows" {
+		if _, err := backupConfigFile(filepath.Join(parentFile, "config.json"), []byte("{}")); err == nil {
+			t.Fatal("backup succeeded under a regular file")
+		}
+	} else {
+		noWriteDir := t.TempDir()
+		noWriteConfig := filepath.Join(noWriteDir, "config.json")
+		mustWrite(t, noWriteConfig, "{}")
+		if err := os.Chmod(noWriteDir, 0o500); err != nil {
+			t.Fatalf("chmod no-write dir: %v", err)
+		}
+		t.Cleanup(func() {
+			_ = os.Chmod(noWriteDir, 0o700)
+		})
+		if _, err := backupConfigFile(noWriteConfig, []byte("{}")); err == nil {
+			t.Fatal("backupConfigFile in no-write dir returned nil error")
+		}
 	}
 	dir := t.TempDir()
 	configPath := filepath.Join(dir, "config.json")

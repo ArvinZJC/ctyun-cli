@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-beta.2 - 2026-12-16
+
+### Changed
+
+- Show the SM certificate name in the legacy domain configuration table.
+
 ## 0.1.0-beta.1 - 2026-10-10
 
 ### Added

@@ -59,6 +59,7 @@ func TestPluginChecksHandleMissingAndEmptyRoots(t *testing.T) {
 	assertFindingStatus(t, empty, CheckPluginDirectory, doctor.StatusPassed)
 }
 
+// TestPluginChecksCoverUnusableRoots distinguishes an invalid store path from an inaccessible directory.
 func TestPluginChecksCoverUnusableRoots(t *testing.T) {
 	statError := DefaultDependencies()
 	statError.Stat = func(string) (fs.FileInfo, error) { return nil, errors.New("stat") }
@@ -68,7 +69,10 @@ func TestPluginChecksCoverUnusableRoots(t *testing.T) {
 	if err := os.WriteFile(file, nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	assertFindingStatus(t, Run(Input{UseInjectedConfig: true, Getenv: completeEnvironment, PluginRoot: file}, DefaultDependencies()), CheckPluginDirectory, doctor.StatusFailed)
+	findings := evaluatePlugins(Input{PluginRoot: file}, DefaultDependencies())
+	if len(findings) != 1 || findings[0].Status != doctor.StatusFailed || findings[0].DetailKey != "doctor.local.detail.plugin_directory_not_directory" {
+		t.Fatalf("regular file at the plugin path: %+v", findings)
+	}
 
 	root := t.TempDir()
 	readError := DefaultDependencies()

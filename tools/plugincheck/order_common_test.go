@@ -38,7 +38,7 @@ func TestOrderAndCommonPluginsCoverDocumentedAPIs(t *testing.T) {
 	}{
 		{
 			plugin:  "order",
-			version: "0.2.0",
+			version: "0.2.1",
 			channel: "stable",
 			quality: "curated",
 			scope:   []string{"/v4/order/", "/v4/new-order/", "/v4/renew-order/", "/v4/upgrade-order/"},

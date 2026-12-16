@@ -128,7 +128,7 @@ func TestTransportFixtureOutput(t *testing.T) {
 // TestTransportControlsRejectIncompatibleOptions checks presence rather than only values.
 func TestTransportControlsRejectIncompatibleOptions(t *testing.T) {
 	bundle, command := transportFixture(t, "binary", "data", 200)
-	for _, opts := range []globalOptions{{Output: "table"}, {Output: "json"}, {Output: "raw", Waiter: "ready"}, {Output: "raw", Seen: map[string]string{"table": "--table"}}, {Output: "raw", Seen: map[string]string{"no-header": "--no-header"}}} {
+	for _, opts := range []globalOptions{{Output: "table"}, {Output: "json"}, {Output: "raw", Waiter: "ready"}, {Output: "raw", Seen: []globalOptionUse{{name: "table", spelling: "--table"}}}, {Output: "raw", Seen: []globalOptionUse{{name: "no-header", spelling: "--no-header"}}}} {
 		if err := validateTransportOutput(bundle, command, nil, opts); err == nil {
 			t.Fatalf("accepted %#v", opts)
 		}
@@ -140,7 +140,7 @@ func TestTransportControlsRejectIncompatibleOptions(t *testing.T) {
 		t.Fatal("overwrite without path accepted")
 	}
 	values := map[string]string{transferParameter("output-file"): "out"}
-	if err := validateTransportOutput(bundle, command, values, globalOptions{Seen: map[string]string{"output": "--output"}}); err == nil {
+	if err := validateTransportOutput(bundle, command, values, globalOptions{Seen: []globalOptionUse{{name: "output", spelling: "--output"}}}); err == nil {
 		t.Fatal("conflicting outputs accepted")
 	}
 	bundle.APIs.Operations["show"] = plugin.Operation{}
@@ -350,7 +350,7 @@ func TestTransportFixtureReloadAndXMLTables(t *testing.T) {
 	if err := validateGlobalOptionScope([]string{"config", "explain"}, globalOptions{Output: "raw"}); err == nil {
 		t.Fatal("raw core output accepted")
 	}
-	if usage := pluginCommandUsage(command, "en-US"); !strings.Contains(usage, "--output-file <path>") {
+	if usage := pluginCommandUsage(command, false, "en-US"); !strings.Contains(usage, "--output-file <path>") {
 		t.Fatal(usage)
 	}
 	if rows := pluginCommandParameterHelpRows(bundle, command, "en-US"); len(rows) != 2 {
@@ -386,7 +386,7 @@ func TestInstalledTransportCommandDispatch(t *testing.T) {
 	if out.String() != "exact text" {
 		t.Fatal(out.String())
 	}
-	if err := runPluginCommand(io.Discard, io.Discard, strings.NewReader(""), globalOptions{Output: "raw", Language: "en-US", Seen: map[string]string{"cols": "--cols"}}, args, root, coreconfig.Profile{}, regionTestCredentials, nil); err == nil {
+	if err := runPluginCommand(io.Discard, io.Discard, strings.NewReader(""), globalOptions{Output: "raw", Language: "en-US", Seen: []globalOptionUse{{name: "cols", spelling: "--cols"}}}, args, root, coreconfig.Profile{}, regionTestCredentials, nil); err == nil {
 		t.Fatal("incompatible controls accepted")
 	}
 	if got := completeArgs(append(append([]string{}, command.Path...), "--output", ""), root); len(got) != 3 {
@@ -398,6 +398,24 @@ func TestInstalledTransportCommandDispatch(t *testing.T) {
 		assertHasCompletions(t, got, "--overwrite")
 		assertNoCompletions(t, got, "--output-file")
 	}
+	for _, tc := range []struct {
+		tail     []string
+		excluded []string
+	}{
+		{[]string{"--output-file=result", ""}, []string{"--output", "-o", "--table", "--cols", "--filter", "--sort", "--no-header", "--wait"}},
+		{[]string{"--overwrite", "--out"}, []string{"--output"}},
+		{[]string{"--output-file", "result", "--output="}, []string{"--output=raw", "--output=table", "--output=json"}},
+		{[]string{"--output=raw", ""}, []string{"--output-file", "--overwrite", "--cols", "-t", "--filter", "--sort", "--no-header", "--wait"}},
+		{[]string{"-o", "json", "--o"}, []string{"--output-file", "--overwrite"}},
+		{[]string{"-H", "--output", ""}, []string{"raw"}},
+		{[]string{"--sort=status", "--output=r"}, []string{"--output=raw"}},
+		{[]string{"--table", "plain", "--o"}, []string{"--output-file", "--overwrite"}},
+	} {
+		got := completeArgs(append(append([]string{}, command.Path...), tc.tail...), root)
+		assertNoCompletions(t, got, tc.excluded...)
+	}
+	assertHasCompletions(t, completeArgs(append(append([]string{}, command.Path...), "--overwrite", "--out"), root), "--output-file")
+	assertHasCompletions(t, completeArgs(append(append([]string{}, command.Path...), "-H", "--output", ""), root), "json", "table")
 }
 
 // TestTransportPollingAndRequestFailures exercises reloads and preparation failures without live services.
@@ -439,5 +457,52 @@ func TestTransportPollingAndRequestFailures(t *testing.T) {
 	}
 	if got := configExplainValue(coreconfig.Setting{Value: "configured", Configured: true, Effective: false}, "en-US"); !strings.Contains(got, "configured") || got == "configured" {
 		t.Fatal(got)
+	}
+}
+
+// TestBinaryHelpDestinations checks that the usage and example each supply a valid binary destination.
+func TestBinaryHelpDestinations(t *testing.T) {
+	if got := binaryExample("ctyun demo 'unfinished", true); got != "ctyun demo 'unfinished" {
+		t.Fatal(got)
+	}
+	for _, tc := range []struct {
+		download       bool
+		usage, example string
+	}{
+		{true, "(--output raw | --output-file <path> [--overwrite])", "--output-file download.bin"},
+		{false, "--output raw", "--output raw"},
+	} {
+		bundle, command := transportFixture(t, "binary", "bytes", 200)
+		command.Download = tc.download
+		command.Examples = []string{"ctyun synthetic show"}
+		if tc.download {
+			command.Examples = append(command.Examples, "ctyun synthetic show --output=raw", "ctyun synthetic show --output-file 'a file'")
+		}
+		var help bytes.Buffer
+		if err := printProductCommandHelp(&help, command.Path, bundle, command, nil, "en-GB"); err != nil {
+			t.Fatal(err)
+		}
+		text := help.String()
+		if !strings.Contains(text, "synthetic show "+tc.usage+"\n") || !strings.Contains(text, "Examples:\n  ctyun synthetic show "+tc.example+"\n") || strings.Contains(text, "Choose structured output") {
+			t.Errorf("inconsistent binary help:\n%s", text)
+		}
+		if tc.download && !strings.Contains(text, "ctyun synthetic show --output=raw\n  ctyun synthetic show --output-file 'a file'\n") {
+			t.Errorf("explicit destinations changed:\n%s", text)
+		}
+	}
+}
+
+// TestStructuredDownloadHelp keeps the destination optional for responses that also support table output.
+func TestStructuredDownloadHelp(t *testing.T) {
+	bundle, command := transportFixture(t, "text", "hello", 200)
+	command.Examples = []string{"ctyun synthetic show"}
+	var help bytes.Buffer
+	if err := printProductCommandHelp(&help, command.Path, bundle, command, nil, "en-GB"); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"synthetic show [--output-file <path>] [--overwrite]", "--output <json|raw|table>", "Choose structured output or exact response bytes", "Examples:\n  ctyun synthetic show\n"} {
+		if !strings.Contains(help.String(), want) {
+			t.Fatalf("missing %q in help:\n%s", want, help.String())
+		}
 	}
 }

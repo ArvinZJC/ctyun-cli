@@ -17,8 +17,8 @@ import (
 // ECPC product identity and exact portal API inventory.
 func TestComputePhaseThreePluginMatchesCatalog(t *testing.T) {
 	assertOpenAPIPluginMatchesCatalog(t, openAPIPluginExpectation{
-		name:      "ecpc",
-		version:   "0.1.0-beta.5",
+		name:    "ecpc",
+		version: "0.1.0", channel: "stable", quality: "reviewed",
 		productID: 50,
 		revision:  "58",
 		endpoint:  "https://ecpc-global.ctapi.ctyun.cn",

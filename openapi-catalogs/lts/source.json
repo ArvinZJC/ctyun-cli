@@ -2564,14 +2564,14 @@
           "type": "Array of Strings",
           "description": "主机uuid列表。当hostIdentityType=uuid时该参数必填，当hostIdentityType=sign时不用填。可以进入采集器安装目录 /app/cams/lmtagent 下，查看app_info.json文件，instance_id字段即为主机uuid",
           "descriptions": {
-            "en-US": "Host List as a JSON array",
-            "en-GB": "Host List as a JSON array",
-            "zh-CN": "主机uuid列表。当hostIdentityType=uuid时该参数必填，当hostIdentityType=sign时不用填。可以进入采集器安装目录 /app/cams/lmtagent 下，查看app_info.json文件，instance_id字段即为主机uuid"
+            "en-GB": "Host UUIDs, required when --host-identity-type is uuid",
+            "en-US": "Host UUIDs, required when --host-identity-type is uuid",
+            "zh-CN": "主机 UUID 列表，--host-identity-type 为 uuid 时必填"
           },
           "help_descriptions": {
-            "en-US": "Hosts as a JSON array",
-            "en-GB": "Hosts as a JSON array",
-            "zh-CN": "主机uuid列表"
+            "en-GB": "Host UUIDs, required when --host-identity-type is uuid",
+            "en-US": "Host UUIDs, required when --host-identity-type is uuid",
+            "zh-CN": "主机 UUID 列表，--host-identity-type 为 uuid 时必填"
           },
           "cli_name": "host_list",
           "cli_flag": "host-list"
@@ -2594,7 +2594,11 @@
           },
           "cli_name": "type",
           "cli_flag": "type",
-          "example": 2
+          "example": 2,
+          "enum": [
+            "1",
+            "2"
+          ]
         },
         {
           "name": "signList",
@@ -2603,14 +2607,14 @@
           "type": "Array of Strings",
           "description": "自定义标识列表。当hostIdentityType=sign时，该参数必填。最多支持10个",
           "descriptions": {
-            "en-US": "Sign List as a JSON array",
-            "en-GB": "Sign List as a JSON array",
-            "zh-CN": "自定义标识列表。当hostIdentityType=sign时，该参数必填。最多支持10个"
+            "en-GB": "Up to ten custom host identifiers, required when --host-identity-type is sign",
+            "en-US": "Up to ten custom host identifiers, required when --host-identity-type is sign",
+            "zh-CN": "自定义主机标识列表，最多 10 个，--host-identity-type 为 sign 时必填"
           },
           "help_descriptions": {
-            "en-US": "Custom Host Identifiers as a JSON array",
-            "en-GB": "Custom Host Identifiers as a JSON array",
-            "zh-CN": "自定义标识列表"
+            "en-GB": "Up to ten custom host identifiers, required when --host-identity-type is sign",
+            "en-US": "Up to ten custom host identifiers, required when --host-identity-type is sign",
+            "zh-CN": "自定义主机标识列表，最多 10 个，--host-identity-type 为 sign 时必填"
           },
           "cli_name": "sign_list",
           "cli_flag": "sign-list",

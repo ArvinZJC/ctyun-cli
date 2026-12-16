@@ -731,7 +731,7 @@
           "flag": "labels",
           "target": "labels",
           "required": false,
-          "description": "JSON array of tag key/value objects encoded as a string; key and value lengths are 1–128 characters; supported only in multi-AZ regions"
+          "description": "JSON array of tag objects with key and value strings of 1–128 characters"
         },
         {
           "name": "sort_order",
@@ -1752,7 +1752,7 @@
         {
           "name": "snapshot_policy_ids",
           "flag": "snapshot-policy-ids",
-          "target": "snapshotPolicyIDs",
+          "target": "snapshotPolicyID",
           "required": true,
           "description": "Comma-separated automatic snapshot policy IDs."
         },
@@ -2136,7 +2136,7 @@
             "0",
             "1"
           ],
-          "description": "Set to 0 to disable automatic renewal or 1 to enable it."
+          "description": "Enable or disable automatic renewal. Enabling it without a term renews for one month. Disabling it ignores the term"
         },
         {
           "name": "auto_renew_cycle_type",
@@ -2157,7 +2157,7 @@
           "required": false,
           "value_type": "integer",
           "default": "1",
-          "description": "Number of renewal cycles"
+          "description": "Renewal term of 1–11 months or 1–3 years, used with --auto-renew-cycle-type"
         }
       ],
       "fixture_response": "fixtures/evs-volume-auto-renew-update.json",

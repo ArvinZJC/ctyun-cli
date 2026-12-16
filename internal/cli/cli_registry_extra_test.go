@@ -17,6 +17,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -82,7 +83,7 @@ func TestPluginDiscoveryDuringInstall(t *testing.T) {
 	if err != nil || len(targets) != 1 || targets[0].Name != "demo" {
 		t.Errorf("batch targets: %d, want just demo", len(targets))
 	}
-	if err := listPluginUpdatesFromIndex(io.Discard, root, registry.Index{}, "stable", "en-US"); err != nil {
+	if err := listPluginUpdatesFromIndex(io.Discard, root, registry.Index{}, "stable", globalOptions{Language: "en-US"}); err != nil {
 		t.Errorf("update check: %v", err)
 	}
 }
@@ -616,15 +617,25 @@ func TestPluginBundledUpdateErrorPaths(t *testing.T) {
 		t.Fatalf("remove invalid bundled plugin: %v", err)
 	}
 	writeVersionedBundle(t, filepath.Join(fixtureRoot, "plugins", "ecs"), "ecs", "0.2.0")
-	if err := os.Chmod(root, 0o500); err != nil {
-		t.Fatalf("chmod plugin root: %v", err)
-	}
-	t.Cleanup(func() { _ = os.Chmod(root, 0o700) })
-	if err := updateOneBundledPlugin(io.Discard, root, "ecs", "en-US"); err == nil {
-		t.Fatal("updateOneBundledPlugin returned nil error for unwritable plugin root")
-	}
-	if err := os.Chmod(root, 0o700); err != nil {
-		t.Fatalf("restore plugin root permissions: %v", err)
+	// Windows directory permissions are independent of Unix mode bits.
+	if runtime.GOOS == "windows" {
+		// A valid manifest selects the upgrade, but the replacement must fail validation.
+		mustWrite(t, filepath.Join(fixtureRoot, "plugins", "ecs", "commands.json"), "{")
+		if err := updateOneBundledPlugin(io.Discard, root, "ecs", "en-US"); err == nil {
+			t.Fatal("installed an invalid replacement")
+		}
+		writeVersionedBundle(t, filepath.Join(fixtureRoot, "plugins", "ecs"), "ecs", "0.2.0")
+	} else {
+		if err := os.Chmod(root, 0o500); err != nil {
+			t.Fatalf("chmod plugin root: %v", err)
+		}
+		t.Cleanup(func() { _ = os.Chmod(root, 0o700) })
+		if err := updateOneBundledPlugin(io.Discard, root, "ecs", "en-US"); err == nil {
+			t.Fatal("updateOneBundledPlugin returned nil error for unwritable plugin root")
+		}
+		if err := os.Chmod(root, 0o700); err != nil {
+			t.Fatalf("restore plugin root permissions: %v", err)
+		}
 	}
 
 	root = t.TempDir()
@@ -650,46 +661,46 @@ func TestPluginBundledUpdateErrorPaths(t *testing.T) {
 func TestListPluginUpdatesCoverNoopAndErrorPaths(t *testing.T) {
 	registryRoot := t.TempDir()
 	mustWrite(t, filepath.Join(registryRoot, "index.json"), `{"plugins":[]}`)
-	if err := listPluginUpdates(io.Discard, filepath.Join(t.TempDir(), "missing"), registryRoot, "", nil, "", "en-US"); err != nil {
+	if err := listPluginUpdates(io.Discard, filepath.Join(t.TempDir(), "missing"), registryRoot, "", nil, "", globalOptions{Language: "en-US"}); err != nil {
 		t.Fatalf("listPluginUpdates missing root returned error: %v", err)
 	}
 	rootFile := filepath.Join(t.TempDir(), "plugins")
 	mustWrite(t, rootFile, "not a directory")
-	if err := listPluginUpdates(io.Discard, rootFile, registryRoot, "", nil, "", "en-US"); err == nil {
+	if err := listPluginUpdates(io.Discard, rootFile, registryRoot, "", nil, "", globalOptions{Language: "en-US"}); err == nil {
 		t.Fatal("listPluginUpdates returned nil error for file root")
 	}
-	if err := listPluginUpdates(io.Discard, t.TempDir(), filepath.Join(t.TempDir(), "missing-registry"), "", nil, "", "en-US"); err == nil {
+	if err := listPluginUpdates(io.Discard, t.TempDir(), filepath.Join(t.TempDir(), "missing-registry"), "", nil, "", globalOptions{Language: "en-US"}); err == nil {
 		t.Fatal("listPluginUpdates returned nil error for missing registry")
 	}
 	badRegistry := t.TempDir()
 	mustWrite(t, filepath.Join(badRegistry, "index.json"), `{`)
-	if err := listPluginUpdates(io.Discard, t.TempDir(), badRegistry, "", nil, "", "en-US"); err == nil {
+	if err := listPluginUpdates(io.Discard, t.TempDir(), badRegistry, "", nil, "", globalOptions{Language: "en-US"}); err == nil {
 		t.Fatal("listPluginUpdates returned nil error for malformed registry")
 	}
 
 	root := t.TempDir()
 	mustWrite(t, filepath.Join(root, "note.txt"), "ignore")
-	if err := listPluginUpdates(io.Discard, root, registryRoot, "", nil, "", "en-US"); err != nil {
+	if err := listPluginUpdates(io.Discard, root, registryRoot, "", nil, "", globalOptions{Language: "en-US"}); err != nil {
 		t.Fatalf("listPluginUpdates non-dir entry returned error: %v", err)
 	}
 	if err := os.Mkdir(filepath.Join(root, "bad"), 0o755); err != nil {
 		t.Fatalf("create bad plugin dir: %v", err)
 	}
-	if err := listPluginUpdates(io.Discard, root, registryRoot, "", nil, "", "en-US"); err == nil {
+	if err := listPluginUpdates(io.Discard, root, registryRoot, "", nil, "", globalOptions{Language: "en-US"}); err == nil {
 		t.Fatal("listPluginUpdates returned nil error for invalid installed bundle")
 	}
 
 	root = t.TempDir()
 	writeVersionedBundle(t, filepath.Join(root, "ecs"), "ecs", "0.2.0")
 	var stdout bytes.Buffer
-	if err := listPluginUpdates(&stdout, root, registryRoot, "", nil, "", "en-US"); err != nil {
+	if err := listPluginUpdates(&stdout, root, registryRoot, "", nil, "", globalOptions{Language: "en-US"}); err != nil {
 		t.Fatalf("listPluginUpdates no update returned error: %v", err)
 	}
 	if stdout.Len() != 0 {
 		t.Fatalf("listPluginUpdates no-op output = %q, want empty", stdout.String())
 	}
 	mustWrite(t, filepath.Join(registryRoot, "index.json"), `{"plugins":[{"name":"ecs","version":"0.3.0","channel":"stable","quality":"reviewed","url":"unused"}]}`)
-	if err := listPluginUpdates(failingWriter{}, root, registryRoot, "", nil, "", "en-US"); err == nil {
+	if err := listPluginUpdates(failingWriter{}, root, registryRoot, "", nil, "", globalOptions{Language: "en-US"}); err == nil {
 		t.Fatal("listPluginUpdates returned nil error for writer failure")
 	}
 }
@@ -786,7 +797,9 @@ func TestRegistryBundleIdentityMismatchPreservesInstallation(t *testing.T) {
 func TestRegistryVerificationStagingFailurePreservesRoot(t *testing.T) {
 	source, root := t.TempDir(), t.TempDir()
 	writeVersionedBundle(t, filepath.Join(source, "bundle"), "ecs", "0.2.0")
-	t.Setenv("TMPDIR", filepath.Join(source, "missing"))
+	for _, key := range []string{"TMPDIR", "TMP", "SystemTemp"} {
+		t.Setenv(key, filepath.Join(source, "missing"))
+	}
 	err := installVerifiedRegistryArtifact(root, distribution.Source{URL: source}, registry.Artifact{Name: "ecs", Version: "0.2.0", Channel: "stable", Quality: "reviewed", URL: "bundle"}, nil, "")
 	if err == nil {
 		t.Fatal("installation succeeded without staging storage")

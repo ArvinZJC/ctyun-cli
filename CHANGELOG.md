@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.5.3 - 2026-12-16
+
+### Fixed
+
+#### Commands and table output
+
+- Reject explicitly empty positional arguments in product commands before sending a request. Omitting an optional region still selects the profile region.
+- Validate table columns, filters and sort keys before asking for confirmation or sending a product request. A display error could previously hide a successful operation and lead to a duplicate submission.
+- Reject an empty `--wait` value instead of silently skipping polling.
+- Report the first inapplicable global option in argument order, preserving its spelling even when a later option requests unsupported raw output.
+- Keep table borders aligned with their rows and within the terminal width when box-drawing characters occupy two cells.
+
+#### Help and shell completion
+
+- Show both output choices for binary downloads in command help and include a destination in each download example.
+- Localise quoted column lists, filters and sort keys in command examples without changing literal filter values, spaces or line breaks in arguments.
+- Stop suggesting `--all` after a plugin name and exclude incompatible combinations of source, download, table and waiter options.
+- Suggest column keys for `--cols`, `--filter` and `--sort` on `config explain`, `doctor local` and `doctor network`.
+- Preserve the current word in Fish completion when it matches the preceding argument.
+
+#### Configuration and credentials
+
+- Reject empty `--config` and `--profile` values so a script cannot accidentally reset the default file or edit global settings.
+- Preserve saved profile credentials when `config profile set-secret` receives no input or only line endings.
+- Keep profile names unchanged in Chinese `config explain` tables when they match a built-in configuration path description.
+
+#### Installation, updates and plugins
+
+- Reject core and plugin archives with a missing or corrupt gzip trailer before replacing the executable or installing a plugin.
+- Reject empty `--source` and `--channel` values before a command can use an unintended mirror or release channel.
+- Reject a plugin name alongside `plugin update --all` or `plugin upgrade --all` even when a shell variable expands to an empty string.
+- Honour explicit JSON and table controls in `ctyun plugin list --updates` while retaining the default update notices. Show the valid channels for each listing mode in help and completion, and suggest the applicable column keys.
+- Report an error when a regular file occupies the plugin directory. On Windows, update checks and removal could otherwise treat the directory as empty.
+
 ## 0.5.2 - 2026-11-26
 
 ### Fixed

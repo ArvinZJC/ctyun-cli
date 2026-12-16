@@ -124,3 +124,19 @@ func TestValidateCommandExample(t *testing.T) {
 		})
 	}
 }
+
+// TestCommandExampleFields checks the original shell spelling alongside the decoded arguments.
+func TestCommandExampleFields(t *testing.T) {
+	const example = "ctyun demo --document '标题:\n  value:  one' --name two\\ words --empty '' --sort=key"
+	fields, values, err := CommandExampleFields(example)
+	want := []string{"ctyun", "demo", "--document", "'标题:\n  value:  one'", "--name", "two\\ words", "--empty", "''", "--sort=key"}
+	if err != nil || !slices.Equal(fields, want) {
+		t.Fatalf("fields = %q, error = %v", fields, err)
+	}
+	if len(values) != len(fields) || values[3] != "标题:\n  value:  one" || values[5] != "two words" || values[7] != "" {
+		t.Fatalf("decoded arguments = %q", values)
+	}
+	if _, _, err := CommandExampleFields("ctyun demo --name 'unterminated"); err == nil {
+		t.Fatal("accepted an unterminated quoted argument")
+	}
+}

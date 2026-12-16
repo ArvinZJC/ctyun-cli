@@ -391,7 +391,7 @@ func TestPluginSourceCanComeFromEnv(t *testing.T) {
 
 	var envOut bytes.Buffer
 	if err := Run(Config{
-		Args:       []string{"plugin", "list", "--updates"},
+		Args:       []string{"--lang", "en-GB", "plugin", "list", "--updates"},
 		Stdout:     &envOut,
 		PluginRoot: pluginRoot,
 		Env: func(key string) string {
@@ -654,12 +654,7 @@ func TestPluginInstallFromHostedSourceFallsBackToGitee(t *testing.T) {
 		Stdout:        &stdout,
 		PluginRoot:    pluginRoot,
 		HTTPTransport: transport,
-		Env: func(key string) string {
-			if key == "CTYUN_RELEASE_PUBLIC_KEY" {
-				return publicKey
-			}
-			return ""
-		},
+		Env:           hostedPluginEnv(publicKey),
 	}); err != nil {
 		t.Fatalf("install from hosted source returned error: %v", err)
 	}

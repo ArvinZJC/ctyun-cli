@@ -14,7 +14,6 @@ import (
 	"testing"
 
 	coreconfig "github.com/ArvinZJC/ctyun-cli/internal/config"
-	"github.com/ArvinZJC/ctyun-cli/internal/output"
 	"github.com/ArvinZJC/ctyun-cli/internal/plugin"
 )
 
@@ -258,15 +257,11 @@ func TestDeprecatedWarningWriteErrors(t *testing.T) {
 		{
 			name: "field",
 			fn: func() error {
-				return warnDeprecatedDisplayedColumns(
-					failingWriter{},
-					plugin.Table{Columns: []plugin.TableColumn{{Key: "old", Deprecation: deprecated}}},
-					[]output.Column{{Key: "old", Label: "Old"}},
-					[]string{"old"},
-					envCredentialsForDeprecatedWarningTest,
-					coreconfig.Profile{},
-					"en-US",
-				)
+				table := plugin.Table{RowPath: "item", Columns: []plugin.TableColumn{{Key: "old", Path: "old", Deprecation: deprecated}}}
+				bundle := plugin.Bundle{Tables: plugin.Tables{Tables: map[string]plugin.Table{"details": table}}}
+				return renderCommandPayload(io.Discard, failingWriter{}, bundle, plugin.Command{Table: "details"}, nil,
+					globalOptions{Output: "table", Language: "en-US", Columns: []string{"old"}},
+					map[string]any{"item": map[string]any{"old": "value"}}, nil, "", coreconfig.Profile{}, envCredentialsForDeprecatedWarningTest)
 			},
 		},
 	}

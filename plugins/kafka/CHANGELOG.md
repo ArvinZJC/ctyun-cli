@@ -1,6 +1,14 @@
 # Changelog
 
+## 0.1.0-beta.3 - 2026-12-16
+
+### Fixed
+
+- Restore missing category headings in the changelog.
+
 ## 0.1.0-beta.2 - 2026-11-24
+
+### Added
 
 - Add a read-only instance capacity check that reports sold-out resources and the reason for insufficient capacity.
 - Explain the missing upstream documentation for four historical fault-drill commands in their help pages.

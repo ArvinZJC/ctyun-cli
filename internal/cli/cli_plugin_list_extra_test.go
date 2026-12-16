@@ -9,6 +9,7 @@ import (
 	"errors"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -57,4 +58,31 @@ func TestListPluginsPropagatesHelperErrors(t *testing.T) {
 			t.Fatalf("listPlugins stat error = %v, want stat failed", err)
 		}
 	})
+}
+
+// TestPluginInventoryReadFailure distinguishes a failed directory read from an empty inventory.
+func TestPluginInventoryReadFailure(t *testing.T) {
+	root := t.TempDir()
+	original := readPluginEntries
+	t.Cleanup(func() { readPluginEntries = original })
+	failure := errors.New("directory read failed")
+	readPluginEntries = func(string) ([]os.DirEntry, error) { return nil, failure }
+	if _, err := loadInstalledBundles(root); !errors.Is(err, failure) {
+		t.Fatalf("inventory error = %v", err)
+	}
+}
+
+// TestPluginLookupFailure checks that a failed lookup cannot be reported as an absent plugin.
+func TestPluginLookupFailure(t *testing.T) {
+	root := t.TempDir()
+	name := strings.Repeat("a", 4096)
+	if _, err := os.Lstat(filepath.Join(root, name)); err == nil || os.IsNotExist(err) {
+		t.Skip("the filesystem does not report an error for an oversized path component")
+	}
+	if _, _, err := loadInstalledPlugin(root, name); err == nil {
+		t.Fatal("ignored the lookup error")
+	}
+	if err := removePlugins(io.Discard, io.Discard, nil, root, pluginRemoveOptions{Names: []string{name}}, globalOptions{Yes: true}); err == nil {
+		t.Fatal("reported successful removal after a failed lookup")
+	}
 }

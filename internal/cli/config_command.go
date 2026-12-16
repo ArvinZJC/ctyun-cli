@@ -424,7 +424,8 @@ func runConfigProfileUnset(stdout io.Writer, raw []byte, path string, args []str
 	return err
 }
 
-// runConfigProfileSetSecret writes a profile AK/SK read from stdin.
+// runConfigProfileSetSecret writes a profile credential without letting an
+// empty input stream clear the saved value and activate a global fallback.
 func runConfigProfileSetSecret(stdout io.Writer, stdin io.Reader, raw []byte, path string, args []string, language string) error {
 	parsed, err := parseCommandTokens(args, []commandOption{{Name: "from-stdin"}})
 	if err != nil {
@@ -445,6 +446,9 @@ func runConfigProfileSetSecret(stdout io.Writer, stdin io.Reader, raw []byte, pa
 		return err
 	}
 	value := strings.TrimRight(string(data), "\r\n")
+	if value == "" {
+		return diagnostic.New("error.empty_stdin_credential")
+	}
 	cfg, err := mutableConfig(raw)
 	if err != nil {
 		return err

@@ -90,7 +90,7 @@ func TestRepoPluginExamplesMatchCommandDeclarations(t *testing.T) {
 		if err != nil {
 			t.Fatalf("load plugin %s: %v", filepath.Base(pluginDir), err)
 		}
-		if bundle.Manifest.Quality != "generated" {
+		if bundle.Manifest.Quality == "curated" {
 			continue
 		}
 		for _, command := range bundle.Commands.Commands {

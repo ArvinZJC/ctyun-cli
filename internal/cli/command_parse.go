@@ -74,6 +74,9 @@ func parseCommandTokens(args []string, options []commandOption) (parsedCommandTo
 			}
 			value = args[index]
 		}
+		if value == "" {
+			return parsed, diagnostic.New("error.option_requires_value", name)
+		}
 		parsed.Present[option.Name] = true
 		parsed.Options[option.Name] = value
 	}

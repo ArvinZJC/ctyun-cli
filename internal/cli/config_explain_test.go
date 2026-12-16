@@ -15,6 +15,7 @@ import (
 	coreconfig "github.com/ArvinZJC/ctyun-cli/internal/config"
 )
 
+// TestConfigExplainReportsSourcesWithoutCredentials checks both the JSON shape and the absence of credential values.
 func TestConfigExplainReportsSourcesWithoutCredentials(t *testing.T) {
 	raw := []byte(`{"active_profile":"prod","profiles":{"prod":{"region":"region-1","ak":"profile-ak","sk":"profile-sk"}}}`)
 	var stdout bytes.Buffer
@@ -52,6 +53,7 @@ func TestConfigExplainReportsSourcesWithoutCredentials(t *testing.T) {
 	}
 }
 
+// TestConfigExplainPreservesActualLanguageProvenance distinguishes the OS locale from an explicit option.
 func TestConfigExplainPreservesActualLanguageProvenance(t *testing.T) {
 	var stdout bytes.Buffer
 	if err := Run(Config{
@@ -86,6 +88,7 @@ func TestConfigExplainPreservesActualLanguageProvenance(t *testing.T) {
 	}
 }
 
+// TestConfigExplainLocalizesStaticSourceNames checks the built-in configuration path descriptions.
 func TestConfigExplainLocalizesStaticSourceNames(t *testing.T) {
 	var stdout bytes.Buffer
 	if err := Run(Config{
@@ -110,6 +113,22 @@ func TestConfigExplainLocalizesStaticSourceNames(t *testing.T) {
 	}
 }
 
+// TestConfigExplainPreservesProfileNames keeps user-chosen names distinct from built-in source descriptions.
+func TestConfigExplainPreservesProfileNames(t *testing.T) {
+	for _, name := range []string{"default config path", "embedded config path"} {
+		var stdout bytes.Buffer
+		err := Run(Config{
+			Args:   []string{"config", "explain", "region", "--lang", "zh-CN", "--cols", "source"},
+			Config: []byte(`{"profiles":{"` + name + `":{"region":"r1"}}}`),
+			Stdout: &stdout,
+		})
+		if err != nil || !strings.Contains(stdout.String(), "配置档案（"+name+"）") {
+			t.Errorf("profile %q: source = %q, error = %v", name, stdout.String(), err)
+		}
+	}
+}
+
+// TestConfigExplainSelectsOneSettingAndRejectsInvalidArguments checks the optional setting name and argument count.
 func TestConfigExplainSelectsOneSettingAndRejectsInvalidArguments(t *testing.T) {
 	var stdout bytes.Buffer
 	if err := Run(Config{Args: []string{"config", "explain", "region", "--output", "json"}, Stdout: &stdout, Config: []byte(`{"profiles":{"dev":{"region":"region-1"}}}`)}); err != nil {
@@ -126,6 +145,7 @@ func TestConfigExplainSelectsOneSettingAndRejectsInvalidArguments(t *testing.T) 
 	}
 }
 
+// TestConfigExplainRendersLocalizedTableAndOutputControls checks selection and filtering by visible labels.
 func TestConfigExplainRendersLocalizedTableAndOutputControls(t *testing.T) {
 	var stdout bytes.Buffer
 	err := Run(Config{
@@ -155,7 +175,7 @@ func TestConfigExplainHelpCompletionAndOptionScope(t *testing.T) {
 		t.Fatalf("config completions = %v", completions)
 	}
 	var stdout bytes.Buffer
-	if err := Run(Config{Args: []string{"help", "config", "explain"}, Stdout: &stdout, Env: func(string) string { return "" }}); err != nil {
+	if err := Run(Config{Args: []string{"--lang", "en-GB", "help", "config", "explain"}, Stdout: &stdout, Env: func(string) string { return "" }}); err != nil {
 		t.Fatal(err)
 	}
 	help := stdout.String()
@@ -174,6 +194,7 @@ func TestConfigExplainHelpCompletionAndOptionScope(t *testing.T) {
 	}
 }
 
+// TestConfigExplainCoversCommandAndRendererErrors checks failures before and during output.
 func TestConfigExplainCoversCommandAndRendererErrors(t *testing.T) {
 	input := configCommandInput{Raw: []byte(`{}`), Getenv: func(string) string { return "" }}
 	if err := runConfigExplain(io.Discard, []string{"--offline"}, globalOptions{Output: "table", Language: "en-US"}, input); err == nil {

@@ -12,6 +12,7 @@ import (
 
 	coreconfig "github.com/ArvinZJC/ctyun-cli/internal/config"
 	"github.com/ArvinZJC/ctyun-cli/internal/diagnostic"
+	"github.com/ArvinZJC/ctyun-cli/internal/output"
 	"github.com/ArvinZJC/ctyun-cli/internal/plugin"
 )
 
@@ -70,13 +71,9 @@ complete -F _ctyun_completion ctyun`)
 			"  if test (count $words) -gt 0",
 			"    set -e words[1]",
 			"  end",
+			// Fish omits the current token from -opc, even when it repeats the previous word.
 			"  set -l current (commandline -ct)",
-			"  if test -z \"$current\"",
-			"    set -a words \"\"",
-			"  else if test (count $words) -eq 0; or test \"$words[-1]\" != \"$current\"",
-			"    set -a words \"$current\"",
-			"  end",
-			"  ctyun __complete $words",
+			"  ctyun __complete $words \"$current\"",
 			"end",
 			"complete -c ctyun -f -a '(__ctyun_complete)'",
 		)
@@ -170,6 +167,8 @@ type completionContext struct {
 	Command          plugin.Command
 	CommandFound     bool
 	PluginSubcommand string
+	PluginChannel    string
+	OutputFormat     string
 }
 
 // completionOption describes one completable option and optional value source.
@@ -209,7 +208,7 @@ func completionContextFor(tokens []string, installedRoot string) completionConte
 	}
 	if slices.Contains(coreCompletionCommands(), path[0]) {
 		context.Path = context.consumeOptions(path, completionOptions(context))
-	} else if bundle, command, _, rest, ok := matchProductCommand(bundles, path); ok {
+	} else if bundle, command, args, rest, ok := matchProductCommand(bundles, path); ok && emptyPathArgument(command, args) == "" {
 		context.Bundle = bundle
 		context.Command = command
 		context.CommandFound = true
@@ -246,19 +245,52 @@ func inlineOptionValueCompletions(prefix string, context completionContext) ([]s
 func optionCompletions(prefix string, context completionContext) []string {
 	candidates := make([]string, 0)
 	for _, option := range completionOptions(context) {
-		skip := false
-		for _, name := range option.Names {
-			if context.UsedOptions[name] {
-				skip = true
-				break
-			}
-		}
-		if skip {
+		name := option.Names[0]
+		if context.UsedOptions[name] || !context.allowsOption(name) {
 			continue
 		}
 		candidates = append(candidates, option.Names...)
 	}
 	return filterByPrefix(candidates, prefix)
+}
+
+// allowsOption checks combinations after parsing, so option values and positional
+// names are distinguished before filtering both option and value suggestions.
+func (context *completionContext) allowsOption(name string) bool {
+	if context.PluginSubcommand != "" {
+		// The hidden development switch is validated but never offered by completion.
+		tail := context.Path[2:]
+		switch name {
+		case "--all":
+			return !slices.ContainsFunc(tail, func(token string) bool { return token != "--bundled" })
+		case "--source":
+			return !slices.Contains(tail, "--bundled")
+		case "--available":
+			return !context.UsedOptions["--updates"]
+		case "--updates":
+			return !context.UsedOptions["--available"] && context.PluginChannel != "all"
+		}
+	}
+	fileOutput := context.Command.Download && (context.UsedOptions["--output-file"] || context.UsedOptions["--overwrite"])
+	if context.Command.Download {
+		switch name {
+		case "--output":
+			return !fileOutput
+		case "--overwrite", "--output-file":
+			return !context.UsedOptions["--output"] && !context.requiresStructuredOutput()
+		}
+	}
+	if fileOutput || context.OutputFormat == "raw" {
+		return !slices.Contains(structuredOutputControls, strings.TrimPrefix(name, "--"))
+	}
+	return true
+}
+
+// requiresStructuredOutput reports whether any selected control rules out raw bytes.
+func (context *completionContext) requiresStructuredOutput() bool {
+	return slices.ContainsFunc(structuredOutputControls, func(name string) bool {
+		return context.UsedOptions["--"+name]
+	})
 }
 
 // commandCompletions returns command words for a valid cursor position. An empty slice
@@ -458,18 +490,28 @@ func (context *completionContext) consumeOptions(tokens []string, options []comp
 	var operands []string
 	for index := 0; index < len(tokens); index++ {
 		token := tokens[index]
-		name, _, inline := strings.Cut(token, "=")
+		name, value, inline := strings.Cut(token, "=")
 		option, ok := byName[name]
 		if !ok || inline && (!option.RequiresValue || !strings.HasPrefix(name, "--")) {
 			operands = append(operands, token)
 			continue
 		}
-		context.UsedOptions[name] = true
+		context.UsedOptions[option.Names[0]] = true
 		if option.RequiresValue && !inline {
 			index++
-			if index == len(tokens) && context.PendingOption == "" {
-				context.PendingOption = name
+			if index == len(tokens) {
+				if context.PendingOption == "" {
+					context.PendingOption = name
+				}
+				break
 			}
+			value = tokens[index]
+		}
+		if option.Names[0] == "--output" {
+			context.OutputFormat = value
+		}
+		if context.PluginSubcommand == "list" && name == "--channel" {
+			context.PluginChannel = value
 		}
 	}
 	return operands
@@ -554,7 +596,11 @@ func globalCompletionOptionValues(name string) func(completionContext) []string 
 	case "--output":
 		return func(context completionContext) []string {
 			if context.CommandFound {
-				return plugin.OutputFormats(context.Bundle.APIs.Operations[context.Command.Operation])
+				formats := plugin.OutputFormats(context.Bundle.APIs.Operations[context.Command.Operation])
+				if context.requiresStructuredOutput() {
+					formats = slices.DeleteFunc(formats, func(format string) bool { return format == "raw" })
+				}
+				return formats
 			}
 			return []string{"json", "table"}
 		}
@@ -615,7 +661,12 @@ func pluginCompletionOptions(subcommand string) []completionOption {
 			{Names: []string{"--available"}},
 			{Names: []string{"--updates"}},
 			{Names: []string{"--source"}, RequiresValue: true, Values: func(completionContext) []string { return []string{"auto", "gitee", "github"} }},
-			{Names: []string{"--channel"}, RequiresValue: true, Values: func(completionContext) []string { return []string{"all", "alpha", "beta", "stable"} }},
+			{Names: []string{"--channel"}, RequiresValue: true, Values: func(context completionContext) []string {
+				if context.UsedOptions["--updates"] {
+					return []string{"alpha", "beta", "stable"}
+				}
+				return []string{"all", "alpha", "beta", "stable"}
+			}},
 		}
 	case "remove":
 		return []completionOption{
@@ -632,8 +683,36 @@ func pluginCompletionOptions(subcommand string) []completionOption {
 	}
 }
 
-// tableColumnKeys returns stable table keys for the matched product command.
+// coreCompletionColumns uses the report's own column definitions. Only stable keys enter the shell.
+func coreCompletionColumns(context completionContext) []output.Column {
+	path := context.Path
+	switch {
+	case context.PluginSubcommand == "list" || context.PluginSubcommand == "search":
+		if context.PluginSubcommand == "search" || context.UsedOptions["--available"] || context.UsedOptions["--updates"] || context.PluginChannel == "all" {
+			return availablePluginColumns("")
+		}
+		return pluginListColumns("")
+	case len(path) >= 2 && len(path) <= 3 && path[0] == "config" && path[1] == "explain":
+		return configExplainColumns("")
+	case len(path) == 2 && isDoctorLocalCommand(path):
+		return doctorLocalColumns("")
+	case slices.Equal(path, []string{"doctor", "network"}):
+		return doctorNetworkColumns("")
+	default:
+		return nil
+	}
+}
+
+// tableColumnKeys returns the stable keys offered by the selected report or product command.
 func tableColumnKeys(context completionContext, suffix string) []string {
+	if columns := coreCompletionColumns(context); columns != nil {
+		values := make([]string, 0, len(columns))
+		for _, column := range columns {
+			values = append(values, column.Key+suffix)
+		}
+		slices.Sort(values)
+		return values
+	}
 	if !context.CommandFound {
 		return nil
 	}
@@ -653,7 +732,7 @@ func tableColumnKeys(context completionContext, suffix string) []string {
 func findCompletionOption(name string, context completionContext) (completionOption, bool) {
 	name, _, _ = strings.Cut(name, "=")
 	for _, option := range completionOptions(context) {
-		if slices.Contains(option.Names, name) {
+		if slices.Contains(option.Names, name) && context.allowsOption(option.Names[0]) {
 			return option, true
 		}
 	}

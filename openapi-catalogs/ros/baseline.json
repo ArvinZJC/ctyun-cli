@@ -7992,6 +7992,188 @@
         }
       },
       "example_response": null
+    },
+    {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "eyJzdGF0dXNDb2RlIjogODAwLCAibWVzc2FnZSI6ICJvayIsICJyZXR1cm5PYmoiOiB7InZhbGlkIjogdHJ1ZSwgImVycm9yQ291bnQiOiAwLCAid2FybmluZ0NvdW50IjogMCwgImVycm9ycyI6IFtdLCAid2FybmluZ3MiOiBbXX0sICJyZXF1ZXN0SWQiOiAiZmY2NGI5NDNlNzg4OGE4ODI3YWJmNGY3NWYxZTE2ZDEifQ=="
+      },
+      "id": "ros.template.validate",
+      "api_id": "24197",
+      "title": "模板校验",
+      "description": {
+        "en-GB": "Validate a resource orchestration template",
+        "en-US": "Validate a resource orchestration template",
+        "zh-CN": "校验资源编排模板"
+      },
+      "category": "template",
+      "command_path": [
+        "template",
+        "validate"
+      ],
+      "method": "POST",
+      "path": "/v5/ros/import/validate-template",
+      "content_type": "application/json",
+      "docs_url": "https://eop.ctyun.cn/ebp/ctapiDocument/search?sid=223&vid=351&data=266&api=24197&isNormal=1",
+      "retryable": true,
+      "examples": [],
+      "parameters": [
+        {
+          "name": "templateBody",
+          "location": "body",
+          "required": true,
+          "type": "String",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "模板内容 模板zip压缩后，做base64的内容 linux命令： [user@running_host]$ cd ./${template_root_dir}/ [user@running_host]$ zip -r template.zip ./* [user@running_host]$ base64 template.zip",
+          "descriptions": {
+            "en-GB": "Base64-encoded ZIP archive of the template",
+            "en-US": "Base64-encoded ZIP archive of the template",
+            "zh-CN": "模板 ZIP 压缩包的 Base64 编码"
+          },
+          "help_descriptions": {
+            "en-GB": "Base64-encoded ZIP archive of the template",
+            "en-US": "Base64-encoded ZIP archive of the template",
+            "zh-CN": "模板 ZIP 压缩包的 Base64 编码"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "template_body",
+          "cli_flag": "template-body",
+          "table_target": "",
+          "example": "UEsDBAoAAAAAAG0XbVsaZCF2OQQAADkEAAAHAAAAbWFpbi50ZnRlcnJhZm9ybSB7DQogIHJlcXVpcmVkX3Byb3ZpZGVycyB7DQogICAgY3R5dW4gPSB7DQogICAgICBzb3VyY2UgPSAiY3R5dW4taXQvY3R5dW4iDQogICAgICB2ZXJzaW9uID0gIjEuMS4wLWJldGEiDQogICAgfQ0KICB9DQp9DQoNCiMgIyDphY3nva5BS+OAgVNL44CB6LWE5rqQ5rGg44CB5Y+v55So5Yy65ZKM5LyB5Lia6aG555uu77yI5rKh5pyJ6YWN572u55qE5Lya5LuO546v5aKD5Y+Y6YeP6K+75Y+W77yJDQpwcm92aWRlciAiY3R5dW4iIHsNCiAgcmVnaW9uX2lkID0gImIzNDJiNzdlZjI2YjExZWNiMGFjMDI0MmFjMTEwMDAyIg0KICBhel9uYW1lID0gImNuLXhpbmFuMS0xQSINCiAgZW52ICAgICA9ICJ0ZXN0Ig0KfQ0KDQoNCmxvY2FscyB7DQogICMg55Sf5oiQ5b2T5YmN5pe26Ze05oiz55qE5ZOI5biM5YC8DQogIGhhc2ggPSBzaGEyNTYodGltZXN0YW1wKCkpDQoNCiAgIyDku47lk4jluIznu5PmnpzkuK3miKrlj5blrZfnrKbvvIjovazkuLrlsI/lhpnlubbnp7vpmaTnibnmrorlrZfnrKbvvIkNCiAgcmFuZG9tX3N0cmluZyA9IHN1YnN0cigNCiAgICByZXBsYWNlKA0KICAgICAgbG93ZXIobG9jYWwuaGFzaCksDQogICAgICAiL1teYS16MC05XS8iLA0KICAgICAgIiIgICMg56e76Zmk5omA5pyJ6Z2e5a2X5q+N5pWw5a2X55qE5a2X56ymDQogICAgKSwNCiAgICAwLCA1ICAjIOaIquWPluWJjTEw5Liq5a2X56ymDQogICkNCn0NCg0KcmVzb3VyY2UgImN0eXVuX2VicyIgImVic190ZXN0IiB7DQogIG5hbWUgICAgICAgPSAiZWJzLVNJVC0ke2xvY2FsLnJhbmRvbV9zdHJpbmd9IiAjIOS9v+eUqCBjb3VudC5pbmRleCDmnaXljLrliIblkI3np7ANCiAgbW9kZSAgICAgICA9ICJ2YmQiDQogIHR5cGUgICAgICAgPSAic2F0YSINCiAgc2l6ZSAgICAgICA9IDMwDQogIGN5Y2xlX3R5cGUgPSAib25fZGVtYW5kIg0KfQ0KDQoNCg0KDQpkYXRhICJjdHl1bl9lYnNfdm9sdW1lcyIgInF1ZXJ5IiB7DQogZGlza19pZCA9IGN0eXVuX2Vicy5lYnNfdGVzdC5pZA0KfQ0KDQpvdXRwdXQgImN0eXVuX3Rlc3QiIHsNCiAgdmFsdWUgPSBkYXRhLmN0eXVuX2Vic192b2x1bWVzLnF1ZXJ5LnZvbHVtZXNbMF0NCn1QSwECFAAKAAAAAABtF21bGmQhdjkEAAA5BAAABwAAAAAAAAAAAAAAAAAAAAAAbWFpbi50ZlBLBQYAAAAAAQABADUAAABeBAAAAAA="
+        }
+      ],
+      "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "800"
+              ]
+            }
+          ]
+        },
+        "success_code": "800",
+        "result_path": "returnObj",
+        "row_path": "returnObj",
+        "layout": "vertical",
+        "job_id_path": "",
+        "columns": [
+          {
+            "key": "valid",
+            "path": "valid",
+            "label_en": "Valid",
+            "label_zh": "校验通过",
+            "description": "是否通过校验"
+          },
+          {
+            "key": "error_count",
+            "path": "errorCount",
+            "label_en": "Error Count",
+            "label_zh": "错误数",
+            "description": "错误数量"
+          },
+          {
+            "key": "warning_count",
+            "path": "warningCount",
+            "label_en": "Warning Count",
+            "label_zh": "警告数",
+            "description": "警告数量"
+          },
+          {
+            "key": "errors",
+            "path": "errors",
+            "label_en": "Errors",
+            "label_zh": "错误",
+            "description": "错误列表"
+          },
+          {
+            "key": "warnings",
+            "path": "warnings",
+            "label_en": "Warnings",
+            "label_zh": "警告",
+            "description": "警告列表"
+          }
+        ]
+      },
+      "dangerous": false,
+      "request_example": {
+        "templateBody": "UEsDBAoAAAAAAG0XbVsaZCF2OQQAADkEAAAHAAAAbWFpbi50ZnRlcnJhZm9ybSB7DQogIHJlcXVpcmVkX3Byb3ZpZGVycyB7DQogICAgY3R5dW4gPSB7DQogICAgICBzb3VyY2UgPSAiY3R5dW4taXQvY3R5dW4iDQogICAgICB2ZXJzaW9uID0gIjEuMS4wLWJldGEiDQogICAgfQ0KICB9DQp9DQoNCiMgIyDphY3nva5BS+OAgVNL44CB6LWE5rqQ5rGg44CB5Y+v55So5Yy65ZKM5LyB5Lia6aG555uu77yI5rKh5pyJ6YWN572u55qE5Lya5LuO546v5aKD5Y+Y6YeP6K+75Y+W77yJDQpwcm92aWRlciAiY3R5dW4iIHsNCiAgcmVnaW9uX2lkID0gImIzNDJiNzdlZjI2YjExZWNiMGFjMDI0MmFjMTEwMDAyIg0KICBhel9uYW1lID0gImNuLXhpbmFuMS0xQSINCiAgZW52ICAgICA9ICJ0ZXN0Ig0KfQ0KDQoNCmxvY2FscyB7DQogICMg55Sf5oiQ5b2T5YmN5pe26Ze05oiz55qE5ZOI5biM5YC8DQogIGhhc2ggPSBzaGEyNTYodGltZXN0YW1wKCkpDQoNCiAgIyDku47lk4jluIznu5PmnpzkuK3miKrlj5blrZfnrKbvvIjovazkuLrlsI/lhpnlubbnp7vpmaTnibnmrorlrZfnrKbvvIkNCiAgcmFuZG9tX3N0cmluZyA9IHN1YnN0cigNCiAgICByZXBsYWNlKA0KICAgICAgbG93ZXIobG9jYWwuaGFzaCksDQogICAgICAiL1teYS16MC05XS8iLA0KICAgICAgIiIgICMg56e76Zmk5omA5pyJ6Z2e5a2X5q+N5pWw5a2X55qE5a2X56ymDQogICAgKSwNCiAgICAwLCA1ICAjIOaIquWPluWJjTEw5Liq5a2X56ymDQogICkNCn0NCg0KcmVzb3VyY2UgImN0eXVuX2VicyIgImVic190ZXN0IiB7DQogIG5hbWUgICAgICAgPSAiZWJzLVNJVC0ke2xvY2FsLnJhbmRvbV9zdHJpbmd9IiAjIOS9v+eUqCBjb3VudC5pbmRleCDmnaXljLrliIblkI3np7ANCiAgbW9kZSAgICAgICA9ICJ2YmQiDQogIHR5cGUgICAgICAgPSAic2F0YSINCiAgc2l6ZSAgICAgICA9IDMwDQogIGN5Y2xlX3R5cGUgPSAib25fZGVtYW5kIg0KfQ0KDQoNCg0KDQpkYXRhICJjdHl1bl9lYnNfdm9sdW1lcyIgInF1ZXJ5IiB7DQogZGlza19pZCA9IGN0eXVuX2Vicy5lYnNfdGVzdC5pZA0KfQ0KDQpvdXRwdXQgImN0eXVuX3Rlc3QiIHsNCiAgdmFsdWUgPSBkYXRhLmN0eXVuX2Vic192b2x1bWVzLnF1ZXJ5LnZvbHVtZXNbMF0NCn1QSwECFAAKAAAAAABtF21bGmQhdjkEAAA5BAAABwAAAAAAAAAAAAAAAAAAAAAAbWFpbi50ZlBLBQYAAAAAAQABADUAAABeBAAAAAA="
+      },
+      "example_response": null
+    },
+    {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "eyJzdGF0dXNDb2RlIjogODAwLCAibWVzc2FnZSI6ICJvayIsICJyZXR1cm5PYmoiOiB7InZlcnNpb24iOiAidjIuMy4xIn0sICJyZXF1ZXN0SWQiOiAiZmY2NGI5NDNlNzg4OGE4ODI3YWJmNGY3NWYxZTE2ZDEifQ=="
+      },
+      "id": "ros.provider.latest-version",
+      "api_id": "24198",
+      "title": "获取Provider最新版本号",
+      "description": {
+        "en-GB": "Show the latest provider version",
+        "en-US": "Show the latest provider version",
+        "zh-CN": "查询提供程序最新版本"
+      },
+      "category": "provider",
+      "command_path": [
+        "provider",
+        "latest-version"
+      ],
+      "method": "GET",
+      "path": "/v5/ros/designer/get-provider-version",
+      "content_type": "application/json",
+      "docs_url": "https://eop.ctyun.cn/ebp/ctapiDocument/search?sid=223&vid=351&data=266&api=24198&isNormal=1",
+      "retryable": true,
+      "examples": [],
+      "parameters": [],
+      "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "800"
+              ]
+            }
+          ]
+        },
+        "success_code": "800",
+        "result_path": "returnObj",
+        "row_path": "returnObj",
+        "layout": "vertical",
+        "job_id_path": "",
+        "columns": [
+          {
+            "key": "version",
+            "path": "version",
+            "label_en": "Version",
+            "label_zh": "版本",
+            "description": "Provider最新版本号"
+          }
+        ]
+      },
+      "dangerous": false,
+      "example_response": null
     }
   ]
 }

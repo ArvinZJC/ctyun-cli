@@ -64,12 +64,12 @@ func searchBundledPlugins(stdout io.Writer, root string, channel, query string, 
 
 // listBundledPluginUpdates prints available updates from development bundled
 // plugin metadata.
-func listBundledPluginUpdates(stdout io.Writer, root string, channel string, language string) error {
+func listBundledPluginUpdates(stdout io.Writer, root string, channel string, opts globalOptions) error {
 	idx, err := bundledPluginIndex()
 	if err != nil {
 		return err
 	}
-	return listPluginUpdatesFromIndex(stdout, root, idx, bundledPluginChannel(channel), language)
+	return listPluginUpdatesFromIndex(stdout, root, idx, bundledPluginChannel(channel), opts)
 }
 
 // bundledPluginIndex converts repo-local bundled plugins into registry-shaped
@@ -113,19 +113,23 @@ func availablePluginRows(root string, artifacts []registry.Artifact, language st
 	}
 	rows := make([]map[string]string, 0, len(artifacts))
 	for _, artifact := range artifacts {
-		installedVersion := installed[artifact.Name]
-		rows = append(rows, map[string]string{
-			"name":              artifact.LocalizedDisplayName(language),
-			"plugin":            artifact.Name,
-			"product":           registryProduct(artifact),
-			"version":           artifact.Version,
-			"channel":           artifact.Channel,
-			"quality":           artifact.Quality,
-			"status":            pluginInstallStatus(installedVersion, artifact.Version),
-			"installed_version": installedVersion,
-		})
+		rows = append(rows, availablePluginRow(artifact, installed[artifact.Name], language))
 	}
 	return rows, nil
+}
+
+// availablePluginRow gives registry discovery and update checks the same field names and status values.
+func availablePluginRow(artifact registry.Artifact, installedVersion, language string) map[string]string {
+	return map[string]string{
+		"name":              artifact.LocalizedDisplayName(language),
+		"plugin":            artifact.Name,
+		"product":           registryProduct(artifact),
+		"version":           artifact.Version,
+		"channel":           artifact.Channel,
+		"quality":           artifact.Quality,
+		"status":            pluginInstallStatus(installedVersion, artifact.Version),
+		"installed_version": installedVersion,
+	}
 }
 
 // installedPluginVersions maps installed plugin names to their versions.

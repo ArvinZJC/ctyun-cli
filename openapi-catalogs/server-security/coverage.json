@@ -1,9 +1,9 @@
 {
-  "captured_at": "2026-09-25",
+  "captured_at": "2026-12-15",
   "service_id": 104,
   "version_id": 98,
   "published_api_count": 166,
-  "implemented_api_count": 154,
+  "implemented_api_count": 155,
   "blocked": [
     {
       "api_id": "5145",
@@ -28,12 +28,6 @@
       "title": "查询网页防篡改配置列表",
       "path": "/v1/tamperProof/config/*/*",
       "reason": "Multiple anonymous path wildcards have no URL example or named positional contract. Parameter table order is insufficient: older named-path documentation differs from current table ordering. Await explicit pagination path evidence."
-    },
-    {
-      "api_id": "6867",
-      "title": "执行病毒查杀立即检测任务",
-      "path": "/v1/virus/now",
-      "reason": "Only an empty object response example and no response schema are published; no success/error contract is inferred."
     },
     {
       "api_id": "5157",
@@ -79,13 +73,7 @@
     }
   ],
   "fixtures_unavailable": [],
-  "example_normalisations": [
-    {
-      "api_id": "5140",
-      "section": "响应示例",
-      "normalisation": "Restored the missing closing root-object brace; captured values unchanged."
-    }
-  ],
+  "example_normalisations": [],
   "waiter_gaps": [],
   "request_notes": [
     "Single anonymous URI wildcards map to their sole declared path parameter. No ordering is guessed for multiple wildcards.",
@@ -102,11 +90,6 @@
       "url": "https://www.ctyun.cn/document/10026775/10298375",
       "api_id": "5139",
       "observation": "The current public guide also omits named path positions and URL examples."
-    },
-    {
-      "url": "https://www.ctyun.cn/document/10026775/10300459",
-      "api_id": "6867",
-      "observation": "The current public guide likewise has no response schema and only an empty object example."
     }
   ],
   "waiter_review": {
@@ -114,12 +97,12 @@
     "notes": [
       "The required baseline policy input identifies its current scan status; configuration queries expose documented Boolean or binary switch states.",
       "Weak-password, antivirus and vulnerability scan summaries do not select a particular task; no task-completion waiter is inferred.",
-      "The export query accepts either exportTaskId or exportType. Current waiter metadata cannot require a scalar identity on this object response only while polling; no type-only latest-task waiter is added."
+      "The export query accepts either exportTaskId or exportType. Current waiter metadata cannot require a scalar identity on this object response only while polling; no type-only latest-task waiter is added.",
+      "Scan submission 6867 returns no task ID. API 6860 reports an unqualified scan, and 6864 returns host rows without an exact host identity input."
     ]
   },
   "response_notes": [
-    "Successful envelopes require statusCode 200 and the documented CTCSSCN_000000 code. Sixteen operations also publish 0 in both the error-field schema example and captured successful response; accept 0 only on those operations, not as a product-wide alias.",
-    "Boolean and integer request examples written as strings are normalized to their explicit parameter types.",
-    "The quota statistics response is missing one final closing brace; repair punctuation only, preserving all values."
+    "Success requires statusCode 200 and CTCSSCN_000000. Fourteen operations also document 0 as a successful error field value. APIs 19119 and 19152 now document only CTCSSCN_000000.",
+    "String examples for Boolean and integer inputs are normalised to the declared types."
   ]
 }

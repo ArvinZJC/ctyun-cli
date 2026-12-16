@@ -1,6 +1,15 @@
 # Changelog
 
+## 0.1.0 - 2026-12-16
+
+### Changed
+
+- Move from the beta channel to stable.
+- Restrict bucket and object retention to `COMPLIANCE`. Require `--bypass-governance-retention false` when setting object retention. Update the retention examples and fixture.
+
 ## 0.1.0-beta.4 - 2026-11-24
+
+### Changed
 
 - Refresh bucket, replication, retention and multipart upload input guidance.
 

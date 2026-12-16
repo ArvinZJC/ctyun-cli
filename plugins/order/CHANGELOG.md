@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1 - 2026-12-16
+
+### Changed
+
+- Document the renewal price query limits of 1–36 months or 1–3 years.
+
 ## 0.2.0 - 2026-09-23
 
 ### Added

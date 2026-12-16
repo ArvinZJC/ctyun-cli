@@ -1,6 +1,14 @@
 # Changelog
 
+## 0.1.0-beta.3 - 2026-12-16
+
+### Changed
+
+- Clarify the host UUID and custom identifier requirements for host group creation. Limit host group types to the two documented values.
+
 ## 0.1.0-beta.2 - 2026-11-24
+
+### Added
 
 - Accept the unit code when retrieving download URLs.
 

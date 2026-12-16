@@ -117,6 +117,14 @@
             "false"
           ],
           "description": "Dind Enabled"
+        },
+        {
+          "name": "use_idle_resource",
+          "flag": "use-idle-resource",
+          "target": "useIdleResource",
+          "required": false,
+          "value_type": "boolean",
+          "description": "Borrow idle capacity for a dedicated pool. The machine may be stopped when capacity is reclaimed"
         }
       ],
       "fixture_response": "fixtures/research-assistant-development-machine-start.json",
@@ -248,6 +256,13 @@
           "target": "imageTag",
           "required": true,
           "description": "Image Tag"
+        },
+        {
+          "name": "project_id",
+          "flag": "project-id",
+          "target": "projectId",
+          "required": false,
+          "description": "Enterprise project ID (default 0)"
         }
       ],
       "fixture_response": "fixtures/research-assistant-image-save.json",
@@ -1096,7 +1111,7 @@
           "name": "region_name",
           "flag": "region-name",
           "target": "regionName",
-          "required": true,
+          "required": false,
           "description": "Region Name"
         },
         {
@@ -1114,12 +1129,31 @@
           "required": false,
           "value_type": "integer",
           "description": "Page Size"
+        },
+        {
+          "name": "resource_pool_type",
+          "flag": "resource-pool-type",
+          "target": "resourcePoolType",
+          "required": false,
+          "value_type": "integer",
+          "allowed_values": [
+            "1",
+            "2"
+          ],
+          "description": "Pool type (1 for dedicated, 2 for shared by default)"
+        },
+        {
+          "name": "exclusive_pool_uuid",
+          "flag": "exclusive-pool-uuid",
+          "target": "exclusivePoolUuid",
+          "required": false,
+          "description": "Dedicated pool UUID"
         }
       ],
       "fixture_response": "fixtures/research-assistant-resource-specification-list.json",
       "docs_url": "https://eop.ctyun.cn/ebp/ctapiDocument/search?sid=131&vid=265&data=187&api=17293&isNormal=1",
       "examples": [
-        "ctyun research-assistant resource specification list --resource-pool-id 819 --region-name huhehaote-10"
+        "ctyun research-assistant resource specification list --resource-pool-id 819"
       ],
       "dangerous": {
         "confirm": ""
@@ -1213,6 +1247,21 @@
           "target": "projectId",
           "required": false,
           "description": "Project ID"
+        },
+        {
+          "name": "space_enable",
+          "flag": "space-enable",
+          "target": "spaceEnable",
+          "required": false,
+          "value_type": "boolean",
+          "description": "Enable dedicated spaces"
+        },
+        {
+          "name": "provider",
+          "flag": "provider",
+          "target": "provider",
+          "required": false,
+          "description": "Storage provider listed by research-assistant storage specification list"
         }
       ],
       "fixture_response": "fixtures/research-assistant-storage-create.json",
@@ -1851,6 +1900,22 @@
           "required": false,
           "value_type": "integer",
           "description": "Image Type"
+        },
+        {
+          "name": "use_idle_resource",
+          "flag": "use-idle-resource",
+          "target": "useIdleResource",
+          "required": false,
+          "value_type": "boolean",
+          "description": "Borrow idle capacity for a dedicated pool. The machine may be stopped when capacity is reclaimed"
+        },
+        {
+          "name": "storage_info",
+          "flag": "storage-info",
+          "target": "storageInfo",
+          "required": false,
+          "value_type": "object_array",
+          "description": "Up to ten dataset mounts for authorised accounts"
         }
       ],
       "fixture_response": "fixtures/research-assistant-development-machine-create.json",
@@ -1973,6 +2038,14 @@
           "required": false,
           "value_type": "boolean",
           "description": "Confirm local disk removal or replacement, including its data"
+        },
+        {
+          "name": "storage_info",
+          "flag": "storage-info",
+          "target": "storageInfo",
+          "required": false,
+          "value_type": "object_array",
+          "description": "Up to ten dataset mounts for authorised accounts"
         }
       ],
       "fixture_response": "fixtures/research-assistant-development-machine-storage-update.json",
@@ -1983,6 +2056,134 @@
       "dangerous": {
         "confirm": "yes",
         "message": "update"
+      }
+    },
+    {
+      "id": "research-assistant.space.create",
+      "path": [
+        "research-assistant",
+        "space",
+        "create"
+      ],
+      "operation": "research-assistant.space.create",
+      "table": "research-assistant.space.create",
+      "parameters": [
+        {
+          "name": "storage_id",
+          "flag": "storage-id",
+          "target": "storageId",
+          "required": true,
+          "value_type": "integer",
+          "description": "Research storage ID"
+        },
+        {
+          "name": "space_name",
+          "flag": "space-name",
+          "target": "spaceName",
+          "required": true,
+          "description": "Name of 4–32 lower-case letters, digits or hyphens, starting with a letter and ending with a letter or digit"
+        },
+        {
+          "name": "visibility",
+          "flag": "visibility",
+          "target": "visibility",
+          "required": false,
+          "allowed_values": [
+            "project",
+            "private"
+          ],
+          "description": "Space visibility (default project)"
+        },
+        {
+          "name": "read_only",
+          "flag": "read-only",
+          "target": "readOnly",
+          "required": false,
+          "value_type": "boolean",
+          "description": "Restrict write access to the owner and administrators"
+        }
+      ],
+      "fixture_response": "fixtures/research-assistant-space-create.json",
+      "docs_url": "https://eop.ctyun.cn/ebp/ctapiDocument/search?sid=131&vid=265&data=187&api=24401&isNormal=1",
+      "examples": [
+        "ctyun research-assistant space create --storage-id 832 --space-name testSpaceName"
+      ],
+      "dangerous": {
+        "confirm": "yes",
+        "message": "create"
+      }
+    },
+    {
+      "id": "research-assistant.space.list",
+      "path": [
+        "research-assistant",
+        "space",
+        "list"
+      ],
+      "operation": "research-assistant.space.list",
+      "table": "research-assistant.space.list",
+      "parameters": [
+        {
+          "name": "storage_id",
+          "flag": "storage-id",
+          "target": "storageId",
+          "required": true,
+          "value_type": "integer",
+          "description": "Research storage ID"
+        },
+        {
+          "name": "page_num",
+          "flag": "page-num",
+          "target": "pageNum",
+          "required": false,
+          "value_type": "integer",
+          "description": "Page number (default 1)"
+        },
+        {
+          "name": "page_size",
+          "flag": "page-size",
+          "target": "pageSize",
+          "required": false,
+          "value_type": "integer",
+          "description": "Spaces per page (up to 100, default 20)"
+        }
+      ],
+      "fixture_response": "fixtures/research-assistant-space-list.json",
+      "docs_url": "https://eop.ctyun.cn/ebp/ctapiDocument/search?sid=131&vid=265&data=187&api=24402&isNormal=1",
+      "examples": [
+        "ctyun research-assistant space list --storage-id 832"
+      ],
+      "dangerous": {
+        "confirm": ""
+      }
+    },
+    {
+      "id": "research-assistant.space.delete",
+      "path": [
+        "research-assistant",
+        "space",
+        "delete"
+      ],
+      "operation": "research-assistant.space.delete",
+      "table": "research-assistant.space.delete",
+      "parameters": [
+        {
+          "name": "space_id",
+          "flag": "space-id",
+          "target": "spaceId",
+          "required": true,
+          "value_type": "integer",
+          "description": "Dedicated space ID"
+        }
+      ],
+      "fixture_response": "fixtures/research-assistant-space-delete.json",
+      "docs_url": "https://eop.ctyun.cn/ebp/ctapiDocument/search?sid=131&vid=265&data=187&api=24403&isNormal=1",
+      "examples": [
+        "ctyun research-assistant space delete --space-id 108"
+      ],
+      "dangerous": {
+        "confirm": "yes",
+        "message": "delete"
       }
     }
   ]

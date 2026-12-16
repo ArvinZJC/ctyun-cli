@@ -1153,7 +1153,7 @@
       "docs_url": "https://eop.ctyun.cn/ebp/ctapiDocument/search?sid=9&api=5522&data=105&isNormal=1&vid=99",
       "retryable": false,
       "examples": [
-        "ctyun zos bucket-object-lock set --bucket bucket1 --retention-mode GOVERNANCE --days 30"
+        "ctyun zos bucket-object-lock set --bucket bucket1 --retention-mode COMPLIANCE --days 30"
       ],
       "parameters": [
         {
@@ -1214,28 +1214,27 @@
           "required": true,
           "type": "String",
           "enum": [
-            "COMPLIANCE",
-            "GOVERNANCE"
+            "COMPLIANCE"
           ],
           "default": "",
           "pattern": "",
-          "description": "保留模式，必须为 COMPLIANCE 或 GOVERNANCE； 取值范围：`COMPLIANCE`（合规模式：保留期内任何人都无法删除或缩短保留期，含管理员）、`GOVERNANCE`（治理模式：持有特殊权限者可通过 bypassGovernanceRetention 绕过。",
+          "description": "保留模式，必须为 COMPLIANCE； 取值范围：`COMPLIANCE`（合规模式：保留期内任何人都无法删除或缩短保留期，含管理员）",
           "descriptions": {
             "en-GB": "Retention Mode",
             "en-US": "Retention Mode",
-            "zh-CN": "保留模式，必须为 COMPLIANCE 或 GOVERNANCE； 取值范围：`COMPLIANCE`（合规模式：保留期内任何人都无法删除或缩短保留期，含管理员）、`GOVERNANCE`（治理模式：持有特殊权限者可通过 bypassGovernanceRetention 绕过。"
+            "zh-CN": "保留模式"
           },
           "help_descriptions": {
-            "en-GB": "Object-lock retention mode.",
-            "en-US": "Object-lock retention mode.",
-            "zh-CN": "保留模式，必须为 COMPLIANCE 或 GOVERNANCE； 取值范围：`COMPLIANCE`（合规模式：保留期内任何人都无法删除或缩短保留期，含管理员）、`GOVERNANCE`（治理模式：持有特殊权限者可通过 bypassGovernanceRetention 绕过。"
+            "en-GB": "Compliance retention mode",
+            "en-US": "Compliance retention mode",
+            "zh-CN": "合规保留模式"
           },
           "profile": "",
           "argument": "",
           "cli_name": "retention_mode",
           "cli_flag": "retention-mode",
           "table_target": "",
-          "example": "GOVERNANCE"
+          "example": "COMPLIANCE"
         },
         {
           "name": "days",
@@ -1357,9 +1356,9 @@
       "dangerous": true,
       "request_example": {
         "bucket": "bucket1",
-        "days": 30,
         "regionID": "332232eb-63aa-465e-9028-52e5123866f0",
-        "retentionMode": "GOVERNANCE"
+        "retentionMode": "COMPLIANCE",
+        "days": 30
       },
       "example_response": {
         "message": "SUCCESS",
@@ -1616,28 +1615,27 @@
           "required": true,
           "type": "Boolean",
           "enum": [
-            "true",
             "false"
           ],
           "default": "",
           "pattern": "",
-          "description": "指示此操作是否应绕过Governance模式限制 取值范围：`true`=本次请求允许绕过 GOVERNANCE 模式保留限制（需特殊权限）；`false`=不绕过",
+          "description": "指示此操作是否应绕过Governance模式限制 取值范围：`false`=不绕过；",
           "descriptions": {
             "en-GB": "Bypass Governance Retention",
             "en-US": "Bypass Governance Retention",
-            "zh-CN": "指示此操作是否应绕过Governance模式限制 取值范围：`true`=本次请求允许绕过 GOVERNANCE 模式保留限制（需特殊权限）；`false`=不绕过"
+            "zh-CN": "绕过治理模式保留期"
           },
           "help_descriptions": {
-            "en-GB": "Whether the operation bypasses Governance-mode retention.",
-            "en-US": "Whether the operation bypasses Governance-mode retention.",
-            "zh-CN": "指示此操作是否应绕过Governance模式限制 取值范围：`true`=本次请求允许绕过 GOVERNANCE 模式保留限制（需特殊权限）；`false`=不绕过"
+            "en-GB": "Keep retention restrictions in force",
+            "en-US": "Keep retention restrictions in force",
+            "zh-CN": "保留对象锁定限制"
           },
           "profile": "",
           "argument": "",
           "cli_name": "bypass_governance_retention",
           "cli_flag": "bypass-governance-retention",
           "table_target": "",
-          "example": true
+          "example": false
         },
         {
           "name": "retentionMode",
@@ -1645,21 +1643,20 @@
           "required": true,
           "type": "String",
           "enum": [
-            "COMPLIANCE",
-            "GOVERNANCE"
+            "COMPLIANCE"
           ],
           "default": "",
           "pattern": "",
-          "description": "保留模式，必须为 COMPLIANCE 或 GOVERNANCE 取值范围：`COMPLIANCE`（合规保留：保留期内任何人不可删除对象或缩短期限）、`GOVERNANCE`（治理保留：可被 bypassGovernanceRetention=true 的特殊权限用户绕过）",
+          "description": "保留模式，必须为 COMPLIANCE 取值范围：`COMPLIANCE`（合规保留：保留期内任何人不可删除对象或缩短期限）；",
           "descriptions": {
             "en-GB": "Retention Mode",
             "en-US": "Retention Mode",
-            "zh-CN": "保留模式，必须为 COMPLIANCE 或 GOVERNANCE 取值范围：`COMPLIANCE`（合规保留：保留期内任何人不可删除对象或缩短期限）、`GOVERNANCE`（治理保留：可被 bypassGovernanceRetention=true 的特殊权限用户绕过）"
+            "zh-CN": "保留模式"
           },
           "help_descriptions": {
-            "en-GB": "Object-lock retention mode.",
-            "en-US": "Object-lock retention mode.",
-            "zh-CN": "保留模式，必须为 COMPLIANCE 或 GOVERNANCE 取值范围：`COMPLIANCE`（合规保留：保留期内任何人不可删除对象或缩短期限）、`GOVERNANCE`（治理保留：可被 bypassGovernanceRetention=true 的特殊权限用户绕过）"
+            "en-GB": "Compliance retention mode",
+            "en-US": "Compliance retention mode",
+            "zh-CN": "合规保留模式"
           },
           "profile": "",
           "argument": "",
@@ -1762,12 +1759,12 @@
       "dangerous": true,
       "request_example": {
         "bucket": "bucket1",
-        "bypassGovernanceRetention": true,
-        "key": "obj1",
         "regionID": "332232eb-63aa-465e-9028-52e5123866f0",
-        "retainUntilDate": 1667114769,
+        "key": "obj1",
+        "versionID": "USzD.sN0vODAsQ84ncdT20oRiY2lFCD",
+        "bypassGovernanceRetention": false,
         "retentionMode": "COMPLIANCE",
-        "versionID": "USzD.sN0vODAsQ84ncdT20oRiY2lFCD"
+        "retainUntilDate": 1667114769
       },
       "example_response": {
         "message": "SUCCESS",
@@ -1933,7 +1930,7 @@
       "example_response": {
         "returnObj": {
           "retention": {
-            "mode": "GOVERNANCE",
+            "mode": "COMPLIANCE",
             "retainUntilDate": 45455454
           }
         },

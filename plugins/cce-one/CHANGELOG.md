@@ -1,6 +1,18 @@
 # Changelog
 
+## 0.1.0-beta.3 - 2026-12-16
+
+### Changed
+
+- Use `--fleet-alias` instead of `--fleet-name` when updating a fleet. Clarify the naming rules for clusters and federations.
+
+### Removed
+
+- Remove `--instance-type` from `ctyun cce-one instance unsubscribe`.
+
 ## 0.1.0-beta.2 - 2026-11-24
+
+### Changed
 
 - Accept cluster label maps and update fleet, IPv6 and channel inputs.
 

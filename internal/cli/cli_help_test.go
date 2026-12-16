@@ -190,6 +190,16 @@ func TestLocalizedExampleSelectorsCoversTableControlForms(t *testing.T) {
 		want    string
 	}{
 		{name: "no columns", example: "ctyun ecs instance list --cols instance_id", want: "ctyun ecs instance list --cols instance_id"},
+		{name: "quoted payload", example: "ctyun demo --value 'first  line\n  --sort status' --cols status", columns: columns, want: "ctyun demo --value 'first  line\n  --sort status' --cols Status"},
+		{name: "multiline document", example: "ctyun demo --document 'a:\n  b: c'", columns: columns, want: "ctyun demo --document 'a:\n  b: c'"},
+		{name: "unfinished quote", example: "ctyun demo --filter 'a  b", columns: columns, want: "ctyun demo --filter 'a  b"},
+		{name: "quoted comparison", example: "ctyun demo --filter 'instance_id=North  Zone'", columns: columns, want: `ctyun demo --filter "Instance ID=North  Zone"`},
+		{name: "quoted inline value", example: "ctyun demo --filter=instance_id='North  Zone'", columns: columns, want: `ctyun demo --filter="Instance ID=North  Zone"`},
+		{name: "quoted list and sort", example: "ctyun demo --cols='instance_id,status' -s '-instance_id'", columns: columns, want: `ctyun demo --cols="Instance ID,Status" -s "-Instance ID"`},
+		{name: "quoted literal", example: "ctyun demo -f 'status=$HOME*'", columns: columns, want: "ctyun demo -f 'Status=$HOME*'"},
+		{name: "quoted visible label", example: "ctyun demo --filter 'Instance ID=North Zone'", columns: columns, want: "ctyun demo --filter 'Instance ID=North Zone'"},
+		{name: "escaped spaces", example: `ctyun demo --filter status=in\ progress`, columns: columns, want: `ctyun demo --filter "Status=in progress"`},
+		{name: "missing comparison", example: "ctyun demo --filter", columns: columns, want: "ctyun demo --filter"},
 		{name: "short cols", example: "ctyun ecs instance list -c instance_id,status", columns: columns, want: `ctyun ecs instance list -c "Instance ID,Status"`},
 		{name: "filter", example: "ctyun ecs instance list --filter status=running", columns: columns, want: "ctyun ecs instance list --filter Status=running"},
 		{name: "inline inequality", example: "ctyun ecs instance list --filter=instance_id!=a=b", columns: columns, want: `ctyun ecs instance list --filter="Instance ID!=a=b"`},
@@ -426,7 +436,20 @@ func TestHelpShowsPluginManagementSubcommands(t *testing.T) {
 	}{
 		{args: []string{"help", "plugin"}, want: []string{"Manage plugin bundles and discover metadata-defined product commands.", "Usage:", "ctyun [global options] plugin <subcommand>", "ctyun [global options] plugins <subcommand>", "ctyun help plugin <subcommand>", "ctyun help plugins <subcommand>", "Subcommands:", "install", "Install a plugin from a hosted source", "reinstall", "Reinstall one or all installed plugins", "update|upgrade", "Update or upgrade one or all installed plugins", "Global Options:"}, unwanted: []string{"Description:", "Plugin Commands:", "ctyun [global options] plugin <subcommand> [options]", "ctyun plugin install <name...|--all>", "ctyun plugin list [--available|--updates]", "plugin and plugins are equivalent", "update, upgrade", "--bundled", "lint"}},
 		{args: []string{"help", "plugins"}, want: []string{"Manage plugin bundles and discover metadata-defined product commands.", "Usage:", "ctyun [global options] plugin <subcommand>", "ctyun [global options] plugins <subcommand>", "ctyun help plugin <subcommand>", "ctyun help plugins <subcommand>", "Subcommands:", "reinstall", "Reinstall one or all installed plugins", "update|upgrade", "Update or upgrade one or all installed plugins", "Global Options:"}, unwanted: []string{"Description:", "Plugin Commands:", "ctyun [global options] plugin <subcommand> [options]", "ctyun plugin install <name...|--all>", "ctyun plugin list [--available|--updates]", "plugin and plugins are equivalent", "update, upgrade", "lint"}},
-		{args: []string{"help", "plugin", "list"}, want: []string{"List installed or available plugins.", "ctyun [global options] plugin list [--available|--updates] [--source <auto|github|gitee>] [--channel <stable|beta|alpha|all>]", "ctyun [global options] plugins list [--available|--updates] [--source <auto|github|gitee>] [--channel <stable|beta|alpha|all>]", "--available", "--updates", "--source <auto|github|gitee>", "--channel <stable|beta|alpha|all>", "default: auto", "default: stable"}, unwanted: []string{"plugin list\n", "Description:", "--source auto|github|gitee", "--channel name", "Use auto, github, or gitee"}},
+		{
+			args: []string{"help", "plugin", "list"},
+			want: []string{
+				"List installed or available plugins.",
+				"ctyun [global options] plugin list\n",
+				"ctyun [global options] plugin list --available [--source <auto|github|gitee>] [--channel <stable|beta|alpha|all>]\n",
+				"ctyun [global options] plugin list --updates [--source <auto|github|gitee>] [--channel <stable|beta|alpha>]\n",
+				"ctyun [global options] plugins list\n",
+				"ctyun [global options] plugins list --available [--source <auto|github|gitee>] [--channel <stable|beta|alpha|all>]\n",
+				"ctyun [global options] plugins list --updates [--source <auto|github|gitee>] [--channel <stable|beta|alpha>]\n",
+				"--available", "--updates", "--source <auto|github|gitee>", "--channel <stable|beta|alpha|all>", "default: auto", "default: stable",
+			},
+			unwanted: []string{"[--available|--updates]", "Description:", "--source auto|github|gitee", "--channel name", "Use auto, github, or gitee"},
+		},
 		{args: []string{"help", "plugin", "remove"}, want: []string{"Remove installed plugins.", "ctyun [global options] plugin remove {name...}", "ctyun [global options] plugin remove --all", "ctyun [global options] plugins remove {name...}", "ctyun [global options] plugins remove --all", "Arguments:", "{name...}", "--all"}, unwanted: []string{"ctyun plugin remove <name...|--all>", "plugin remove\n", "Description:"}},
 		{args: []string{"help", "plugin", "search"}, want: []string{"Search hosted plugin metadata.", "ctyun [global options] plugin search {query}", "ctyun [global options] plugins search {query}", "Arguments:", "{query}", "--source <auto|github|gitee>", "--channel <stable|beta|alpha|all>", "default: auto", "default: stable"}, unwanted: []string{"ctyun plugin search <query>", "plugin search\n", "Description:", "--source auto|github|gitee", "--channel name", "Use auto, github, or gitee"}},
 		{args: []string{"help", "plugin", "reinstall"}, want: []string{"Reinstall one or all installed plugins.", "ctyun [global options] plugin reinstall {name...}", "ctyun [global options] plugin reinstall --all", "ctyun [global options] plugins reinstall {name...}", "ctyun [global options] plugins reinstall --all", "Arguments:", "{name...}", "Command Options:", "--all", "--source <auto|github|gitee>", "--channel <stable|beta|alpha>", "default: auto", "default: stable"}, unwanted: []string{"ctyun plugin reinstall <name...|--all>", "plugin reinstall\n", "Description:", "--bundled", "--source name", "--channel name", "Use auto, github, or gitee"}},

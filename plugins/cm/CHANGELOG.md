@@ -1,6 +1,19 @@
 # Changelog
 
+## 0.1.0-beta.3 - 2026-12-16
+
+### Added
+
+- List supported regions, site monitoring events and alarm rules by service dimension.
+
+### Changed
+
+- Use `--task-id` to retrieve probe results and update monitoring tasks. Send the probe task ID in the query and group samples by probe point.
+- Update the available probe protocols and intervals, and clarify automatic payment.
+
 ## 0.1.0-beta.2 - 2026-11-24
+
+### Added
 
 - Add four v4.2 alarm-rule commands and align existing alarm-rule input requirements and types.
 

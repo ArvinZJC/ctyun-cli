@@ -1,6 +1,6 @@
 # ZOS public API review — 2026-09-24
 
-The public inventory for product `sid=9`, catalog `data=105`, revision `vid=99` still contains the 106 tracked operations. Comparing all captured documentation sections with the earlier captures, excluding update timestamps, found 85 unchanged documents and 21 changed documents. All changed documents belong to `/v4/zms/`; the URI scope, operation count, and command count remain unchanged.
+The public inventory for product `sid=9`, catalogue `data=105`, revision `vid=99` still contains the 106 tracked operations. Comparing all captured documentation sections with the earlier captures, excluding update timestamps, found 85 unchanged documents and 21 changed documents. All changed documents belong to `/v4/zms/`; the URI scope, operation count, and command count remain unchanged.
 
 All 21 assessment, migration, and agent documents now include North China 2 alongside East China 1. The additional contract changes are:
 

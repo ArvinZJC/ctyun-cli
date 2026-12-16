@@ -216,15 +216,25 @@ func BinaryOnly(operation Operation) bool {
 	return true
 }
 
+// HasBinaryResponse reports whether any successful response needs a byte destination.
+func HasBinaryResponse(operation Operation) bool {
+	if operation.Response != nil {
+		for _, variant := range operation.Response.Variants {
+			if variant.Format == "binary" {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // OutputFormats is the shared output vocabulary for a product command.
 func OutputFormats(operation Operation) []string {
 	if operation.Response == nil {
 		return []string{"json", "table"}
 	}
-	for _, variant := range operation.Response.Variants {
-		if variant.Format == "binary" {
-			return []string{"raw"}
-		}
+	if HasBinaryResponse(operation) {
+		return []string{"raw"}
 	}
 	return []string{"json", "raw", "table"}
 }

@@ -285,10 +285,9 @@
           "target": "retentionMode",
           "required": true,
           "allowed_values": [
-            "COMPLIANCE",
-            "GOVERNANCE"
+            "COMPLIANCE"
           ],
-          "description": "Object-lock retention mode."
+          "description": "Compliance retention mode"
         },
         {
           "name": "days",
@@ -310,7 +309,7 @@
       "fixture_response": "fixtures/zos-bucket-object-lock-set.json",
       "docs_url": "https://eop.ctyun.cn/ebp/ctapiDocument/search?sid=9&api=5522&data=105&isNormal=1&vid=99",
       "examples": [
-        "ctyun zos bucket-object-lock set --bucket bucket1 --retention-mode GOVERNANCE --days 30"
+        "ctyun zos bucket-object-lock set --bucket bucket1 --retention-mode COMPLIANCE --days 30"
       ],
       "dangerous": {
         "confirm": "yes",
@@ -396,10 +395,9 @@
           "required": true,
           "value_type": "boolean",
           "allowed_values": [
-            "true",
             "false"
           ],
-          "description": "Whether the operation bypasses Governance-mode retention."
+          "description": "Keep retention restrictions in force"
         },
         {
           "name": "retention_mode",
@@ -407,10 +405,9 @@
           "target": "retentionMode",
           "required": true,
           "allowed_values": [
-            "COMPLIANCE",
-            "GOVERNANCE"
+            "COMPLIANCE"
           ],
-          "description": "Object-lock retention mode."
+          "description": "Compliance retention mode"
         },
         {
           "name": "retain_until_date",
@@ -424,7 +421,7 @@
       "fixture_response": "fixtures/zos-object-retention-set.json",
       "docs_url": "https://eop.ctyun.cn/ebp/ctapiDocument/search?sid=9&api=5524&data=105&isNormal=1&vid=99",
       "examples": [
-        "ctyun zos object-retention set --bucket bucket1 --key obj1 --version-id USzD.sN0vODAsQ84ncdT20oRiY2lFCD --bypass-governance-retention true --retention-mode COMPLIANCE --retain-until-date 1667114769"
+        "ctyun zos object-retention set --bucket bucket1 --key obj1 --version-id USzD.sN0vODAsQ84ncdT20oRiY2lFCD --bypass-governance-retention false --retention-mode COMPLIANCE --retain-until-date 1667114769"
       ],
       "dangerous": {
         "confirm": "yes",

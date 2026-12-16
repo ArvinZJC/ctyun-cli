@@ -72,6 +72,29 @@ func TestExtractBinaryFilesystemConflicts(t *testing.T) {
 	}
 }
 
+// TestInstallRejectsBadGzipChecksum keeps the current executable when only the gzip trailer is corrupt.
+func TestInstallRejectsBadGzipChecksum(t *testing.T) {
+	current := filepath.Join(t.TempDir(), binaryNameForTest())
+	if err := os.WriteFile(current, []byte("old"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	archive := writeTarGz(t, []tarEntry{{name: filepath.Base(current), body: "new"}})
+	data, err := os.ReadFile(archive)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data[len(data)-8] ^= 1 // The gzip trailer starts with the four-byte CRC.
+	if err := os.WriteFile(archive, data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := InstallArtifact(InstallOptions{CurrentExecutable: current, ArchivePath: archive}); !errors.Is(err, gzip.ErrChecksum) {
+		t.Errorf("expected a gzip checksum error, got %v", err)
+	}
+	if got, err := os.ReadFile(current); err != nil || string(got) != "old" {
+		t.Fatalf("current executable after failed upgrade = %q, %v", got, err)
+	}
+}
+
 // TestExtractBinaryInvalidTar rejects valid gzip data that cannot form a tar header.
 func TestExtractBinaryInvalidTar(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "bad.tar.gz")

@@ -268,3 +268,15 @@ func TestPluginManagementReportsUnreadableRoots(t *testing.T) {
 		})
 	}
 }
+
+// TestDevelopmentDiscoveryWithFileStore keeps bundled help available when the installed inventory cannot be opened.
+func TestDevelopmentDiscoveryWithFileStore(t *testing.T) {
+	chdirSyntheticPluginRootForTest(t)
+	t.Cleanup(patchVersion(testCoreVersion() + "-dev"))
+	root := filepath.Join(t.TempDir(), "plugins")
+	mustWrite(t, root, "unrelated")
+	bundles, err := loadBundles(root)
+	if err != nil || len(bundles) != 1 || bundles[0].Manifest.Name != "ecs" {
+		t.Fatalf("worktree bundle unavailable: bundles=%d error=%v", len(bundles), err)
+	}
+}

@@ -155,3 +155,18 @@ func TestCollectionWaiterWrongCommandPrecedesIdentity(t *testing.T) {
 		t.Fatalf("error=%v requests=%d stdout=%s", err, transport.calls, out.String())
 	}
 }
+
+// TestEmptyWaiterDoesNotSkipPolling rejects empty shell substitutions before execution.
+func TestEmptyWaiterDoesNotSkipPolling(t *testing.T) {
+	root := t.TempDir()
+	writeWaitBundle(t, filepath.Join(root, "ecs"))
+	for _, flags := range [][]string{{"--wait="}, {"-w", ""}} {
+		var out bytes.Buffer
+		args := append([]string{"ecs", "instance", "show", "id", "--offline"}, flags...)
+		err := Run(Config{Args: args, Stdout: &out, PluginRoot: root})
+		if err == nil || out.Len() != 0 {
+			t.Fatalf("%q silently skipped polling: error=%v output=%q", flags, err, out.String())
+		}
+		requireDiagnosticKey(t, err, "error.requires_value")
+	}
+}

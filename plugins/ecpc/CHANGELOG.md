@@ -1,6 +1,18 @@
 # Changelog
 
+## 0.1.0 - 2026-12-16
+
+### Added
+
+- Add `--last-online-time-diff-seconds` to `ctyun ecpc desktop describe-desktops` to filter by time disconnected.
+
+### Changed
+
+- Move from the beta channel to stable.
+
 ## 0.1.0-beta.5 - 2026-11-24
+
+### Added
 
 - Add desktop, time and power policy commands, resource-pack price queries and desktop firewall group, policy and ACL management.
 
@@ -43,6 +55,8 @@
 - Required core range `>=0.3.1 <1.0.0` → `>=0.4.0 <1.0.0` because typed request-body options rely on non-string JSON serialization introduced in core 0.4.0.
 
 ## 0.1.0-beta.1 - 2026-07-17
+
+### Added
 
 - Added the initial generated CTyun Cloud Computer (Enterprise Edition) plugin with all 279 first-class-node APIs from the selected public portal revision.
 - Added cloud-computer, service, resource-pack, desktop-pool, user, organisation, network, image, snapshot, backup, volume, security, policy, monitoring, billing, and enhanced-compute commands with profile-region overrides and confirmations for state-changing operations.

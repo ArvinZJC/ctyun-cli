@@ -233,6 +233,23 @@ func TestPluginBundledReinstallRejectsMissingTarget(t *testing.T) {
 	}
 }
 
+// TestPluginUpdateRejectsEmptyTargetWithAll keeps an empty shell variable from enabling a batch update.
+func TestPluginUpdateRejectsEmptyTargetWithAll(t *testing.T) {
+	t.Cleanup(patchVersion(testCoreVersion()))
+	root := t.TempDir()
+	writeVersionedBundle(t, filepath.Join(root, "demo"), "demo", "0.1.0")
+	for _, args := range [][]string{{"plugin", "update", "", "--all"}, {"plugins", "upgrade", "--all", ""}} {
+		err := Run(Config{
+			Args: args, PluginRoot: root, Stdout: io.Discard, Stderr: io.Discard, Env: hostedPluginEnv("test-key"),
+			HTTPTransport: roundTripFunc(func(*http.Request) (*http.Response, error) {
+				t.Error("conflicting update targets reached the registry")
+				return nil, io.ErrUnexpectedEOF
+			}),
+		})
+		requireDiagnosticKey(t, err, "error.plugin_update_all_or_one")
+	}
+}
+
 // TestPluginUpdateAllChangesOnlyStrictlyNewerVersions keeps equal and older registry versions from replacing installed bundles.
 func TestPluginUpdateAllChangesOnlyStrictlyNewerVersions(t *testing.T) {
 	pluginRoot := t.TempDir()

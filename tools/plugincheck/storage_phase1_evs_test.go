@@ -52,7 +52,7 @@ func TestEVSReviewedMetadataPreservesPublicOptionsAndLabels(t *testing.T) {
 			"v4.evs.snapshot.delete.snapshotIDs":                        {"snapshot_ids", "snapshot-ids"},
 			"v4.evs.snapshot-policy.associate-volumes.targetDiskIDs":    {"target_disk_ids", "target-disk-ids"},
 			"v4.evs.snapshot-policy.disassociate-volumes.targetDiskIDs": {"target_disk_ids", "target-disk-ids"},
-			"v4.evs.snapshot-policy.set-status.snapshotPolicyIDs":       {"snapshot_policy_ids", "snapshot-policy-ids"},
+			"v4.evs.snapshot-policy.set-status.snapshotPolicyID":        {"snapshot_policy_ids", "snapshot-policy-ids"},
 		}
 		assertStorageParameterNames(t, context, expected)
 		for _, command := range bundle.Commands.Commands {
