@@ -216,7 +216,7 @@
 - Keep GitHub-facing text such as pull request descriptions, release notes, issue comments, and review replies free of local absolute paths, user directories, temporary file paths, secrets, tokens, and machine-specific details.
 - Use repo-relative paths, public URLs, version or tag names, and command examples instead.
 - Commit subjects must use one of these prefixes only: `feat:`, `fix:`, `docs:`, `style:`, `build:`, `refactor:`, `revert:`, `test:`, `perf:`, `ci:`, or `chore:`.
-- Keep the subject in a concise non-sentence style without trailing punctuation.
+- Use a single concise subject line in a non-sentence style without trailing punctuation. Do not add a commit description or body.
 
 ## Safety, Credentials, and Live Calls
 
