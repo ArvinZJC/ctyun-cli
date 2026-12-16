@@ -420,6 +420,36 @@
       },
       "retryable": true
     },
+    "cm.alarm-rule.v4-2.list-by-service-dimensions": {
+      "response": {
+        "variants": [
+          {
+            "status": 200,
+            "format": "json"
+          }
+        ],
+        "success": [
+          {
+            "path": "statusCode",
+            "values": [
+              "800"
+            ]
+          }
+        ]
+      },
+      "method": "POST",
+      "path": "/v4.2/monitor/query-alarm-rules-by-service-dims",
+      "content_type": "application/json",
+      "body": {
+        "modelIds": "$param.model_ids",
+        "name": "$param.name",
+        "pageNo": "$param.page_no",
+        "pageSize": "$param.page_size",
+        "regionID": "$profile.region",
+        "serviceDimensions": "$param.service_dimensions"
+      },
+      "retryable": true
+    },
     "cm.alarm-rule.v4-2.show": {
       "method": "GET",
       "path": "/v4.2/monitor/describe-alarm-rule",
@@ -4132,6 +4162,31 @@
       },
       "retryable": true
     },
+    "cm.product.region.list": {
+      "response": {
+        "variants": [
+          {
+            "status": 200,
+            "format": "json"
+          }
+        ],
+        "success": [
+          {
+            "path": "statusCode",
+            "values": [
+              "800"
+            ]
+          }
+        ]
+      },
+      "method": "GET",
+      "path": "/v4/monitor/product/query-support-region",
+      "content_type": "application/json",
+      "query": {
+        "productSwitchKey": "$param.product_switch_key"
+      },
+      "retryable": true
+    },
     "cm.resource-group.batch-delete": {
       "response": {
         "variants": [
@@ -4663,6 +4718,35 @@
       },
       "retryable": true
     },
+    "cm.site.event.list": {
+      "response": {
+        "variants": [
+          {
+            "status": 200,
+            "format": "json"
+          }
+        ],
+        "success": [
+          {
+            "path": "statusCode",
+            "values": [
+              "800"
+            ]
+          }
+        ]
+      },
+      "method": "POST",
+      "path": "/v4/monitor/query-site-event",
+      "content_type": "application/json",
+      "body": {
+        "endTime": "$param.end_time",
+        "pageNo": "$param.page_no",
+        "pageSize": "$param.page_size",
+        "startTime": "$param.start_time",
+        "taskID": "$param.task_id"
+      },
+      "retryable": true
+    },
     "cm.site.probe.list": {
       "response": {
         "variants": [
@@ -4706,9 +4790,6 @@
       "path": "/v4/monitor/describe-probe-point",
       "content_type": "application/json",
       "query": {
-        "name": "$param.name"
-      },
-      "body": {
         "taskID": "$param.task_id"
       },
       "retryable": true
@@ -4872,10 +4953,11 @@
       "body": {
         "address": "$param.address",
         "evalInterval": "$param.eval_interval",
-        "name": "$param.name",
+        "options": "$param.options",
         "probePoint": "$param.probe_point",
         "protocol": "$param.protocol",
-        "siteID": "$param.site_id"
+        "taskID": "$param.task_id",
+        "taskName": "$param.task_name"
       },
       "retryable": false
     }

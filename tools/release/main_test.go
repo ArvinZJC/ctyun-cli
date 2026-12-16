@@ -147,7 +147,8 @@ func TestReleaseToolWritesSignedIndexAndArchive(t *testing.T) {
 		name    string
 		channel string
 	}{
-		{name: "ecs", channel: "beta"},
+		{name: "ecs", channel: "stable"},
+		{name: "hpkv", channel: "beta"},
 		{name: "region", channel: "stable"},
 	} {
 		artifact, ok := registryIndex.Find(bundledPlugin.name, bundledPlugin.channel)
@@ -253,21 +254,10 @@ func TestReleaseToolMergesExistingIndexes(t *testing.T) {
 	if _, ok := registryIndex.Find("ecs", "stable"); !ok {
 		t.Fatal("merged registry index lost existing stable plugin")
 	}
-	if _, ok := registryIndex.Find("ecs", "alpha"); !ok {
-		t.Fatal("merged registry index lost existing alpha plugin")
+	if _, ok := registryIndex.Find("ecs", "alpha"); ok {
+		t.Fatal("merged registry still advertises the superseded ECS preview")
 	}
-	ecsAlphaArtifacts := 0
-	for _, artifact := range registryIndex.Plugins {
-		if artifact.Name == "ecs" && artifact.Channel == "alpha" {
-			ecsAlphaArtifacts++
-			if artifact.Version != "0.1.0-alpha.0" {
-				t.Fatalf("merged registry index kept ecs alpha %s, want 0.1.0-alpha.0", artifact.Version)
-			}
-		}
-	}
-	if ecsAlphaArtifacts != 1 {
-		t.Fatalf("merged registry index has %d ecs alpha artifacts, want 1", ecsAlphaArtifacts)
-	}
+	assertPublishedVersion(t, registryBytes, []string{"ecs", "stable"}, "0.1.0")
 }
 
 // TestBashInstallerSelection exercises JSON decoding and platform/channel selection against a local release source.

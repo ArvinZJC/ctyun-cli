@@ -1,6 +1,6 @@
 {
   "source_url": "https://eop.ctyun.cn/ebp/ctapiDocument/search?sid=223&vid=351&data=266",
-  "captured_at": "2026-09-25",
+  "captured_at": "2026-12-15",
   "operations": [
     {
       "api_id": "22557",
@@ -5181,6 +5181,266 @@
           "type": "json",
           "content": [
             "{\n  \"statusCode\" : 800,\n  \"message\" : \"ok\",\n  \"returnObj\" : {\n    \"id\" : \"d14c7e34-5c0b-457e-954a-e0dd98e09988\"\n  },\n  \"requestId\" : \"eafac96e2237a08acf4fa32ebb869eda\"\n}"
+          ]
+        },
+        {
+          "title": "状态码",
+          "type": "table",
+          "content": ""
+        },
+        {
+          "title": "错误码",
+          "type": "table",
+          "content": ""
+        },
+        {
+          "title": "流控信息",
+          "type": "string",
+          "content": [
+            "1000"
+          ]
+        }
+      ]
+    },
+    {
+      "api_id": "24197",
+      "title": "模板校验",
+      "sections": [
+        {
+          "updatedTime": "2026-10-10 15:25:17",
+          "title": "接口功能介绍",
+          "type": "string",
+          "content": [
+            "对模板内容执行 `terraform init` 和 `terraform validate`，返回校验结果（是否通过、错误/警告数量及诊断信息）。"
+          ]
+        },
+        {
+          "title": "接口约束",
+          "type": "string",
+          "content": [
+            "- 模板内容需为 zip 压缩后的 base64 编码字符串。- 仅对模板的静态语法、引用一致性、provider schema 等进行校验，不访问云平台 API。"
+          ]
+        },
+        {
+          "title": "接口是否审批",
+          "type": "string",
+          "content": [
+            "否"
+          ]
+        },
+        {
+          "title": "URI",
+          "type": "string",
+          "content": [
+            "POST",
+            "/v5/ros/import/validate-template"
+          ]
+        },
+        {
+          "title": "Content-Type",
+          "type": "string",
+          "content": [
+            "application/json"
+          ]
+        },
+        {
+          "title": "路径参数",
+          "type": "table",
+          "content": [
+            null
+          ]
+        },
+        {
+          "title": "Query参数",
+          "type": "table",
+          "content": [
+            null
+          ]
+        },
+        {
+          "title": "请求头header参数",
+          "type": "table",
+          "content": [
+            null
+          ]
+        },
+        {
+          "title": "请求体body参数",
+          "type": "table",
+          "content": [
+            "[{\"table\":{\"title\":\"请求体body参数\",\"isRootNode\":\"是\",\"thead\":[{\"support_auto_recovery\":\"参数\"},{\"isRequir\":\"是否必填\"},{\"paramType\":\"参数类型\"},{\"describe\":\"说明\"},{\"example\":\"示例\"},{\"lowerObject\":\"下级对象\"}],\"tbody\":[{\"support_auto_recovery\":\"templateBody\",\"isRequir\":\"是\",\"paramType\":\"String\",\"describe\":\"模板内容 模板zip压缩后，做base64的内容 linux命令： [user@running_host]$ cd ./${template_root_dir}/ [user@running_host]$ zip -r template.zip ./* [user@running_host]$ base64 template.zip\",\"lowerObject\":\"\",\"example\":\"UEsDBAoAAAAAAG0XbVsaZCF2OQQAADkEAAAHAAAAbWFpbi50ZnRlcnJhZm9ybSB7DQogIHJlcXVpcmVkX3Byb3ZpZGVycyB7DQogICAgY3R5dW4gPSB7DQogICAgICBzb3VyY2UgPSAiY3R5dW4taXQvY3R5dW4iDQogICAgICB2ZXJzaW9uID0gIjEuMS4wLWJldGEiDQogICAgfQ0KICB9DQp9DQoNCiMgIyDphY3nva5BS+OAgVNL44CB6LWE5rqQ5rGg44CB5Y+v55So5Yy65ZKM5LyB5Lia6aG555uu77yI5rKh5pyJ6YWN572u55qE5Lya5LuO546v5aKD5Y+Y6YeP6K+75Y+W77yJDQpwcm92aWRlciAiY3R5dW4iIHsNCiAgcmVnaW9uX2lkID0gImIzNDJiNzdlZjI2YjExZWNiMGFjMDI0MmFjMTEwMDAyIg0KICBhel9uYW1lID0gImNuLXhpbmFuMS0xQSINCiAgZW52ICAgICA9ICJ0ZXN0Ig0KfQ0KDQoNCmxvY2FscyB7DQogICMg55Sf5oiQ5b2T5YmN5pe26Ze05oiz55qE5ZOI5biM5YC8DQogIGhhc2ggPSBzaGEyNTYodGltZXN0YW1wKCkpDQoNCiAgIyDku47lk4jluIznu5PmnpzkuK3miKrlj5blrZfnrKbvvIjovazkuLrlsI/lhpnlubbnp7vpmaTnibnmrorlrZfnrKbvvIkNCiAgcmFuZG9tX3N0cmluZyA9IHN1YnN0cigNCiAgICByZXBsYWNlKA0KICAgICAgbG93ZXIobG9jYWwuaGFzaCksDQogICAgICAiL1teYS16MC05XS8iLA0KICAgICAgIiIgICMg56e76Zmk5omA5pyJ6Z2e5a2X5q+N5pWw5a2X55qE5a2X56ymDQogICAgKSwNCiAgICAwLCA1ICAjIOaIquWPluWJjTEw5Liq5a2X56ymDQogICkNCn0NCg0KcmVzb3VyY2UgImN0eXVuX2VicyIgImVic190ZXN0IiB7DQogIG5hbWUgICAgICAgPSAiZWJzLVNJVC0ke2xvY2FsLnJhbmRvbV9zdHJpbmd9IiAjIOS9v+eUqCBjb3VudC5pbmRleCDmnaXljLrliIblkI3np7ANCiAgbW9kZSAgICAgICA9ICJ2YmQiDQogIHR5cGUgICAgICAgPSAic2F0YSINCiAgc2l6ZSAgICAgICA9IDMwDQogIGN5Y2xlX3R5cGUgPSAib25fZGVtYW5kIg0KfQ0KDQoNCg0KDQpkYXRhICJjdHl1bl9lYnNfdm9sdW1lcyIgInF1ZXJ5IiB7DQogZGlza19pZCA9IGN0eXVuX2Vicy5lYnNfdGVzdC5pZA0KfQ0KDQpvdXRwdXQgImN0eXVuX3Rlc3QiIHsNCiAgdmFsdWUgPSBkYXRhLmN0eXVuX2Vic192b2x1bWVzLnF1ZXJ5LnZvbHVtZXNbMF0NCn1QSwECFAAKAAAAAABtF21bGmQhdjkEAAA5BAAABwAAAAAAAAAAAAAAAAAAAAAAbWFpbi50ZlBLBQYAAAAAAQABADUAAABeBAAAAAA=\"}]}}]"
+          ]
+        },
+        {
+          "title": "响应参数",
+          "type": "table",
+          "content": [
+            "[{\"table\":{\"title\":\"响应参数\",\"isRootNode\":\"是\",\"thead\":[{\"support_auto_recovery\":\"参数\"},{\"paramType\":\"参数类型\"},{\"describe\":\"说明\"},{\"example\":\"示例\"},{\"lowerObject\":\"下级对象\"}],\"tbody\":[{\"support_auto_recovery\":\"message\",\"paramType\":\"String\",\"describe\":\"返回消息\",\"lowerObject\":\"\",\"example\":\"OK\"},{\"support_auto_recovery\":\"requestId\",\"paramType\":\"String\",\"describe\":\"请求ID\",\"lowerObject\":\"\",\"example\":\"556eb25953e2c11e8eb9ccdadf394059\"},{\"support_auto_recovery\":\"returnObj\",\"paramType\":\"Object\",\"describe\":\"返回数据对象\",\"lowerObject\":\"ValidateTemplateResponse\",\"example\":\"\"},{\"support_auto_recovery\":\"statusCode\",\"paramType\":\"Integer\",\"describe\":\"状态码（800成功/900失败）\",\"lowerObject\":\"\",\"example\":\"800\"}]}},{\"table\":{\"title\":\"表 ValidateTemplateResponse\",\"thead\":[{\"support_auto_recovery\":\"参数\"},{\"paramType\":\"参数类型\"},{\"describe\":\"说明\"},{\"example\":\"示例\"},{\"lowerObject\":\"下级对象\"}],\"tbody\":[{\"support_auto_recovery\":\"valid\",\"paramType\":\"Boolean\",\"describe\":\"是否通过校验\",\"lowerObject\":\"\",\"example\":\"false\"},{\"support_auto_recovery\":\"errorCount\",\"paramType\":\"Integer\",\"describe\":\"错误数量\",\"lowerObject\":\"\",\"example\":\"1\"},{\"support_auto_recovery\":\"warningCount\",\"paramType\":\"Integer\",\"describe\":\"警告数量\",\"lowerObject\":\"\",\"example\":\"0\"},{\"support_auto_recovery\":\"errors\",\"paramType\":\"Array of Objects\",\"describe\":\"错误列表\",\"lowerObject\":\"ImportValidationDiagnostic\",\"example\":\"\"},{\"support_auto_recovery\":\"warnings\",\"paramType\":\"Array of Objects\",\"describe\":\"警告列表\",\"lowerObject\":\"ImportValidationDiagnostic\",\"example\":\"\"}]}},{\"table\":{\"title\":\"表 ImportValidationDiagnostic\",\"thead\":[{\"support_auto_recovery\":\"参数\"},{\"paramType\":\"参数类型\"},{\"describe\":\"说明\"},{\"example\":\"示例\"},{\"lowerObject\":\"下级对象\"}],\"tbody\":[{\"support_auto_recovery\":\"severity\",\"paramType\":\"String\",\"describe\":\"诊断级别：error / warning\",\"lowerObject\":\"\",\"example\":\"error\"},{\"support_auto_recovery\":\"summary\",\"paramType\":\"String\",\"describe\":\"诊断摘要\",\"lowerObject\":\"\",\"example\":\"Reference to undeclared resource\"},{\"support_auto_recovery\":\"detail\",\"paramType\":\"String\",\"describe\":\"诊断详情\",\"lowerObject\":\"\",\"example\":\"\"},{\"support_auto_recovery\":\"filename\",\"paramType\":\"String\",\"describe\":\"发生问题的文件名\",\"lowerObject\":\"\",\"example\":\"main.tf\"},{\"support_auto_recovery\":\"line\",\"paramType\":\"Integer\",\"describe\":\"发生问题的行号\",\"lowerObject\":\"\",\"example\":\"12\"}]}}]"
+          ]
+        },
+        {
+          "title": "枚举参数",
+          "type": "table",
+          "content": [
+            null
+          ]
+        },
+        {
+          "title": "请求头header示例",
+          "type": "json",
+          "content": [
+            ""
+          ]
+        },
+        {
+          "title": "请求url示例",
+          "type": "json",
+          "content": [
+            "https://{host}/v5/ros/import/validate-template"
+          ]
+        },
+        {
+          "title": "请求体body示例",
+          "type": "json",
+          "content": [
+            "{\n  \"templateBody\" : \"UEsDBBQ...（省略base64编码的模板zip文件内容）\"\n}"
+          ]
+        },
+        {
+          "title": "响应示例",
+          "type": "json",
+          "content": [
+            "**校验通过示例**\n{\n  \"statusCode\": 800,\n  \"message\": \"ok\",\n  \"returnObj\": {\n    \"valid\": true,\n    \"errorCount\": 0,\n    \"warningCount\": 0,\n    \"errors\": [],\n    \"warnings\": []\n  },\n  \"requestId\": \"ff64b943e7888a8827abf4f75f1e16d1\"\n}\n**校验失败示例**\n{\n  \"statusCode\": 800,\n  \"message\": \"ok\",\n  \"returnObj\": {\n    \"valid\": false,\n    \"errorCount\": 1,\n    \"warningCount\": 0,\n    \"errors\": [\n      {\n        \"severity\": \"error\",\n        \"summary\": \"Reference to undeclared resource\",\n        \"detail\": \"A managed resource \\\"ctyun_vpc\\\" \\\"vpc_test\\\" has not been declared in the root module.\",\n        \"filename\": \"main.tf\",\n        \"line\": 12\n      }\n    ],\n    \"warnings\": []\n  },\n  \"requestId\": \"ff64b943e7888a8827abf4f75f1e16d1\"\n}"
+          ]
+        },
+        {
+          "title": "状态码",
+          "type": "table",
+          "content": ""
+        },
+        {
+          "title": "错误码",
+          "type": "table",
+          "content": ""
+        },
+        {
+          "title": "流控信息",
+          "type": "string",
+          "content": [
+            "1000"
+          ]
+        }
+      ]
+    },
+    {
+      "api_id": "24198",
+      "title": "获取Provider最新版本号",
+      "sections": [
+        {
+          "updatedTime": "2026-10-10 15:25:51",
+          "title": "接口功能介绍",
+          "type": "string",
+          "content": [
+            "返回最新的 Provider 版本号。"
+          ]
+        },
+        {
+          "title": "接口约束",
+          "type": "string",
+          "content": [
+            "无"
+          ]
+        },
+        {
+          "title": "接口是否审批",
+          "type": "string",
+          "content": [
+            "否"
+          ]
+        },
+        {
+          "title": "URI",
+          "type": "string",
+          "content": [
+            "GET",
+            "/v5/ros/designer/get-provider-version"
+          ]
+        },
+        {
+          "title": "Content-Type",
+          "type": "string",
+          "content": [
+            "application/json"
+          ]
+        },
+        {
+          "title": "路径参数",
+          "type": "table",
+          "content": [
+            null
+          ]
+        },
+        {
+          "title": "Query参数",
+          "type": "table",
+          "content": [
+            null
+          ]
+        },
+        {
+          "title": "请求头header参数",
+          "type": "table",
+          "content": [
+            null
+          ]
+        },
+        {
+          "title": "请求体body参数",
+          "type": "table",
+          "content": [
+            null
+          ]
+        },
+        {
+          "title": "响应参数",
+          "type": "table",
+          "content": [
+            "[{\"table\":{\"title\":\"响应参数\",\"isRootNode\":\"是\",\"thead\":[{\"support_auto_recovery\":\"参数\"},{\"paramType\":\"参数类型\"},{\"describe\":\"说明\"},{\"example\":\"示例\"},{\"lowerObject\":\"下级对象\"}],\"tbody\":[{\"support_auto_recovery\":\"message\",\"paramType\":\"String\",\"describe\":\"返回消息\",\"lowerObject\":\"\",\"example\":\"OK\"},{\"support_auto_recovery\":\"requestId\",\"paramType\":\"String\",\"describe\":\"请求ID\",\"lowerObject\":\"\",\"example\":\"556eb25953e2c11e8eb9ccdadf394059\"},{\"support_auto_recovery\":\"returnObj\",\"paramType\":\"Object\",\"describe\":\"返回数据对象\",\"lowerObject\":\"ProviderVersionResponse\",\"example\":\"\"},{\"support_auto_recovery\":\"statusCode\",\"paramType\":\"Integer\",\"describe\":\"状态码（800成功/900失败）\",\"lowerObject\":\"\",\"example\":\"800\"}]}},{\"table\":{\"title\":\"表 ProviderVersionResponse\",\"thead\":[{\"support_auto_recovery\":\"参数\"},{\"paramType\":\"参数类型\"},{\"describe\":\"说明\"},{\"example\":\"示例\"},{\"lowerObject\":\"下级对象\"}],\"tbody\":[{\"support_auto_recovery\":\"version\",\"paramType\":\"String\",\"describe\":\"Provider最新版本号\",\"lowerObject\":\"\",\"example\":\"v2.3.1\"}]}}]"
+          ]
+        },
+        {
+          "title": "枚举参数",
+          "type": "table",
+          "content": [
+            null
+          ]
+        },
+        {
+          "title": "请求头header示例",
+          "type": "json",
+          "content": [
+            ""
+          ]
+        },
+        {
+          "title": "请求url示例",
+          "type": "json",
+          "content": [
+            "https://{host}/v5/ros/designer/get-provider-version"
+          ]
+        },
+        {
+          "title": "请求体body示例",
+          "type": "json",
+          "content": [
+            ""
+          ]
+        },
+        {
+          "title": "响应示例",
+          "type": "json",
+          "content": [
+            "{\n  \"statusCode\" : 800,\n  \"message\" : \"ok\",\n  \"returnObj\" : {\n    \"version\" : \"v2.3.1\"\n  },\n  \"requestId\" : \"ff64b943e7888a8827abf4f75f1e16d1\"\n}"
           ]
         },
         {

@@ -76,7 +76,9 @@
         "sshClientIps": "$param.ssh_client_ips",
         "sshEnabled": "$param.ssh_enabled",
         "sshKeys": "$param.ssh_keys",
-        "stopDuration": "$param.stop_duration"
+        "stopDuration": "$param.stop_duration",
+        "storageInfo": "$param.storage_info",
+        "useIdleResource": "$param.use_idle_resource"
       },
       "retryable": false
     },
@@ -273,7 +275,8 @@
         "sshClientIps": "$param.ssh_client_ips",
         "sshEnabled": "$param.ssh_enabled",
         "sshKeys": "$param.ssh_keys",
-        "stopDuration": "$param.stop_duration"
+        "stopDuration": "$param.stop_duration",
+        "useIdleResource": "$param.use_idle_resource"
       },
       "retryable": false
     },
@@ -338,7 +341,8 @@
         "ideId": "$param.ide_id",
         "localStorageConfirmDelete": "$param.local_storage_confirm_delete",
         "localStorageInfo": "$param.local_storage_info",
-        "researchStorageInfo": "$param.research_storage_info"
+        "researchStorageInfo": "$param.research_storage_info",
+        "storageInfo": "$param.storage_info"
       },
       "retryable": false
     },
@@ -529,7 +533,8 @@
         "imageName": "$param.image_name",
         "imageTag": "$param.image_tag",
         "orgId": "$param.org_id",
-        "orgRegionId": "$param.org_region_id"
+        "orgRegionId": "$param.org_region_id",
+        "projectId": "$param.project_id"
       },
       "retryable": false
     },
@@ -1172,10 +1177,12 @@
       "path": "/api/bc/v2/listResourceSpecs",
       "content_type": "application/json",
       "body": {
+        "exclusivePoolUuid": "$param.exclusive_pool_uuid",
         "pageNum": "$param.page_num",
         "pageSize": "$param.page_size",
         "regionName": "$param.region_name",
-        "resourcePoolId": "$param.resource_pool_id"
+        "resourcePoolId": "$param.resource_pool_id",
+        "resourcePoolType": "$param.resource_pool_type"
       },
       "retryable": true
     },
@@ -1241,6 +1248,104 @@
       "content_type": "application/json",
       "body": {
         "resourcePoolId": "$param.resource_pool_id"
+      },
+      "retryable": true
+    },
+    "research-assistant.space.create": {
+      "response": {
+        "variants": [
+          {
+            "status": 200,
+            "format": "json"
+          }
+        ],
+        "success": [
+          {
+            "path": "statusCode",
+            "values": [
+              "200"
+            ]
+          },
+          {
+            "path": "returnObj.status.code",
+            "values": [
+              "ok"
+            ]
+          }
+        ]
+      },
+      "method": "POST",
+      "path": "/api/bc/v2/createResearchSpace",
+      "content_type": "application/json",
+      "body": {
+        "readOnly": "$param.read_only",
+        "spaceName": "$param.space_name",
+        "storageId": "$param.storage_id",
+        "visibility": "$param.visibility"
+      },
+      "retryable": false
+    },
+    "research-assistant.space.delete": {
+      "response": {
+        "variants": [
+          {
+            "status": 200,
+            "format": "json"
+          }
+        ],
+        "success": [
+          {
+            "path": "statusCode",
+            "values": [
+              "200"
+            ]
+          },
+          {
+            "path": "returnObj.status.code",
+            "values": [
+              "ok"
+            ]
+          }
+        ]
+      },
+      "method": "POST",
+      "path": "/api/bc/v2/deleteResearchSpace",
+      "content_type": "application/json",
+      "body": {
+        "spaceId": "$param.space_id"
+      },
+      "retryable": false
+    },
+    "research-assistant.space.list": {
+      "response": {
+        "variants": [
+          {
+            "status": 200,
+            "format": "json"
+          }
+        ],
+        "success": [
+          {
+            "path": "statusCode",
+            "values": [
+              "200"
+            ]
+          },
+          {
+            "path": "returnObj.status.code",
+            "values": [
+              "ok"
+            ]
+          }
+        ]
+      },
+      "method": "POST",
+      "path": "/api/bc/v2/listResearchSpace",
+      "content_type": "application/json",
+      "body": {
+        "pageNum": "$param.page_num",
+        "pageSize": "$param.page_size",
+        "storageId": "$param.storage_id"
       },
       "retryable": true
     },
@@ -1374,7 +1479,9 @@
       "body": {
         "name": "$param.name",
         "projectId": "$param.project_id",
+        "provider": "$param.provider",
         "regionId": "$param.zone_id",
+        "spaceEnable": "$param.space_enable",
         "specId": "$param.spec_id",
         "volumeSize": "$param.volume_size"
       },

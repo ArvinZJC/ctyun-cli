@@ -2430,59 +2430,21 @@
       ]
     },
     "server-security.antivirus.last-scan.detail.list": {
-      "row_path": "returnObj",
-      "layout": "vertical",
+      "row_path": "returnObj.list",
       "default_columns": [
-        "task_id",
-        "task_type",
-        "check_model",
-        "path",
-        "create_time",
-        "finish_time"
+        "agent_guid",
+        "cust_name",
+        "public_ip",
+        "status",
+        "count"
       ],
       "columns": [
-        {
-          "key": "task_id",
-          "path": "taskId",
-          "labels": {
-            "en-GB": "Task ID",
-            "en-US": "Task ID",
-            "zh-CN": "任务 ID"
-          }
-        },
-        {
-          "key": "task_type",
-          "path": "taskType",
-          "labels": {
-            "en-GB": "Task Type",
-            "en-US": "Task Type",
-            "zh-CN": "任务类型"
-          }
-        },
-        {
-          "key": "check_model",
-          "path": "checkModel",
-          "labels": {
-            "en-GB": "Check Model",
-            "en-US": "Check Model",
-            "zh-CN": "检测模式"
-          }
-        },
-        {
-          "key": "path",
-          "path": "path",
-          "labels": {
-            "en-GB": "Scan Path",
-            "en-US": "Scan Path",
-            "zh-CN": "扫描路径"
-          }
-        },
         {
           "key": "create_time",
           "path": "createTime",
           "labels": {
-            "en-GB": "Create Time",
-            "en-US": "Create Time",
+            "en-GB": "Start Time",
+            "en-US": "Start Time",
             "zh-CN": "开始时间"
           }
         },
@@ -2496,30 +2458,75 @@
           }
         },
         {
-          "key": "risk_file",
-          "path": "riskFile",
+          "key": "agent_guid",
+          "path": "agentGuid",
           "labels": {
-            "en-GB": "Risk File",
-            "en-US": "Risk File",
-            "zh-CN": "风险文件数"
+            "en-GB": "Agent ID",
+            "en-US": "Agent ID",
+            "zh-CN": "客户端 ID"
           }
         },
         {
-          "key": "risk_host",
-          "path": "riskHost",
+          "key": "public_ip",
+          "path": "publicIp",
           "labels": {
-            "en-GB": "Risk Host",
-            "en-US": "Risk Host",
-            "zh-CN": "风险主机数"
+            "en-GB": "Public IP",
+            "en-US": "Public IP",
+            "zh-CN": "公网 IP"
           }
         },
         {
-          "key": "check_host",
-          "path": "checkHost",
+          "key": "agent_ip",
+          "path": "agentIp",
           "labels": {
-            "en-GB": "Check Host",
-            "en-US": "Check Host",
-            "zh-CN": "检测主机数"
+            "en-GB": "Private IP",
+            "en-US": "Private IP",
+            "zh-CN": "私网 IP"
+          }
+        },
+        {
+          "key": "cust_name",
+          "path": "custName",
+          "labels": {
+            "en-GB": "Host Name",
+            "en-US": "Host Name",
+            "zh-CN": "主机名称"
+          }
+        },
+        {
+          "key": "display_name",
+          "path": "displayName",
+          "labels": {
+            "en-GB": "Instance Name",
+            "en-US": "Instance Name",
+            "zh-CN": "实例名称"
+          }
+        },
+        {
+          "key": "os_type",
+          "path": "osType",
+          "labels": {
+            "en-GB": "Operating System",
+            "en-US": "Operating System",
+            "zh-CN": "操作系统"
+          }
+        },
+        {
+          "key": "status",
+          "path": "status",
+          "labels": {
+            "en-GB": "Scan Status",
+            "en-US": "Scan Status",
+            "zh-CN": "扫描状态"
+          }
+        },
+        {
+          "key": "count",
+          "path": "count",
+          "labels": {
+            "en-GB": "Risk Count",
+            "en-US": "Risk Count",
+            "zh-CN": "风险数量"
           }
         }
       ]
@@ -2691,6 +2698,64 @@
             "en-GB": "Start Time",
             "en-US": "Start Time",
             "zh-CN": "开始时间"
+          }
+        }
+      ]
+    },
+    "server-security.antivirus.scan.start": {
+      "row_path": "$",
+      "layout": "vertical",
+      "default_columns": [
+        "message",
+        "trace_id",
+        "status_code",
+        "error",
+        "return_obj"
+      ],
+      "columns": [
+        {
+          "key": "message",
+          "path": "message",
+          "labels": {
+            "en-GB": "Message",
+            "en-US": "Message",
+            "zh-CN": "消息"
+          }
+        },
+        {
+          "key": "trace_id",
+          "path": "traceId",
+          "labels": {
+            "en-GB": "Trace ID",
+            "en-US": "Trace ID",
+            "zh-CN": "跟踪 ID"
+          }
+        },
+        {
+          "key": "status_code",
+          "path": "statusCode",
+          "labels": {
+            "en-GB": "Status Code",
+            "en-US": "Status Code",
+            "zh-CN": "状态码"
+          }
+        },
+        {
+          "key": "error",
+          "path": "error",
+          "labels": {
+            "en-GB": "Error",
+            "en-US": "Error",
+            "zh-CN": "错误"
+          }
+        },
+        {
+          "key": "return_obj",
+          "path": "returnObj",
+          "labels": {
+            "en-GB": "Result",
+            "en-US": "Result",
+            "zh-CN": "结果"
           }
         }
       ]
@@ -3977,6 +4042,15 @@
             "en-US": "Home Directory",
             "zh-CN": "用户主目录"
           }
+        },
+        {
+          "key": "program_format",
+          "path": "programFormat",
+          "labels": {
+            "en-GB": "Software Format",
+            "en-US": "Software Format",
+            "zh-CN": "软件类型"
+          }
         }
       ]
     },
@@ -4673,6 +4747,15 @@
             "en-US": "Server Count",
             "zh-CN": "检测服务器数量"
           }
+        },
+        {
+          "key": "bg_group_list",
+          "path": "bgGroupList",
+          "labels": {
+            "en-GB": "Host Group IDs",
+            "en-US": "Host Group IDs",
+            "zh-CN": "主机组 ID 列表"
+          }
         }
       ]
     },
@@ -4794,6 +4877,15 @@
             "en-GB": "Scope",
             "en-US": "Scope",
             "zh-CN": "生效范围"
+          }
+        },
+        {
+          "key": "bg_group_list",
+          "path": "bgGroupList",
+          "labels": {
+            "en-GB": "Host Group IDs",
+            "en-US": "Host Group IDs",
+            "zh-CN": "主机组 ID 列表"
           }
         }
       ]
@@ -6722,6 +6814,15 @@
             "en-US": "Offline Agent",
             "zh-CN": "离线代理数量"
           }
+        },
+        {
+          "key": "antvirus_guard_server_count",
+          "path": "antvirusGuardServerCount",
+          "labels": {
+            "en-GB": "Standard Protection Hosts",
+            "en-US": "Standard Protection Hosts",
+            "zh-CN": "标准防护主机数"
+          }
         }
       ]
     },
@@ -7193,6 +7294,24 @@
             "en-US": "Proxy Address",
             "zh-CN": "代理地址"
           }
+        },
+        {
+          "key": "tag_names",
+          "path": "tagNames",
+          "labels": {
+            "en-GB": "Tag Names",
+            "en-US": "Tag Names",
+            "zh-CN": "主机标签"
+          }
+        },
+        {
+          "key": "tag_name_export",
+          "path": "tagNameExport",
+          "labels": {
+            "en-GB": "Exported Tags",
+            "en-US": "Exported Tags",
+            "zh-CN": "导出标签"
+          }
         }
       ]
     },
@@ -7529,6 +7648,24 @@
             "en-GB": "Proxy Address",
             "en-US": "Proxy Address",
             "zh-CN": "代理地址"
+          }
+        },
+        {
+          "key": "tag_names",
+          "path": "tagNames",
+          "labels": {
+            "en-GB": "Tag Names",
+            "en-US": "Tag Names",
+            "zh-CN": "主机标签"
+          }
+        },
+        {
+          "key": "tag_name_export",
+          "path": "tagNameExport",
+          "labels": {
+            "en-GB": "Exported Tags",
+            "en-US": "Exported Tags",
+            "zh-CN": "导出标签"
           }
         }
       ]
@@ -8220,6 +8357,24 @@
             "en-GB": "Proxy Address",
             "en-US": "Proxy Address",
             "zh-CN": "代理地址"
+          }
+        },
+        {
+          "key": "tag_names",
+          "path": "tagNames",
+          "labels": {
+            "en-GB": "Tag Names",
+            "en-US": "Tag Names",
+            "zh-CN": "主机标签"
+          }
+        },
+        {
+          "key": "type",
+          "path": "type",
+          "labels": {
+            "en-GB": "Device Type",
+            "en-US": "Device Type",
+            "zh-CN": "设备类型"
           }
         }
       ]
@@ -9375,8 +9530,8 @@
         "public_ip",
         "agent_ip",
         "cust_name",
-        "un_handle",
-        "host_num"
+        "quota_version",
+        "quota_id"
       ],
       "columns": [
         {
@@ -9413,24 +9568,6 @@
             "en-GB": "Host Name",
             "en-US": "Host Name",
             "zh-CN": "服务器名称"
-          }
-        },
-        {
-          "key": "un_handle",
-          "path": "unHandle",
-          "labels": {
-            "en-GB": "Unhandled Count",
-            "en-US": "Unhandled Count",
-            "zh-CN": "未处理数量"
-          }
-        },
-        {
-          "key": "host_num",
-          "path": "hostNum",
-          "labels": {
-            "en-GB": "Host Count",
-            "en-US": "Host Count",
-            "zh-CN": "主机数量"
           }
         },
         {
@@ -9620,6 +9757,213 @@
             "en-GB": "Total Quotas",
             "en-US": "Total Quotas",
             "zh-CN": "配额总数"
+          }
+        },
+        {
+          "key": "ultimate_expiration_date",
+          "path": "ultimateExpirationDate",
+          "labels": {
+            "en-GB": "Ultimate Expiration Date",
+            "en-US": "Ultimate Expiration Date",
+            "zh-CN": "旗舰版过期时间"
+          }
+        },
+        {
+          "key": "ultimate_binding_count",
+          "path": "ultimateBindingCount",
+          "labels": {
+            "en-GB": "Ultimate Binding Count",
+            "en-US": "Ultimate Binding Count",
+            "zh-CN": "旗舰版配额使用中数量"
+          }
+        },
+        {
+          "key": "ultimate_unbinding_count",
+          "path": "ultimateUnbindingCount",
+          "labels": {
+            "en-GB": "Ultimate Unbinding Count",
+            "en-US": "Ultimate Unbinding Count",
+            "zh-CN": "旗舰版配额未绑定数量"
+          }
+        },
+        {
+          "key": "ultimate_normal_count",
+          "path": "ultimateNormalCount",
+          "labels": {
+            "en-GB": "Ultimate Normal Count",
+            "en-US": "Ultimate Normal Count",
+            "zh-CN": "旗舰版配额正常状态数量[未绑定+已绑定配额数]"
+          }
+        },
+        {
+          "key": "ultimate_expiration_count",
+          "path": "ultimateExpirationCount",
+          "labels": {
+            "en-GB": "Ultimate Expiration Count",
+            "en-US": "Ultimate Expiration Count",
+            "zh-CN": "旗舰版配额已过期数量"
+          }
+        },
+        {
+          "key": "ultimate_cancel_count",
+          "path": "ultimateCancelCount",
+          "labels": {
+            "en-GB": "Ultimate Cancel Count",
+            "en-US": "Ultimate Cancel Count",
+            "zh-CN": "旗舰版配额退订数量"
+          }
+        },
+        {
+          "key": "ultimate_quota_total",
+          "path": "ultimateQuotaTotal",
+          "labels": {
+            "en-GB": "Ultimate Quota Total",
+            "en-US": "Ultimate Quota Total",
+            "zh-CN": "旗舰版配额总数[正常+过期+退订+冻结配额数]"
+          }
+        },
+        {
+          "key": "all_binding_count",
+          "path": "allBindingCount",
+          "labels": {
+            "en-GB": "All Editions In Use",
+            "en-US": "All Editions In Use",
+            "zh-CN": "全部版本使用中数量"
+          }
+        },
+        {
+          "key": "all_unbinding_count",
+          "path": "allUnbindingCount",
+          "labels": {
+            "en-GB": "All Editions Unassigned",
+            "en-US": "All Editions Unassigned",
+            "zh-CN": "全部版本未绑定数量"
+          }
+        },
+        {
+          "key": "all_normal_count",
+          "path": "allNormalCount",
+          "labels": {
+            "en-GB": "All Editions Active",
+            "en-US": "All Editions Active",
+            "zh-CN": "全部版本正常数量"
+          }
+        },
+        {
+          "key": "all_expiration_count",
+          "path": "allExpirationCount",
+          "labels": {
+            "en-GB": "All Editions Expired",
+            "en-US": "All Editions Expired",
+            "zh-CN": "全部版本过期数量"
+          }
+        },
+        {
+          "key": "all_cancel_count",
+          "path": "allCancelCount",
+          "labels": {
+            "en-GB": "All Editions Cancelled",
+            "en-US": "All Editions Cancelled",
+            "zh-CN": "全部版本退订数量"
+          }
+        },
+        {
+          "key": "all_total",
+          "path": "allTotal",
+          "labels": {
+            "en-GB": "All Editions Total",
+            "en-US": "All Editions Total",
+            "zh-CN": "全部版本总数"
+          }
+        },
+        {
+          "key": "need_show_upgrade",
+          "path": "needShowUpgrade",
+          "labels": {
+            "en-GB": "Show Upgrade Prompt",
+            "en-US": "Show Upgrade Prompt",
+            "zh-CN": "显示升级提示"
+          }
+        },
+        {
+          "key": "upgrade_tips",
+          "path": "upgradeTips",
+          "labels": {
+            "en-GB": "Upgrade Advice",
+            "en-US": "Upgrade Advice",
+            "zh-CN": "升级提示"
+          }
+        },
+        {
+          "key": "upgrade_tips_url",
+          "path": "upgradeTipsUrl",
+          "labels": {
+            "en-GB": "Upgrade URL",
+            "en-US": "Upgrade URL",
+            "zh-CN": "升级链接"
+          }
+        },
+        {
+          "key": "antivirus_expiration_date",
+          "path": "antivirusExpirationDate",
+          "labels": {
+            "en-GB": "Antivirus Expiry Date",
+            "en-US": "Antivirus Expiry Date",
+            "zh-CN": "防病毒版到期时间"
+          }
+        },
+        {
+          "key": "antivirus_binding_count",
+          "path": "antivirusBindingCount",
+          "labels": {
+            "en-GB": "Antivirus In Use",
+            "en-US": "Antivirus In Use",
+            "zh-CN": "防病毒版使用中数量"
+          }
+        },
+        {
+          "key": "antivirus_unbinding_count",
+          "path": "antivirusUnbindingCount",
+          "labels": {
+            "en-GB": "Antivirus Unassigned",
+            "en-US": "Antivirus Unassigned",
+            "zh-CN": "防病毒版未绑定数量"
+          }
+        },
+        {
+          "key": "antivirus_normal_count",
+          "path": "antivirusNormalCount",
+          "labels": {
+            "en-GB": "Antivirus Active",
+            "en-US": "Antivirus Active",
+            "zh-CN": "防病毒版正常数量"
+          }
+        },
+        {
+          "key": "antivirus_expiration_count",
+          "path": "antivirusExpirationCount",
+          "labels": {
+            "en-GB": "Antivirus Expired",
+            "en-US": "Antivirus Expired",
+            "zh-CN": "防病毒版过期数量"
+          }
+        },
+        {
+          "key": "antivirus_cancel_count",
+          "path": "antivirusCancelCount",
+          "labels": {
+            "en-GB": "Antivirus Cancelled",
+            "en-US": "Antivirus Cancelled",
+            "zh-CN": "防病毒版退订数量"
+          }
+        },
+        {
+          "key": "antivirus_quota_total",
+          "path": "antivirusQuotaTotal",
+          "labels": {
+            "en-GB": "Antivirus Total",
+            "en-US": "Antivirus Total",
+            "zh-CN": "防病毒版配额总数"
           }
         }
       ]
@@ -11426,6 +11770,15 @@
             "en-GB": "Vulnerability Type",
             "en-US": "Vulnerability Type",
             "zh-CN": "漏洞类型"
+          }
+        },
+        {
+          "key": "bg_group_list",
+          "path": "bgGroupList",
+          "labels": {
+            "en-GB": "Host Group IDs",
+            "en-US": "Host Group IDs",
+            "zh-CN": "主机组 ID 列表"
           }
         }
       ]

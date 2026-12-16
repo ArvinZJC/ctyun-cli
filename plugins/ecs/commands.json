@@ -2861,6 +2861,14 @@
           "target": "flavorID",
           "required": false,
           "description": "Flavor ID"
+        },
+        {
+          "name": "support_spot",
+          "flag": "support-spot",
+          "target": "supportSpot",
+          "required": false,
+          "value_type": "boolean",
+          "description": "Filter for flavours that support spot instances"
         }
       ],
       "fixture_response": "fixtures/ecs-flavor-list.json",
@@ -3633,6 +3641,22 @@
             "spotAsPriceGo"
           ],
           "description": "Spot instance strategy"
+        },
+        {
+          "name": "kae_enable",
+          "flag": "kae-enable",
+          "target": "kaeEnable",
+          "required": false,
+          "value_type": "boolean",
+          "description": "Enable KAE acceleration"
+        },
+        {
+          "name": "install_erdma_stack",
+          "flag": "install-erdma-stack",
+          "target": "installErdmaStack",
+          "required": false,
+          "value_type": "boolean",
+          "description": "Install the eRDMA stack when both the flavour and image support it"
         }
       ],
       "fixture_response": "fixtures/ecs-instance-batch-create.json",
@@ -4301,6 +4325,7 @@
           "flag": "spot-price-limit",
           "target": "spotPriceLimit",
           "required": false,
+          "value_type": "number",
           "description": "Maximum spot instance price"
         },
         {
@@ -4314,6 +4339,22 @@
             "spotAsPriceGo"
           ],
           "description": "Spot instance strategy"
+        },
+        {
+          "name": "kae_enable",
+          "flag": "kae-enable",
+          "target": "kaeEnable",
+          "required": false,
+          "value_type": "boolean",
+          "description": "Enable KAE acceleration"
+        },
+        {
+          "name": "install_erdma_stack",
+          "flag": "install-erdma-stack",
+          "target": "installErdmaStack",
+          "required": false,
+          "value_type": "boolean",
+          "description": "Install the eRDMA stack when both the flavour and image support it"
         }
       ],
       "fixture_response": "fixtures/ecs-instance-clone.json",
@@ -4820,6 +4861,22 @@
             "spotAsPriceGo"
           ],
           "description": "Spot instance strategy"
+        },
+        {
+          "name": "kae_enable",
+          "flag": "kae-enable",
+          "target": "kaeEnable",
+          "required": false,
+          "value_type": "boolean",
+          "description": "Enable KAE acceleration"
+        },
+        {
+          "name": "install_erdma_stack",
+          "flag": "install-erdma-stack",
+          "target": "installErdmaStack",
+          "required": false,
+          "value_type": "boolean",
+          "description": "Install the eRDMA stack when both the flavour and image support it"
         }
       ],
       "fixture_response": "fixtures/ecs-instance-create.json",
@@ -5971,6 +6028,22 @@
           "required": false,
           "value_type": "boolean",
           "description": "Trust Instance"
+        },
+        {
+          "name": "kae_enable",
+          "flag": "kae-enable",
+          "target": "kaeEnable",
+          "required": false,
+          "value_type": "boolean",
+          "description": "Enable KAE acceleration"
+        },
+        {
+          "name": "install_erdma_stack",
+          "flag": "install-erdma-stack",
+          "target": "installErdmaStack",
+          "required": false,
+          "value_type": "boolean",
+          "description": "Install the eRDMA stack when both the flavour and image support it"
         }
       ],
       "fixture_response": "fixtures/ecs-instance-rebuild.json",
@@ -9013,6 +9086,29 @@
           "required": true,
           "value_type": "object_array",
           "description": "Network interfaces as a JSON array"
+        },
+        {
+          "name": "install_erdma_stack",
+          "flag": "install-erdma-stack",
+          "target": "installErdmaStack",
+          "required": false,
+          "value_type": "boolean",
+          "description": "Install the eRDMA stack when both the flavour and image support it"
+        },
+        {
+          "name": "user_name",
+          "flag": "user-name",
+          "target": "userName",
+          "required": false,
+          "description": "Login name for password authentication on non-Windows instances"
+        },
+        {
+          "name": "trusted_system",
+          "flag": "trusted-system",
+          "target": "trustedSystem",
+          "required": false,
+          "value_type": "boolean",
+          "description": "Enable boot integrity checks on supported flavours"
         }
       ],
       "fixture_response": "fixtures/ecs-snapshot-create-instance.json",
@@ -9228,14 +9324,14 @@
           "name": "snapshot_description",
           "flag": "snapshot-description",
           "target": "snapshotDescription",
-          "required": true,
-          "description": "Snapshot Description"
+          "required": false,
+          "description": "Snapshot description of up to 256 characters"
         }
       ],
       "fixture_response": "fixtures/ecs-snapshot-update.json",
       "docs_url": "https://eop.ctyun.cn/ebp/ctapiDocument/search?sid=25&api=8351&data=87&isNormal=1&vid=81",
       "examples": [
-        "ctyun ecs snapshot update b6e2966d-7b1c-385e-abe4-d940caa273b7 --snapshot-name snapshot_update_01 --snapshot-description snapshot_des"
+        "ctyun ecs snapshot update b6e2966d-7b1c-385e-abe4-d940caa273b7 --snapshot-name snapshot_update_01"
       ],
       "dangerous": {
         "confirm": "yes",
@@ -10442,14 +10538,14 @@
           "name": "delete_snap_with_ebs",
           "flag": "delete-snap-with-ebs",
           "target": "deleteSnapWithEbs",
-          "required": true,
-          "description": "Delete Snap With EBS"
+          "required": false,
+          "description": "Set to true to delete existing snapshots with the volume. Omit in regions without this feature"
         }
       ],
       "fixture_response": "fixtures/ecs-volume-delete.json",
       "docs_url": "https://eop.ctyun.cn/ebp/ctapiDocument/search?sid=25&api=11994&data=87&isNormal=1&vid=81",
       "examples": [
-        "ctyun ecs volume delete 0ae97ef5-6ee2-44af-9d05-1a509b0a1be6 --delete-snap-with-ebs true"
+        "ctyun ecs volume delete 0ae97ef5-6ee2-44af-9d05-1a509b0a1be6"
       ],
       "dangerous": {
         "confirm": "yes",

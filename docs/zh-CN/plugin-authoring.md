@@ -38,7 +38,7 @@ go run ./tools/openapi generate <name>
 go run ./tools/openapi review <name>
 ```
 
-[产品覆盖清单](../../openapi-catalogs/product-coverage.json) 将已纳入插件的命令与官方产品目录对照，记录跨产品引用、经过核对的等价接口、范围外接口及已确认的文档障碍。等价覆盖采用目标产品的服务地址和响应契约，不表示旧目录中的响应格式也受到支持。[官方 API 复核记录](../../openapi-catalogs/official-review.json)汇总了最近一次全插件检查、有证据支持的更新、保留的文档缺口和终端节点阻塞项。
+[产品覆盖清单](../../openapi-catalogs/product-coverage.json) 将已纳入插件的命令与官方产品目录对照，记录跨产品引用、经过核对的等价接口、范围外接口及已确认的文档障碍。等价覆盖采用目标产品的服务地址和响应契约，不表示旧目录中的响应格式也受到支持。[官方 API 复核记录](../../openapi-catalogs/official-review.json)汇总了最近一次全插件检查、有证据支持的更新、保留的文档缺口和尚未核实的服务端点。
 
 产品级记录补充了 [EIP](../../openapi-catalogs/eip/coverage.json)、[PostgreSQL](../../openapi-catalogs/rds-postgresql/coverage.json)、[Redis](../../openapi-catalogs/redis/coverage.json) 和 [MongoDB](../../openapi-catalogs/mongodb/coverage.json) 的接口缺口、源示例修复或等待器限制。
 
@@ -115,7 +115,7 @@ go run ./tools/openapi review <name>
 | 等待器、显式传输策略、原生存储、文件下载或 XML 响应表格 | `0.5.0` |
 | 独立的请求头、查询参数和请求体绑定 | `0.5.1` |
 
-重新生成不能降低已有的兼容要求，也不能重置插件版本、通道或质量。提升操作会更新插件元数据，并将 `baseline.json` 推进到已接受的来源快照：
+执行 `promote` 将通过复核的草稿提升为正式插件元数据，并将已采纳的来源快照写入 `baseline.json`。
 
 ```sh
 go run ./tools/openapi promote <name>

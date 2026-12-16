@@ -1,10 +1,11 @@
 {
   "schema_version": 1,
-  "captured_at": "2026-10-09",
+  "captured_at": "2026-12-15",
   "notes": [
     "Endpoint gaps were checked against the official endpoint tables, captured request examples, official website searches and the official Terraform provider source. No domain is inferred from a product abbreviation or an unrelated product endpoint.",
     "An endpoint blocker is not a claim that every request/response contract in that service has been fully reviewed.",
-    "Rechecked on 2026-10-09 against all current operation contracts, official product guides, and the published CTyun Go SDK and Terraform provider trees. The seven products remain blocked; console addresses, loopback URLs, short endpoint tokens and generic ECS examples do not establish a public product endpoint."
+    "Rechecked on 2026-10-09 against all current operation contracts, official product guides, and the published CTyun Go SDK and Terraform provider trees. The seven products remain blocked; console addresses, loopback URLs, short endpoint tokens and generic ECS examples do not establish a public product endpoint.",
+    "On 15 December 2026, all seven previously blocked endpoint tables remained unchanged. Dedicated storage and Quota Centre also lack a published endpoint. Their example hosts are placeholders."
   ],
   "services": [
     {
@@ -1381,6 +1382,99 @@
         ],
         "ownership": "Existing plugins/mse owns /cgw/v1/ through service208 revision287; legacy service139 /v1 paths have equivalent MSE /cgw/v1 gateway operations. Avoid duplicate plugin and do not infer mse-global as legacy /v1 endpoint. Relationship inferred from operation paths, appCode=msegw and current official doc ownership; no explicit deprecation notice found."
       }
+    },
+    {
+      "product_id": 94,
+      "service_id": 260,
+      "version_id": 345,
+      "status": "documentation_blocked",
+      "reason": "The endpoint table is empty. The request examples use {ENDPOINT} in place of a public host.",
+      "endpoint_evidence_url": "https://eop.ctyun.cn/ebp/ctapiDocumOut/useMustKnowEndpoint/260/345",
+      "endpoint_evidence": {
+        "success": true,
+        "code": "200",
+        "msg": "处理成功",
+        "data": {
+          "title": "终端节点",
+          "type": "table",
+          "content": "[{\"table\":{\"tbody\":[],\"thead\":[{\"endpoint\":\"终端节点\"},{\"descs\":\"描述\"}],\"title\":\"终端节点\",\"isRootNode\":\"是\"}}]"
+        }
+      },
+      "api_ids": [
+        "24052",
+        "24051",
+        "24050",
+        "24048",
+        "24047"
+      ],
+      "request_url_examples": [
+        {
+          "api_id": "24052",
+          "request_url_example": [
+            "POST https://{ENDPOINT}/v4/dss/update-pool"
+          ]
+        },
+        {
+          "api_id": "24051",
+          "request_url_example": [
+            "GET https://{ENDPOINT}/v4/dss/list-pool?regionID=81f7728662dd11ec810800155d307d5b"
+          ]
+        },
+        {
+          "api_id": "24050",
+          "request_url_example": [
+            "GET https://{ENDPOINT}/v4/dss/info-pool?poolID=e5fd1024-8090-49e6-a6e9-95c6a70ff685"
+          ]
+        },
+        {
+          "api_id": "24048",
+          "request_url_example": [
+            "POST https://{ENDPOINT}/v4/dss/renew-pool"
+          ]
+        },
+        {
+          "api_id": "24047",
+          "request_url_example": [
+            "POST https://{ENDPOINT}/v4/dss/create-pool"
+          ]
+        }
+      ]
+    },
+    {
+      "product_id": 186,
+      "service_id": 229,
+      "version_id": 309,
+      "status": "documentation_blocked",
+      "reason": "The endpoint table is empty. The request examples use {host} in place of a public host.",
+      "endpoint_evidence_url": "https://eop.ctyun.cn/ebp/ctapiDocumOut/useMustKnowEndpoint/229/309",
+      "endpoint_evidence": {
+        "success": true,
+        "code": "200",
+        "msg": "处理成功",
+        "data": {
+          "title": "终端节点",
+          "type": "table",
+          "content": "[{\"table\":{\"tbody\":[],\"thead\":[{\"endpoint\":\"终端节点\"},{\"descs\":\"描述\"}],\"title\":\"终端节点\",\"isRootNode\":\"是\"}}]"
+        }
+      },
+      "api_ids": [
+        "24784",
+        "24801"
+      ],
+      "request_url_examples": [
+        {
+          "api_id": "24784",
+          "request_url_example": [
+            "https://{host}/v4/quota-center/product-infos?cmsProductName=弹性云主机&pageNo=1&pageSize=20"
+          ]
+        },
+        {
+          "api_id": "24801",
+          "request_url_example": [
+            "https://{host}/v4/quota-center/custom-usage-infos?productKey=ecm&quotaId=ecm_template_limit&regionId=bb9fdb42056f11eda1610242ac110002&pageNo=1&pageSize=20"
+          ]
+        }
+      ]
     }
   ],
   "official_source_checks": [

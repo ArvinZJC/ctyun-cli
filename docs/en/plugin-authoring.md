@@ -115,7 +115,7 @@ Generation derives `source_fingerprint` from `source.json`. For existing plugins
 | Waiters, explicit transport policies, native storage, downloads or XML response tables | `0.5.0` |
 | Independent request-header, query and body bindings | `0.5.1` |
 
-Regeneration must not lower an existing compatibility requirement or reset the plugin version, channel or quality. Promotion updates plugin metadata and advances `baseline.json` to the accepted source:
+Promote the reviewed draft to update the plugin metadata and copy the accepted source to `baseline.json`.
 
 ```sh
 go run ./tools/openapi promote <name>

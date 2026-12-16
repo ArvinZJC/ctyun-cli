@@ -715,6 +715,48 @@
           "required": false,
           "value_type": "integer",
           "description": "Is High Risk Port"
+        },
+        {
+          "name": "item_type",
+          "flag": "item-type",
+          "target": "itemType",
+          "required": false,
+          "allowed_values": [
+            "0",
+            "1",
+            "3",
+            "4",
+            "5"
+          ],
+          "description": "Startup item type"
+        },
+        {
+          "name": "middleware_type",
+          "flag": "middleware-type",
+          "target": "middlewareType",
+          "required": false,
+          "allowed_values": [
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "description": "Middleware type"
+        },
+        {
+          "name": "program_format_type",
+          "flag": "program-format-type",
+          "target": "programFormatType",
+          "required": false,
+          "allowed_values": [
+            "install",
+            "jar",
+            "npm",
+            "pypi",
+            "php-composer",
+            "app"
+          ],
+          "description": "Software package format"
         }
       ],
       "fixture_response": "fixtures/server-security-asset-list.json",
@@ -811,7 +853,13 @@
           "target": "quotaVersion",
           "required": false,
           "value_type": "integer",
-          "description": "Quota Version"
+          "allowed_values": [
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "description": "Protection edition (1 basic, 2 enterprise, 3 flagship, 4 standard)"
         },
         {
           "name": "bg_group_id",
@@ -842,6 +890,25 @@
           "required": false,
           "value_type": "integer",
           "description": "Agent Need Upgrade"
+        },
+        {
+          "name": "tag_names",
+          "flag": "tag-names",
+          "target": "tagNames",
+          "required": false,
+          "value_type": "string_array",
+          "description": "Host tag names"
+        },
+        {
+          "name": "os_type",
+          "flag": "os-type",
+          "target": "osType",
+          "required": false,
+          "allowed_values": [
+            "Linux",
+            "Windows"
+          ],
+          "description": "Operating system"
         }
       ],
       "fixture_response": "fixtures/server-security-host-list.json",
@@ -2096,7 +2163,7 @@
           "name": "agent_guid",
           "flag": "agent-guid",
           "target": "agentGuid",
-          "required": false,
+          "required": true,
           "description": "Agent ID"
         },
         {
@@ -2110,7 +2177,7 @@
           "name": "tamperproof_directory_config_list",
           "flag": "tamperproof-directory-config-list",
           "target": "tamperproofDirectoryConfigList",
-          "required": false,
+          "required": true,
           "value_type": "object_array",
           "description": "Tamperproof Directory Config List as a JSON array"
         },
@@ -2163,7 +2230,9 @@
       ],
       "fixture_response": "fixtures/server-security-web-protection-configuration-save.json",
       "docs_url": "https://eop.ctyun.cn/ebp/ctapiDocument/search?sid=10&vid=98&data=104&api=17272&isNormal=1",
-      "examples": null,
+      "examples": [
+        "ctyun server-security web-protection configuration save --agent-guid 111-111-111-111 --tamperproof-directory-config-list '[{\"id\":1,\"serverIp\":\"192.168.1.1\",\"guid\":\"111-111-111-111\",\"agentGuid\":\"111-111-111-111\",\"secureType\":\"0\",\"fileType\":\".php$|.php5$|.phtml$|.jsp$\",\"secureDirectory\":\"bWl2L25pYi9yc3Uv\",\"backupDirectory\":\"bWl2L25pYi9yc3Uv\",\"excludeDirectory\":\"bWl2L25pYi9yc3Uv\",\"excludeFile\":\"bWl2L25pYi9yc3Uv\"}]'"
+      ],
       "dangerous": {
         "confirm": "yes",
         "message": "save"
@@ -2934,18 +3003,30 @@
           "description": "Parameter"
         },
         {
-          "name": "region",
-          "flag": "region",
-          "target": "regionId",
+          "name": "quota_version",
+          "flag": "quota-version",
+          "target": "quotaVersion",
           "required": false,
-          "description": "Region ID"
+          "value_type": "integer",
+          "allowed_values": [
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "description": "Protection edition (1 basic, 2 enterprise, 3 flagship, 4 antivirus)"
         },
         {
-          "name": "az_name",
-          "flag": "az-name",
-          "target": "azName",
+          "name": "param_type",
+          "flag": "param-type",
+          "target": "paramType",
           "required": false,
-          "description": "Availability Zone"
+          "value_type": "integer",
+          "allowed_values": [
+            "1",
+            "2"
+          ],
+          "description": "Search by host name (1) or IP address (2)"
         }
       ],
       "fixture_response": "fixtures/server-security-quota-eligible-host-list.json",
@@ -3228,9 +3309,10 @@
           "required": false,
           "allowed_values": [
             "ALL",
-            "OPTIONAL"
+            "OPTIONAL",
+            "BG_GROUP"
           ],
-          "description": "Effect Scope"
+          "description": "Scope of the allowlist entry"
         },
         {
           "name": "agent_guids",
@@ -3259,16 +3341,14 @@
           "name": "event_ids",
           "flag": "event-ids",
           "target": "eventIds",
-          "required": true,
+          "required": false,
           "value_type": "string_array",
           "description": "Event IDs as a JSON array"
         }
       ],
       "fixture_response": "fixtures/server-security-alarm-handle.json",
       "docs_url": "https://eop.ctyun.cn/ebp/ctapiDocument/search?sid=10&vid=98&data=104&api=19119&isNormal=1",
-      "examples": [
-        "ctyun server-security alarm handle --event-ids '[\"ALT2026070315420500000778121111100060\"]'"
-      ],
+      "examples": null,
       "dangerous": {
         "confirm": "yes",
         "message": "handle"
@@ -3441,15 +3521,6 @@
       ],
       "operation": "server-security.quota.statistics",
       "table": "server-security.quota.statistics",
-      "parameters": [
-        {
-          "name": "region",
-          "flag": "region",
-          "target": "regionid",
-          "required": false,
-          "description": "Region ID"
-        }
-      ],
       "fixture_response": "fixtures/server-security-quota-statistics.json",
       "docs_url": "https://eop.ctyun.cn/ebp/ctapiDocument/search?sid=10&vid=98&data=104&api=5140&isNormal=1",
       "examples": null,
@@ -3756,12 +3827,26 @@
           "target": "agentGuid",
           "required": true,
           "description": "Agent ID"
+        },
+        {
+          "name": "vul_type_code",
+          "flag": "vul-type-code",
+          "target": "vulTypeCode",
+          "required": true,
+          "allowed_values": [
+            "LINUX",
+            "WINDOWS",
+            "EMERGENCY_VUL",
+            "APPLICATION",
+            "WEB_CMS"
+          ],
+          "description": "Vulnerability type"
         }
       ],
       "fixture_response": "fixtures/server-security-vulnerability-announcement-affected-host-show.json",
       "docs_url": "https://eop.ctyun.cn/ebp/ctapiDocument/search?sid=10&vid=98&data=104&api=18448&isNormal=1",
       "examples": [
-        "ctyun server-security vulnerability announcement affected-host show --vul-announcement-id idaaddda --agent-guid test-agent-guid"
+        "ctyun server-security vulnerability announcement affected-host show --vul-announcement-id idaaddda --agent-guid test-agent-guid --vul-type-code LINUX"
       ],
       "dangerous": {
         "confirm": ""
@@ -3858,7 +3943,13 @@
           "flag": "quota-version",
           "target": "quotaVersion",
           "required": false,
-          "description": "Quota Version"
+          "allowed_values": [
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "description": "Protection edition (1 basic, 2 enterprise, 3 flagship, 4 antivirus)"
         },
         {
           "name": "select_agent_guids",
@@ -4770,9 +4861,51 @@
       ],
       "operation": "server-security.antivirus.last-scan.detail.list",
       "table": "server-security.antivirus.last-scan.detail.list",
+      "parameters": [
+        {
+          "name": "current_page",
+          "flag": "current-page",
+          "target": "currentPage",
+          "required": true,
+          "value_type": "integer",
+          "description": "Page number"
+        },
+        {
+          "name": "page_size",
+          "flag": "page-size",
+          "target": "pageSize",
+          "required": true,
+          "value_type": "integer",
+          "description": "Results per page"
+        },
+        {
+          "name": "param_type",
+          "flag": "param-type",
+          "target": "paramType",
+          "required": false,
+          "value_type": "integer",
+          "description": "Search field (1 host name, 2 IP address, 5 agent ID, 13 file MD5)"
+        },
+        {
+          "name": "param",
+          "flag": "param",
+          "target": "param",
+          "required": false,
+          "description": "Search value"
+        },
+        {
+          "name": "task_id",
+          "flag": "task-id",
+          "target": "taskId",
+          "required": true,
+          "description": "Scan task ID"
+        }
+      ],
       "fixture_response": "fixtures/server-security-antivirus-last-scan-detail-list.json",
       "docs_url": "https://eop.ctyun.cn/ebp/ctapiDocument/search?sid=10&vid=98&data=104&api=6864&isNormal=1",
-      "examples": null,
+      "examples": [
+        "ctyun server-security antivirus last-scan detail list --current-page 1 --page-size 10 --task-id 1asasadada"
+      ],
       "dangerous": {
         "confirm": ""
       }
@@ -6117,7 +6250,13 @@
           "target": "quotaVersion",
           "required": false,
           "value_type": "integer",
-          "description": "Quota Version"
+          "allowed_values": [
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "description": "Protection edition (1 basic, 2 enterprise, 3 flagship, 4 standard)"
         },
         {
           "name": "bg_group_id",
@@ -6148,6 +6287,25 @@
           "required": false,
           "value_type": "integer",
           "description": "Agent Need Upgrade"
+        },
+        {
+          "name": "tag_names",
+          "flag": "tag-names",
+          "target": "tagNames",
+          "required": false,
+          "value_type": "string_array",
+          "description": "Host tag names"
+        },
+        {
+          "name": "os_type",
+          "flag": "os-type",
+          "target": "osType",
+          "required": false,
+          "allowed_values": [
+            "Linux",
+            "Windows"
+          ],
+          "description": "Operating system"
         }
       ],
       "fixture_response": "fixtures/server-security-host-inventory-list.json",
@@ -6364,7 +6522,25 @@
           "flag": "export-type",
           "target": "exportType",
           "required": false,
-          "description": "Export Type"
+          "allowed_values": [
+            "HOSTS",
+            "VIRUS",
+            "TAMPERPROOF",
+            "SCA",
+            "WEAKPW",
+            "ASSERT_FINGERPRINT",
+            "ASSERT_HISTORY",
+            "VUL_HOSTS",
+            "INSTRUSION",
+            "ANNOUNCEMENT_LIST",
+            "NET_ACCESS_CONTROL_RULE",
+            "RASP_EVENT",
+            "RASP_PROCESS",
+            "RASP_ACCESSED_PROCESS",
+            "SYSTEM_QUOTA",
+            "TAMPERPROOF_QUOTA"
+          ],
+          "description": "Export category"
         },
         {
           "name": "param",
@@ -6398,7 +6574,23 @@
           "flag": "export-type",
           "target": "exportType",
           "required": false,
-          "description": "Export Type"
+          "allowed_values": [
+            "HOSTS",
+            "VIRUS",
+            "TAMPERPROOF",
+            "SCA",
+            "WEAKPW",
+            "ASSERT_FINGERPRINT",
+            "ASSERT_HISTORY",
+            "VUL_HOSTS",
+            "INSTRUSION",
+            "ANNOUNCEMENT_LIST",
+            "NET_ACCESS_CONTROL_RULE",
+            "RASP_EVENT",
+            "RASP_PROCESS",
+            "RASP_ACCESSED_PROCESS"
+          ],
+          "description": "Export category (required without --export-task-id)"
         },
         {
           "name": "export_task_id",
@@ -6413,6 +6605,87 @@
       "examples": null,
       "dangerous": {
         "confirm": ""
+      }
+    },
+    {
+      "id": "server-security.antivirus.scan.start",
+      "path": [
+        "server-security",
+        "antivirus",
+        "scan",
+        "start"
+      ],
+      "operation": "server-security.antivirus.scan.start",
+      "table": "server-security.antivirus.scan.start",
+      "parameters": [
+        {
+          "name": "agent_guid_list",
+          "flag": "agent-guid-list",
+          "target": "agentGuidList",
+          "required": false,
+          "value_type": "string_array",
+          "description": "Agent IDs for selected hosts"
+        },
+        {
+          "name": "check_model",
+          "flag": "check-model",
+          "target": "checkModel",
+          "required": true,
+          "value_type": "integer",
+          "allowed_values": [
+            "1",
+            "2",
+            "3"
+          ],
+          "description": "Scan mode (1 quick, 2 full, 3 custom)"
+        },
+        {
+          "name": "path",
+          "flag": "path",
+          "target": "path",
+          "required": false,
+          "description": "For custom scans, reverse the comma-separated paths and encode the result in Base64"
+        },
+        {
+          "name": "now_enable_scope",
+          "flag": "now-enable-scope",
+          "target": "nowEnableScope",
+          "required": true,
+          "allowed_values": [
+            "OPTIONAL",
+            "ALL"
+          ],
+          "description": "Scan selected hosts or all hosts"
+        }
+      ],
+      "conditional_requirements": [
+        {
+          "when": {
+            "parameter": "check_model",
+            "equals": "3"
+          },
+          "required": [
+            "path"
+          ]
+        },
+        {
+          "when": {
+            "parameter": "now_enable_scope",
+            "equals": "OPTIONAL"
+          },
+          "required": [
+            "agent_guid_list"
+          ]
+        }
+      ],
+      "fixture_response": "fixtures/server-security-antivirus-scan-start.json",
+      "docs_url": "https://eop.ctyun.cn/ebp/ctapiDocument/search?sid=10&vid=98&data=104&api=6867&isNormal=1",
+      "examples": [
+        "ctyun server-security antivirus scan start --check-model 1 --now-enable-scope ALL"
+      ],
+      "dangerous": {
+        "confirm": "yes",
+        "message": "start"
       }
     }
   ]

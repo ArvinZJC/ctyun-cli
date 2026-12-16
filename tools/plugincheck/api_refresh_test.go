@@ -189,3 +189,42 @@ func TestRefreshedPluginCompletion(t *testing.T) {
 		}
 	}
 }
+
+// TestHPKVRelease pins the public endpoint and all published HPKV operations.
+func TestHPKVRelease(t *testing.T) {
+	assertOpenAPIPluginMatchesCatalog(t, openAPIPluginExpectation{
+		name: "hpkv", version: "0.1.0-beta.1", quality: "reviewed", displayNameEN: "High Performance KV Cache",
+		productID: 255, revision: "386", endpoint: "https://hpkv-global.ctapi.ctyun.cn",
+		scope: []string{"/v4/hpkv/"}, apiIDs: []string{"24126", "24127", "24466", "24467"},
+	})
+}
+
+// TestDecemberMutationSafety keeps chargeable or destructive actions out of
+// automatic retries and requires confirmation before a live submission.
+func TestDecemberMutationSafety(t *testing.T) {
+	for _, id := range []string{"hpkv.instance.create", "hpkv.instance.unsubscribe", "research-assistant.space.create", "research-assistant.space.delete", "server-security.antivirus.scan.start"} {
+		ctx := loadStorageReviewContext(t, strings.Split(id, ".")[0])
+		if ctx.commands[id].Dangerous.Confirm == "" || ctx.bundle.APIs.Operations[id].Retryable {
+			t.Errorf("%s must require confirmation and must not retry", id)
+		}
+	}
+}
+
+// TestDecemberRequestBindings checks corrections to existing wire fields that
+// are easy to miss when a fixture only exercises the response.
+func TestDecemberRequestBindings(t *testing.T) {
+	evs := loadStorageReviewContext(t, "evs")
+	body := evs.bundle.APIs.Operations["v4.evs.snapshot-policy.set-status"].Body
+	if body["snapshotPolicyID"] != "$param.snapshot_policy_ids" || body["snapshotPolicyIDs"] != "" {
+		t.Fatalf("snapshot policy binding = %v", body)
+	}
+	cm := loadStorageReviewContext(t, "cm")
+	probe := cm.bundle.APIs.Operations["cm.site.probe.show"]
+	if probe.Query["taskID"] != "$param.task_id" || len(probe.Body) != 0 || len(probe.Query) != 1 {
+		t.Fatalf("probe query = %v, body = %v", probe.Query, probe.Body)
+	}
+	metrics := loadStorageReviewContext(t, "agent-engine").bundle.APIs.Operations["agent-engine.sandbox.metric.list"]
+	if metrics.Headers["regionId"] != "$profile.region" || metrics.Query["sandboxId"] != "$param.sandbox_id" || len(metrics.Query) != 4 {
+		t.Fatalf("metric headers = %v, query = %v", metrics.Headers, metrics.Query)
+	}
+}

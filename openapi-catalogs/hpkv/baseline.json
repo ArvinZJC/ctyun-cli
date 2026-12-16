@@ -1,0 +1,1452 @@
+{
+  "waiters": {
+    "hpkv.instance.available": {
+      "commands": [
+        "hpkv.instance.show"
+      ],
+      "failure_values": [
+        "unusable"
+      ],
+      "path": "returnObj.instanceStatus",
+      "success": "available",
+      "failure": "error",
+      "max_attempts": 60,
+      "interval_seconds": 10,
+      "evidence": "https://eop.ctyun.cn/ebp/ctapiDocument/search?sid=255&data=298&vid=386&api=24127&isNormal=1 documents available as ready, creating as pending, error as abnormal and unusable as expired. Poll only the specified instance."
+    }
+  },
+  "schema_version": 1,
+  "product": {
+    "plugin_name": "hpkv",
+    "api_product": "hpkv",
+    "ctyun_product_id": 255,
+    "source_revision": "386",
+    "display_name": {
+      "en-GB": "High Performance KV Cache",
+      "en-US": "High Performance KV Cache",
+      "zh-CN": "极速缓存 HPKV"
+    },
+    "display_name_policy": {
+      "kind": "abbreviation",
+      "token": "HPKV"
+    },
+    "endpoint_url": "https://hpkv-global.ctapi.ctyun.cn",
+    "source_url": "https://eop.ctyun.cn/ebp/ctapiDocument/search?sid=255&data=298&vid=386",
+    "api_scope": {
+      "include_uri_prefixes": [
+        "/v4/hpkv/"
+      ],
+      "notes": "Customer-side HPKV instance operations for self-operated pools."
+    }
+  },
+  "operations": [
+    {
+      "id": "hpkv.instance.list",
+      "api_id": "24126",
+      "title": "查询hpkv实例列表",
+      "description": {
+        "en-GB": "List HPKV instances",
+        "en-US": "List HPKV instances",
+        "zh-CN": "查询极速缓存实例列表"
+      },
+      "category": "instance",
+      "command_path": [
+        "instance",
+        "list"
+      ],
+      "method": "GET",
+      "path": "/v4/hpkv/instance-list",
+      "content_type": "application/json",
+      "docs_url": "https://eop.ctyun.cn/ebp/ctapiDocument/search?sid=255&data=298&vid=386&api=24126&isNormal=1",
+      "retryable": true,
+      "examples": [],
+      "parameters": [
+        {
+          "name": "regionID",
+          "location": "query",
+          "required": true,
+          "type": "String",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "资源池ID。获取： 资源池列表查询",
+          "descriptions": {
+            "en-GB": "Region ID",
+            "en-US": "Region ID",
+            "zh-CN": "资源池 ID"
+          },
+          "help_descriptions": {
+            "en-GB": "Region ID",
+            "en-US": "Region ID",
+            "zh-CN": "资源池 ID"
+          },
+          "profile": "region",
+          "argument": "",
+          "cli_name": "",
+          "cli_flag": "",
+          "table_target": "",
+          "example": "81f7728662dd11ec810800155d307d5b"
+        },
+        {
+          "name": "azName",
+          "location": "query",
+          "required": false,
+          "type": "String",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "可用区名称，不传则查询所有可用区",
+          "descriptions": {
+            "en-GB": "Availability zone name",
+            "en-US": "Availability zone name",
+            "zh-CN": "可用区名称"
+          },
+          "help_descriptions": {
+            "en-GB": "Availability zone name",
+            "en-US": "Availability zone name",
+            "zh-CN": "可用区名称"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "az_name",
+          "cli_flag": "az-name",
+          "table_target": "azName",
+          "example": "az1"
+        },
+        {
+          "name": "projectID",
+          "location": "query",
+          "required": false,
+          "type": "String",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "企业项目ID，不传则查询所有项目",
+          "descriptions": {
+            "en-GB": "Enterprise project ID",
+            "en-US": "Enterprise project ID",
+            "zh-CN": "企业项目 ID"
+          },
+          "help_descriptions": {
+            "en-GB": "Enterprise project ID",
+            "en-US": "Enterprise project ID",
+            "zh-CN": "企业项目 ID"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "project_id",
+          "cli_flag": "project-id",
+          "table_target": "projectID",
+          "example": "0"
+        },
+        {
+          "name": "instanceName",
+          "location": "query",
+          "required": false,
+          "type": "String",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "实例名称，支持模糊搜索，不区分大小写",
+          "descriptions": {
+            "en-GB": "Instance name or part of it, ignoring case",
+            "en-US": "Instance name or part of it, ignoring case",
+            "zh-CN": "实例名称，支持不区分大小写的模糊搜索"
+          },
+          "help_descriptions": {
+            "en-GB": "Instance name or part of it, ignoring case",
+            "en-US": "Instance name or part of it, ignoring case",
+            "zh-CN": "实例名称，支持不区分大小写的模糊搜索"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "instance_name",
+          "cli_flag": "instance-name",
+          "table_target": "",
+          "example": "hpkv-be49"
+        },
+        {
+          "name": "instanceID",
+          "location": "query",
+          "required": false,
+          "type": "String",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "实例ID，支持模糊搜索，不区分大小写",
+          "descriptions": {
+            "en-GB": "Instance ID or part of it, ignoring case",
+            "en-US": "Instance ID or part of it, ignoring case",
+            "zh-CN": "实例 ID，支持不区分大小写的模糊搜索"
+          },
+          "help_descriptions": {
+            "en-GB": "Instance ID or part of it, ignoring case",
+            "en-US": "Instance ID or part of it, ignoring case",
+            "zh-CN": "实例 ID，支持不区分大小写的模糊搜索"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "instance_id",
+          "cli_flag": "instance-id",
+          "table_target": "",
+          "example": "8dbd3ae9-9b99-11f1-ba31-525400081cf2"
+        },
+        {
+          "name": "clusterID",
+          "location": "query",
+          "required": false,
+          "type": "String",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "集群ID",
+          "descriptions": {
+            "en-GB": "CCE cluster ID",
+            "en-US": "CCE cluster ID",
+            "zh-CN": "CCE 集群 ID"
+          },
+          "help_descriptions": {
+            "en-GB": "CCE cluster ID",
+            "en-US": "CCE cluster ID",
+            "zh-CN": "CCE 集群 ID"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "cluster_id",
+          "cli_flag": "cluster-id",
+          "table_target": "clusterID",
+          "example": "47281b02f87757478f20b1827c97cadf"
+        },
+        {
+          "name": "instanceStatus",
+          "location": "query",
+          "required": false,
+          "type": "String",
+          "enum": [
+            "available",
+            "creating",
+            "error",
+            "unusable"
+          ],
+          "default": "",
+          "pattern": "",
+          "description": "实例状态，available（可用）、creating（创建中）、error（异常）、unusable（已到期）",
+          "descriptions": {
+            "en-GB": "Instance status",
+            "en-US": "Instance status",
+            "zh-CN": "实例状态"
+          },
+          "help_descriptions": {
+            "en-GB": "Instance status",
+            "en-US": "Instance status",
+            "zh-CN": "实例状态"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "instance_status",
+          "cli_flag": "instance-status",
+          "table_target": "instanceStatus",
+          "example": "available"
+        },
+        {
+          "name": "pageNo",
+          "location": "query",
+          "required": false,
+          "type": "Integer",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "页码，取值：正整数（≥1），注：默认值为1",
+          "descriptions": {
+            "en-GB": "Page number (default 1)",
+            "en-US": "Page number (default 1)",
+            "zh-CN": "页码（默认 1）"
+          },
+          "help_descriptions": {
+            "en-GB": "Page number (default 1)",
+            "en-US": "Page number (default 1)",
+            "zh-CN": "页码（默认 1）"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "page_no",
+          "cli_flag": "page-no",
+          "table_target": "",
+          "example": 1
+        },
+        {
+          "name": "pageSize",
+          "location": "query",
+          "required": false,
+          "type": "Integer",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "每页记录数目，取值：[1, 50]，注：默认值为10",
+          "descriptions": {
+            "en-GB": "Instances per page (1–50, default 10)",
+            "en-US": "Instances per page (1–50, default 10)",
+            "zh-CN": "每页实例数（1–50，默认 10）"
+          },
+          "help_descriptions": {
+            "en-GB": "Instances per page (1–50, default 10)",
+            "en-US": "Instances per page (1–50, default 10)",
+            "zh-CN": "每页实例数（1–50，默认 10）"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "page_size",
+          "cli_flag": "page-size",
+          "table_target": "",
+          "example": 10
+        }
+      ],
+      "response": {
+        "success_code": "800",
+        "result_path": "returnObj.hpkvList",
+        "row_path": "returnObj.hpkvList",
+        "default_columns": [
+          "instance_id",
+          "instance_name",
+          "instance_status",
+          "az_name",
+          "cluster_id"
+        ],
+        "job_id_path": "",
+        "columns": [
+          {
+            "key": "instance_id",
+            "path": "instanceID",
+            "label_en": "Instance ID",
+            "label_zh": "实例 ID",
+            "description": "实例ID"
+          },
+          {
+            "key": "resource_id",
+            "path": "resourceID",
+            "label_en": "Resource ID",
+            "label_zh": "资源 ID",
+            "description": "资源ID"
+          },
+          {
+            "key": "instance_name",
+            "path": "instanceName",
+            "label_en": "Instance Name",
+            "label_zh": "实例名称",
+            "description": "实例名称"
+          },
+          {
+            "key": "region_id",
+            "path": "regionID",
+            "label_en": "Region ID",
+            "label_zh": "资源池 ID",
+            "description": "资源所属资源池ID"
+          },
+          {
+            "key": "az_name",
+            "path": "azName",
+            "label_en": "Availability Zone",
+            "label_zh": "可用区",
+            "description": "可用区名称"
+          },
+          {
+            "key": "project_id",
+            "path": "projectID",
+            "label_en": "Enterprise Project ID",
+            "label_zh": "企业项目 ID",
+            "description": "企业项目ID"
+          },
+          {
+            "key": "spec_type",
+            "path": "specType",
+            "label_en": "Service Tier",
+            "label_zh": "产品规格",
+            "description": "产品规格"
+          },
+          {
+            "key": "charge_mode",
+            "path": "chargeMode",
+            "label_en": "Billing Mode",
+            "label_zh": "计费模式",
+            "description": "计费模式，prepaid（包周期）"
+          },
+          {
+            "key": "auto_renew",
+            "path": "autoRenew",
+            "label_en": "Automatic Renewal",
+            "label_zh": "自动续订",
+            "description": "是否自动续费，true（自动续费）、false（不自动续费）"
+          },
+          {
+            "key": "deploy_mode",
+            "path": "deployMode",
+            "label_en": "Deployment Mode",
+            "label_zh": "部署方式",
+            "description": "部署方式"
+          },
+          {
+            "key": "cluster_id",
+            "path": "clusterID",
+            "label_en": "Cluster ID",
+            "label_zh": "集群 ID",
+            "description": "集群ID"
+          },
+          {
+            "key": "node_list",
+            "path": "nodeList",
+            "label_en": "Node List",
+            "label_zh": "节点列表",
+            "description": "节点列表"
+          },
+          {
+            "key": "storage_config",
+            "path": "storageConfig",
+            "label_en": "Storage Configuration",
+            "label_zh": "存储配置",
+            "description": "存储配置"
+          },
+          {
+            "key": "instance_status",
+            "path": "instanceStatus",
+            "label_en": "Instance Status",
+            "label_zh": "实例状态",
+            "description": "实例状态，available（可用）、creating（创建中）、error（异常）、unusable（已到期）"
+          },
+          {
+            "key": "create_time",
+            "path": "createTime",
+            "label_en": "Create Time",
+            "label_zh": "创建时间",
+            "description": "创建时间，格式YYYY-MM-DD HH:mm:ss"
+          },
+          {
+            "key": "expire_time",
+            "path": "expireTime",
+            "label_en": "Expiry Time",
+            "label_zh": "到期时间",
+            "description": "到期时间，格式YYYY-MM-DD HH:mm:ss"
+          }
+        ]
+      },
+      "dangerous": false,
+      "example_response": {
+        "returnObj": {
+          "totalCount": 2,
+          "pageNo": 1,
+          "pageSize": 10,
+          "hpkvList": [
+            {
+              "instanceID": "a2d4b927-9511-5a9b-b1de-cfe55779c1ea",
+              "resourceID": "94d39e4cded94e3cb280ef7a388562cb",
+              "instanceName": "hpkv-kuby7t",
+              "regionID": "81f7728662dd11ec810800155d307d5b",
+              "azName": "az1",
+              "projectID": "0",
+              "specType": "basic",
+              "chargeMode": "prepaid",
+              "autoRenew": true,
+              "deployMode": "cce",
+              "clusterID": "47281b02f87757478f20b1827c97cadf",
+              "nodeList": [
+                {
+                  "nodeID": "ss-56781yd1jr0a3xeu59fq9sve7856",
+                  "nodeName": "gpu-node-001"
+                }
+              ],
+              "storageConfig": {
+                "storageType": "dram_hpfs",
+                "dramSize": 64,
+                "mountPath": "/mnt/hugepages"
+              },
+              "instanceStatus": "available",
+              "createTime": "2026-06-15 10:30:00",
+              "expireTime": "2026-07-15 10:30:00"
+            },
+            {
+              "instanceID": "b3e5c038-0622-6b0c-c2ef-df66880d2fb",
+              "resourceID": "82439e4cded94e3cb280ef7a388562cb",
+              "instanceName": "hpkv-demo-002",
+              "regionID": "81f7728662dd11ec810800155d307d5b",
+              "azName": "az1",
+              "projectID": "0",
+              "specType": "basic",
+              "chargeMode": "prepaid",
+              "autoRenew": false,
+              "deployMode": "cce",
+              "clusterID": "47281b02f87757478f20b1827c97cadf",
+              "nodeList": [
+                {
+                  "nodeID": "ss-12341yd1jr0a3xeu59fq9sve3214",
+                  "nodeName": "gpu-node-003"
+                }
+              ],
+              "storageConfig": {
+                "storageType": "dram",
+                "dramSize": 32,
+                "mountPath": "/mnt/hugepages"
+              },
+              "instanceStatus": "available",
+              "createTime": "2026-06-14 09:00:00",
+              "expireTime": "2026-07-14 09:00:00"
+            }
+          ]
+        },
+        "message": "SUCCESS",
+        "description": "成功",
+        "statusCode": 800
+      }
+    },
+    {
+      "id": "hpkv.instance.show",
+      "api_id": "24127",
+      "title": "查询hpkv实例详情",
+      "description": {
+        "en-GB": "Show an HPKV instance",
+        "en-US": "Show an HPKV instance",
+        "zh-CN": "查询极速缓存实例详情"
+      },
+      "category": "instance",
+      "command_path": [
+        "instance",
+        "show",
+        "{instance_id}"
+      ],
+      "method": "GET",
+      "path": "/v4/hpkv/instance-info",
+      "content_type": "application/json",
+      "docs_url": "https://eop.ctyun.cn/ebp/ctapiDocument/search?sid=255&data=298&vid=386&api=24127&isNormal=1",
+      "retryable": true,
+      "examples": [],
+      "parameters": [
+        {
+          "name": "regionID",
+          "location": "query",
+          "required": true,
+          "type": "String",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "资源池ID。获取： 资源池列表查询",
+          "descriptions": {
+            "en-GB": "Region ID",
+            "en-US": "Region ID",
+            "zh-CN": "资源池 ID"
+          },
+          "help_descriptions": {
+            "en-GB": "Region ID",
+            "en-US": "Region ID",
+            "zh-CN": "资源池 ID"
+          },
+          "profile": "region",
+          "argument": "",
+          "cli_name": "",
+          "cli_flag": "",
+          "table_target": "",
+          "example": "81f7728662dd11ec810800155d307d5b"
+        },
+        {
+          "name": "instanceID",
+          "location": "query",
+          "required": true,
+          "type": "String",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "实例ID",
+          "descriptions": {
+            "en-GB": "Instance ID",
+            "en-US": "Instance ID",
+            "zh-CN": "实例 ID"
+          },
+          "help_descriptions": {
+            "en-GB": "Instance ID",
+            "en-US": "Instance ID",
+            "zh-CN": "实例 ID"
+          },
+          "profile": "",
+          "argument": "instance_id",
+          "cli_name": "",
+          "cli_flag": "",
+          "table_target": "",
+          "example": "a2d4b927-9511-5a9b-b1de-cfe55779c1ea"
+        }
+      ],
+      "response": {
+        "success_code": "800",
+        "result_path": "returnObj",
+        "row_path": "returnObj",
+        "layout": "vertical",
+        "default_columns": [
+          "instance_id",
+          "instance_name",
+          "instance_status",
+          "region_id",
+          "az_name",
+          "cluster_id",
+          "storage_config"
+        ],
+        "job_id_path": "",
+        "columns": [
+          {
+            "key": "instance_id",
+            "path": "instanceID",
+            "label_en": "Instance ID",
+            "label_zh": "实例 ID",
+            "description": "实例ID"
+          },
+          {
+            "key": "resource_id",
+            "path": "resourceID",
+            "label_en": "Resource ID",
+            "label_zh": "资源 ID",
+            "description": "资源ID"
+          },
+          {
+            "key": "instance_name",
+            "path": "instanceName",
+            "label_en": "Instance Name",
+            "label_zh": "实例名称",
+            "description": "实例名称"
+          },
+          {
+            "key": "region_id",
+            "path": "regionID",
+            "label_en": "Region ID",
+            "label_zh": "资源池 ID",
+            "description": "资源所属资源池ID"
+          },
+          {
+            "key": "az_name",
+            "path": "azName",
+            "label_en": "Availability Zone",
+            "label_zh": "可用区",
+            "description": "可用区名称"
+          },
+          {
+            "key": "project_id",
+            "path": "projectID",
+            "label_en": "Enterprise Project ID",
+            "label_zh": "企业项目 ID",
+            "description": "企业项目ID"
+          },
+          {
+            "key": "spec_type",
+            "path": "specType",
+            "label_en": "Service Tier",
+            "label_zh": "产品规格",
+            "description": "产品规格"
+          },
+          {
+            "key": "charge_mode",
+            "path": "chargeMode",
+            "label_en": "Billing Mode",
+            "label_zh": "计费模式",
+            "description": "计费模式，prepaid（包周期）"
+          },
+          {
+            "key": "auto_renew",
+            "path": "autoRenew",
+            "label_en": "Automatic Renewal",
+            "label_zh": "自动续订",
+            "description": "是否自动续费，true（自动续费）、false（不自动续费）"
+          },
+          {
+            "key": "deploy_mode",
+            "path": "deployMode",
+            "label_en": "Deployment Mode",
+            "label_zh": "部署方式",
+            "description": "部署方式"
+          },
+          {
+            "key": "cluster_id",
+            "path": "clusterID",
+            "label_en": "Cluster ID",
+            "label_zh": "集群 ID",
+            "description": "集群ID"
+          },
+          {
+            "key": "node_list",
+            "path": "nodeList",
+            "label_en": "Node List",
+            "label_zh": "节点列表",
+            "description": "节点列表"
+          },
+          {
+            "key": "storage_config",
+            "path": "storageConfig",
+            "label_en": "Storage Configuration",
+            "label_zh": "存储配置",
+            "description": "存储配置"
+          },
+          {
+            "key": "instance_status",
+            "path": "instanceStatus",
+            "label_en": "Instance Status",
+            "label_zh": "实例状态",
+            "description": "实例状态，available（可用）、creating（创建中）、error（异常）、unusable（已到期）"
+          },
+          {
+            "key": "create_time",
+            "path": "createTime",
+            "label_en": "Create Time",
+            "label_zh": "创建时间",
+            "description": "创建时间，格式YYYY-MM-DD HH:mm:ss"
+          },
+          {
+            "key": "expire_time",
+            "path": "expireTime",
+            "label_en": "Expiry Time",
+            "label_zh": "到期时间",
+            "description": "到期时间，格式YYYY-MM-DD HH:mm:ss"
+          }
+        ]
+      },
+      "dangerous": false,
+      "example_response": {
+        "returnObj": {
+          "instanceID": "a2d4b927-9511-5a9b-b1de-cfe55779c1ea",
+          "resourceID": "94d39e4cded94e3cb280ef7a388562cb",
+          "instanceName": "hpkv-kuby7t",
+          "regionID": "81f7728662dd11ec810800155d307d5b",
+          "azName": "az1",
+          "projectID": "0",
+          "specType": "basic",
+          "chargeMode": "prepaid",
+          "autoRenew": true,
+          "deployMode": "cce",
+          "clusterID": "47281b02f87757478f20b1827c97cadf",
+          "nodeList": [
+            {
+              "nodeID": "ss-56781yd1jr0a3xeu59fq9sve7856",
+              "nodeName": "gpu-node-001"
+            }
+          ],
+          "storageConfig": {
+            "storageType": "dram_hpfs",
+            "dramSize": 64,
+            "mountPath": "/mnt/hugepages"
+          },
+          "instanceStatus": "available",
+          "createTime": "2026-06-15 10:30:00",
+          "expireTime": "2026-07-15 10:30:00"
+        },
+        "message": "SUCCESS",
+        "description": "成功",
+        "statusCode": 800
+      }
+    },
+    {
+      "id": "hpkv.instance.create",
+      "api_id": "24466",
+      "title": "创建hpkv实例",
+      "description": {
+        "en-GB": "Create an HPKV instance",
+        "en-US": "Create an HPKV instance",
+        "zh-CN": "创建极速缓存实例"
+      },
+      "category": "instance",
+      "command_path": [
+        "instance",
+        "create"
+      ],
+      "method": "POST",
+      "path": "/v4/hpkv/new-instance",
+      "content_type": "application/json",
+      "docs_url": "https://eop.ctyun.cn/ebp/ctapiDocument/search?sid=255&data=298&vid=386&api=24466&isNormal=1",
+      "retryable": false,
+      "examples": [],
+      "parameters": [
+        {
+          "name": "clientToken",
+          "location": "body",
+          "required": false,
+          "type": "String",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "客户端存根，用于保证订单幂等性。要求单个云平台账户内唯一",
+          "descriptions": {
+            "en-GB": "Unique token for idempotent order submission",
+            "en-US": "Unique token for idempotent order submission",
+            "zh-CN": "用于保证订单幂等性的唯一令牌"
+          },
+          "help_descriptions": {
+            "en-GB": "Unique token for idempotent order submission",
+            "en-US": "Unique token for idempotent order submission",
+            "zh-CN": "用于保证订单幂等性的唯一令牌"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "client_token",
+          "cli_flag": "client-token",
+          "table_target": "",
+          "example": "test-new-hpkv-2026-0615-0001-token"
+        },
+        {
+          "name": "regionID",
+          "location": "body",
+          "required": true,
+          "type": "String",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "资源池ID。获取： 资源池列表查询",
+          "descriptions": {
+            "en-GB": "Region ID",
+            "en-US": "Region ID",
+            "zh-CN": "资源池 ID"
+          },
+          "help_descriptions": {
+            "en-GB": "Region ID",
+            "en-US": "Region ID",
+            "zh-CN": "资源池 ID"
+          },
+          "profile": "region",
+          "argument": "",
+          "cli_name": "",
+          "cli_flag": "",
+          "table_target": "",
+          "example": "81f7728662dd11ec810800155d307d5b"
+        },
+        {
+          "name": "azName",
+          "location": "body",
+          "required": true,
+          "type": "String",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "多可用区下可用区的名字，等价于zoneName，推荐使用azName",
+          "descriptions": {
+            "en-GB": "Availability zone name",
+            "en-US": "Availability zone name",
+            "zh-CN": "可用区名称"
+          },
+          "help_descriptions": {
+            "en-GB": "Availability zone name",
+            "en-US": "Availability zone name",
+            "zh-CN": "可用区名称"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "az_name",
+          "cli_flag": "az-name",
+          "table_target": "",
+          "example": "az1"
+        },
+        {
+          "name": "projectID",
+          "location": "body",
+          "required": false,
+          "type": "String",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "企业项目ID。默认值为\"0\"，即\"default\"。只能输入已创建好的企业项目",
+          "descriptions": {
+            "en-GB": "Enterprise project ID",
+            "en-US": "Enterprise project ID",
+            "zh-CN": "企业项目 ID"
+          },
+          "help_descriptions": {
+            "en-GB": "Enterprise project ID",
+            "en-US": "Enterprise project ID",
+            "zh-CN": "企业项目 ID"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "project_id",
+          "cli_flag": "project-id",
+          "table_target": "",
+          "example": "0"
+        },
+        {
+          "name": "instanceName",
+          "location": "body",
+          "required": true,
+          "type": "String",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "实例名称。单账户单资源池下，命名需唯一，仅允许英文字母数字及-，不能以数字和-开头、且不能以-结尾，2~63字符",
+          "descriptions": {
+            "en-GB": "Unique instance name of 2–63 letters, digits or hyphens, starting with a letter and ending with a letter or digit",
+            "en-US": "Unique instance name of 2–63 letters, digits or hyphens, starting with a letter and ending with a letter or digit",
+            "zh-CN": "实例名称须唯一，长度为 2–63 位，由字母、数字或连字符组成，以字母开头，以字母或数字结尾"
+          },
+          "help_descriptions": {
+            "en-GB": "Unique instance name of 2–63 letters, digits or hyphens, starting with a letter and ending with a letter or digit",
+            "en-US": "Unique instance name of 2–63 letters, digits or hyphens, starting with a letter and ending with a letter or digit",
+            "zh-CN": "实例名称须唯一，长度为 2–63 位，由字母、数字或连字符组成，以字母开头，以字母或数字结尾"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "instance_name",
+          "cli_flag": "instance-name",
+          "table_target": "",
+          "example": "hpkv-kuby7t"
+        },
+        {
+          "name": "specType",
+          "location": "body",
+          "required": false,
+          "type": "String",
+          "enum": [
+            "basic"
+          ],
+          "default": "",
+          "pattern": "",
+          "description": "产品规格，仅支持basic（基础版）。默认值为basic",
+          "descriptions": {
+            "en-GB": "Service tier",
+            "en-US": "Service tier",
+            "zh-CN": "产品规格"
+          },
+          "help_descriptions": {
+            "en-GB": "Service tier",
+            "en-US": "Service tier",
+            "zh-CN": "产品规格"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "spec_type",
+          "cli_flag": "spec-type",
+          "table_target": "",
+          "example": "basic"
+        },
+        {
+          "name": "chargeMode",
+          "location": "body",
+          "required": true,
+          "type": "String",
+          "enum": [
+            "prepaid"
+          ],
+          "default": "",
+          "pattern": "",
+          "description": "计费模式，prepaid（包年包月）",
+          "descriptions": {
+            "en-GB": "Billing mode",
+            "en-US": "Billing mode",
+            "zh-CN": "计费模式"
+          },
+          "help_descriptions": {
+            "en-GB": "Billing mode",
+            "en-US": "Billing mode",
+            "zh-CN": "计费模式"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "charge_mode",
+          "cli_flag": "charge-mode",
+          "table_target": "",
+          "example": "prepaid"
+        },
+        {
+          "name": "deployMode",
+          "location": "body",
+          "required": false,
+          "type": "String",
+          "enum": [
+            "cce"
+          ],
+          "default": "",
+          "pattern": "",
+          "description": "部署方式，仅支持cce（云容器引擎）。默认值为cce",
+          "descriptions": {
+            "en-GB": "Deployment mode",
+            "en-US": "Deployment mode",
+            "zh-CN": "部署方式"
+          },
+          "help_descriptions": {
+            "en-GB": "Deployment mode",
+            "en-US": "Deployment mode",
+            "zh-CN": "部署方式"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "deploy_mode",
+          "cli_flag": "deploy-mode",
+          "table_target": "",
+          "example": "cce"
+        },
+        {
+          "name": "clusterID",
+          "location": "body",
+          "required": true,
+          "type": "String",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "集群ID，CCE智算版集群的ID",
+          "descriptions": {
+            "en-GB": "CCE cluster ID",
+            "en-US": "CCE cluster ID",
+            "zh-CN": "CCE 集群 ID"
+          },
+          "help_descriptions": {
+            "en-GB": "CCE cluster ID",
+            "en-US": "CCE cluster ID",
+            "zh-CN": "CCE 集群 ID"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "cluster_id",
+          "cli_flag": "cluster-id",
+          "table_target": "",
+          "example": "f20f0eea86664912bada146c077f175e"
+        },
+        {
+          "name": "nodeList",
+          "location": "body",
+          "required": true,
+          "type": "Array of Objects",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "节点配置列表，选择集群内的GPU节点",
+          "descriptions": {
+            "en-GB": "GPU nodes in the cluster as an array of objects with nodeName",
+            "en-US": "GPU nodes in the cluster as an array of objects with nodeName",
+            "zh-CN": "集群 GPU 节点列表，每个对象包含 nodeName"
+          },
+          "help_descriptions": {
+            "en-GB": "GPU nodes in the cluster as an array of objects with nodeName",
+            "en-US": "GPU nodes in the cluster as an array of objects with nodeName",
+            "zh-CN": "集群 GPU 节点列表，每个对象包含 nodeName"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "node_list",
+          "cli_flag": "node-list",
+          "table_target": "",
+          "example": [
+            {
+              "nodeName": "gpu-node-001"
+            },
+            {
+              "nodeName": "gpu-node-002"
+            }
+          ]
+        },
+        {
+          "name": "storageConfig",
+          "location": "body",
+          "required": true,
+          "type": "Object",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "存储配置",
+          "descriptions": {
+            "en-GB": "Storage settings including storageType and dramSize",
+            "en-US": "Storage settings including storageType and dramSize",
+            "zh-CN": "存储配置，包含 storageType 和 dramSize"
+          },
+          "help_descriptions": {
+            "en-GB": "Storage settings including storageType and dramSize",
+            "en-US": "Storage settings including storageType and dramSize",
+            "zh-CN": "存储配置，包含 storageType 和 dramSize"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "storage_config",
+          "cli_flag": "storage-config",
+          "table_target": "",
+          "example": {
+            "storageType": "dram_hpfs",
+            "dramSize": 64,
+            "sfsUID": "39aff095-f202-535d-a240-8c3c2311cfd7"
+          }
+        },
+        {
+          "name": "cycleType",
+          "location": "body",
+          "required": true,
+          "type": "String",
+          "enum": [
+            "month"
+          ],
+          "default": "",
+          "pattern": "",
+          "description": "包周期类型，month",
+          "descriptions": {
+            "en-GB": "Subscription period unit",
+            "en-US": "Subscription period unit",
+            "zh-CN": "订购周期单位"
+          },
+          "help_descriptions": {
+            "en-GB": "Subscription period unit",
+            "en-US": "Subscription period unit",
+            "zh-CN": "订购周期单位"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "cycle_type",
+          "cli_flag": "cycle-type",
+          "table_target": "",
+          "example": "month"
+        },
+        {
+          "name": "cycleCount",
+          "location": "body",
+          "required": true,
+          "type": "Integer",
+          "enum": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6"
+          ],
+          "default": "",
+          "pattern": "",
+          "description": "包周期数，支持1、2、3、4、5、6个月",
+          "descriptions": {
+            "en-GB": "Number of months",
+            "en-US": "Number of months",
+            "zh-CN": "订购月数"
+          },
+          "help_descriptions": {
+            "en-GB": "Number of months",
+            "en-US": "Number of months",
+            "zh-CN": "订购月数"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "cycle_count",
+          "cli_flag": "cycle-count",
+          "table_target": "",
+          "example": 1
+        },
+        {
+          "name": "autoRenew",
+          "location": "body",
+          "required": false,
+          "type": "Boolean",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "是否自动续费，true/false，默认为false",
+          "descriptions": {
+            "en-GB": "Renew the subscription automatically",
+            "en-US": "Renew the subscription automatically",
+            "zh-CN": "是否自动续订"
+          },
+          "help_descriptions": {
+            "en-GB": "Renew the subscription automatically",
+            "en-US": "Renew the subscription automatically",
+            "zh-CN": "是否自动续订"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "auto_renew",
+          "cli_flag": "auto-renew",
+          "table_target": "",
+          "example": false
+        },
+        {
+          "name": "labelList",
+          "location": "body",
+          "required": false,
+          "type": "Array of Objects",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "设置实例标签列表",
+          "descriptions": {
+            "en-GB": "Instance tags as an array of key and value pairs",
+            "en-US": "Instance tags as an array of key and value pairs",
+            "zh-CN": "实例标签列表，每项包含 key 和 value"
+          },
+          "help_descriptions": {
+            "en-GB": "Instance tags as an array of key and value pairs",
+            "en-US": "Instance tags as an array of key and value pairs",
+            "zh-CN": "实例标签列表，每项包含 key 和 value"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "label_list",
+          "cli_flag": "label-list",
+          "table_target": "",
+          "example": [
+            {
+              "key": "env",
+              "value": "production"
+            }
+          ]
+        }
+      ],
+      "response": {
+        "success_code": "800",
+        "result_path": "returnObj",
+        "row_path": "returnObj",
+        "layout": "vertical",
+        "default_columns": [
+          "master_order_id",
+          "master_order_no",
+          "master_resource_id",
+          "master_resource_status"
+        ],
+        "job_id_path": "",
+        "columns": [
+          {
+            "key": "master_order_id",
+            "path": "masterOrderID",
+            "label_en": "Master Order ID",
+            "label_zh": "主订单 ID",
+            "description": "主订单ID。调用方在拿到masterOrderID之后，可以使用masterOrderID进一步确认订单状态及资源状态"
+          },
+          {
+            "key": "master_order_no",
+            "path": "masterOrderNo",
+            "label_en": "Master Order Number",
+            "label_zh": "主订单号",
+            "description": "订单号"
+          },
+          {
+            "key": "master_resource_id",
+            "path": "masterResourceID",
+            "label_en": "Master Resource ID",
+            "label_zh": "主资源 ID",
+            "description": "主资源ID"
+          },
+          {
+            "key": "master_resource_status",
+            "path": "masterResourceStatus",
+            "label_en": "Master Resource Status",
+            "label_zh": "主资源状态",
+            "description": "主资源状态"
+          },
+          {
+            "key": "region_id",
+            "path": "regionID",
+            "label_en": "Region ID",
+            "label_zh": "资源池 ID",
+            "description": "资源所属资源池ID"
+          },
+          {
+            "key": "resources",
+            "path": "resources",
+            "label_en": "Resources",
+            "label_zh": "资源",
+            "description": "资源明细"
+          }
+        ]
+      },
+      "dangerous": true,
+      "request_example": {
+        "autoRenew": false,
+        "azName": "az1",
+        "chargeMode": "prepaid",
+        "clientToken": "test-new-hpkv-2026-0615-0001-token",
+        "clusterID": "f20f0eea86664912bada146c077f175e",
+        "cycleCount": 1,
+        "cycleType": "month",
+        "deployMode": "cce",
+        "instanceName": "hpkv-kuby7t",
+        "labelList": [
+          {
+            "key": "env",
+            "value": "production"
+          }
+        ],
+        "nodeList": [
+          {
+            "nodeName": "gpu-node-001"
+          },
+          {
+            "nodeName": "gpu-node-002"
+          }
+        ],
+        "projectID": "0",
+        "regionID": "81f7728662dd11ec810800155d307d5b",
+        "specType": "basic",
+        "storageConfig": {
+          "storageType": "dram_hpfs",
+          "dramSize": 64,
+          "sfsUID": "39aff095-f202-535d-a240-8c3c2311cfd7"
+        }
+      },
+      "example_response": {
+        "returnObj": {
+          "masterResourceStatus": "started",
+          "regionID": "81f7728662dd11ec810800155d307d5b",
+          "masterOrderID": "b50beb2a3cd411eea5db0242ac11001b",
+          "masterResourceID": "0142042f3c004d81a5cd4ed237cd0327",
+          "masterOrderNo": "20260615102458213765",
+          "resources": [
+            {
+              "orderID": "e87b130883e94a96918eef7a4b555de0",
+              "status": 2,
+              "isMaster": true,
+              "itemValue": 1,
+              "resourceType": "HPKV",
+              "instanceID": "a2d4b927-9511-5a9b-b1de-cfe55779c1ea",
+              "instanceName": "hpkv-kuby7t",
+              "instanceStatus": "available",
+              "resourceID": "0142042f3c004d81a5cd4ed237cd0327",
+              "masterOrderID": "b50beb2a3cd411eea5db0242ac11001b",
+              "updateTime": 1692259504000,
+              "masterResourceID": "0142042f3c004d81a5cd4ed237cd0327",
+              "startTime": 1692259495000,
+              "createTime": 1692259479000
+            }
+          ]
+        },
+        "message": "SUCCESS",
+        "description": "成功",
+        "statusCode": 800
+      }
+    },
+    {
+      "id": "hpkv.instance.unsubscribe",
+      "api_id": "24467",
+      "title": "退订hpkv实例",
+      "description": {
+        "en-GB": "Unsubscribe from an HPKV instance",
+        "en-US": "Unsubscribe from an HPKV instance",
+        "zh-CN": "退订极速缓存实例"
+      },
+      "category": "instance",
+      "command_path": [
+        "instance",
+        "unsubscribe",
+        "{instance_id}"
+      ],
+      "method": "POST",
+      "path": "/v4/hpkv/refund-instance",
+      "content_type": "application/json",
+      "docs_url": "https://eop.ctyun.cn/ebp/ctapiDocument/search?sid=255&data=298&vid=386&api=24467&isNormal=1",
+      "retryable": false,
+      "examples": [],
+      "parameters": [
+        {
+          "name": "clientToken",
+          "location": "body",
+          "required": false,
+          "type": "String",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "客户端存根，用于保证订单幂等性。保留时间为1小时，使用同一个clientToken值，则代表为同一个请求",
+          "descriptions": {
+            "en-GB": "Unique token for idempotent order submission",
+            "en-US": "Unique token for idempotent order submission",
+            "zh-CN": "用于保证订单幂等性的唯一令牌"
+          },
+          "help_descriptions": {
+            "en-GB": "Unique token for idempotent order submission",
+            "en-US": "Unique token for idempotent order submission",
+            "zh-CN": "用于保证订单幂等性的唯一令牌"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "client_token",
+          "cli_flag": "client-token",
+          "table_target": "",
+          "example": "refund-test-token-001"
+        },
+        {
+          "name": "instanceID",
+          "location": "body",
+          "required": true,
+          "type": "String",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "实例ID",
+          "descriptions": {
+            "en-GB": "Instance ID",
+            "en-US": "Instance ID",
+            "zh-CN": "实例 ID"
+          },
+          "help_descriptions": {
+            "en-GB": "Instance ID",
+            "en-US": "Instance ID",
+            "zh-CN": "实例 ID"
+          },
+          "profile": "",
+          "argument": "instance_id",
+          "cli_name": "",
+          "cli_flag": "",
+          "table_target": "",
+          "example": "a2d4b927-9511-5a9b-b1de-cfe55779c1ea"
+        },
+        {
+          "name": "regionID",
+          "location": "body",
+          "required": true,
+          "type": "String",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "资源池ID。获取： 资源池列表查询",
+          "descriptions": {
+            "en-GB": "Region ID",
+            "en-US": "Region ID",
+            "zh-CN": "资源池 ID"
+          },
+          "help_descriptions": {
+            "en-GB": "Region ID",
+            "en-US": "Region ID",
+            "zh-CN": "资源池 ID"
+          },
+          "profile": "region",
+          "argument": "",
+          "cli_name": "",
+          "cli_flag": "",
+          "table_target": "",
+          "example": "81f7728662dd11ec810800155d307d5b"
+        }
+      ],
+      "response": {
+        "success_code": "800",
+        "result_path": "returnObj",
+        "row_path": "returnObj",
+        "layout": "vertical",
+        "job_id_path": "",
+        "columns": [
+          {
+            "key": "master_order_id",
+            "path": "masterOrderID",
+            "label_en": "Master Order ID",
+            "label_zh": "主订单 ID",
+            "description": "主订单ID。调用方在拿到masterOrderID之后，可以使用masterOrderID进一步确认订单状态及资源状态"
+          },
+          {
+            "key": "master_order_no",
+            "path": "masterOrderNo",
+            "label_en": "Master Order Number",
+            "label_zh": "主订单号",
+            "description": "订单号"
+          },
+          {
+            "key": "region_id",
+            "path": "regionID",
+            "label_en": "Region ID",
+            "label_zh": "资源池 ID",
+            "description": "资源所属资源池ID"
+          }
+        ]
+      },
+      "dangerous": true,
+      "request_example": {
+        "clientToken": "refund-test-token-001",
+        "instanceID": "a2d4b927-9511-5a9b-b1de-cfe55779c1ea",
+        "regionID": "81f7728662dd11ec810800155d307d5b"
+      },
+      "example_response": {
+        "returnObj": {
+          "masterOrderNo": "20260615144950852778",
+          "regionID": "81f7728662dd11ec810800155d307d5b",
+          "masterOrderID": "f1b0c83a6c0b479cb605138806b2511a"
+        },
+        "message": "SUCCESS",
+        "description": "成功",
+        "statusCode": 800
+      }
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "operations": {
+    "hpkv.instance.create": {
+      "method": "POST",
+      "path": "/v4/hpkv/new-instance",
+      "content_type": "application/json",
+      "body": {
+        "autoRenew": "$param.auto_renew",
+        "azName": "$param.az_name",
+        "chargeMode": "$param.charge_mode",
+        "clientToken": "$param.client_token",
+        "clusterID": "$param.cluster_id",
+        "cycleCount": "$param.cycle_count",
+        "cycleType": "$param.cycle_type",
+        "deployMode": "$param.deploy_mode",
+        "instanceName": "$param.instance_name",
+        "labelList": "$param.label_list",
+        "nodeList": "$param.node_list",
+        "projectID": "$param.project_id",
+        "regionID": "$profile.region",
+        "specType": "$param.spec_type",
+        "storageConfig": "$param.storage_config"
+      },
+      "retryable": false
+    },
+    "hpkv.instance.list": {
+      "method": "GET",
+      "path": "/v4/hpkv/instance-list",
+      "content_type": "application/json",
+      "query": {
+        "azName": "$param.az_name",
+        "clusterID": "$param.cluster_id",
+        "instanceID": "$param.instance_id",
+        "instanceName": "$param.instance_name",
+        "instanceStatus": "$param.instance_status",
+        "pageNo": "$param.page_no",
+        "pageSize": "$param.page_size",
+        "projectID": "$param.project_id",
+        "regionID": "$profile.region"
+      },
+      "retryable": true
+    },
+    "hpkv.instance.show": {
+      "method": "GET",
+      "path": "/v4/hpkv/instance-info",
+      "content_type": "application/json",
+      "query": {
+        "instanceID": "$arg.instance_id",
+        "regionID": "$profile.region"
+      },
+      "retryable": true
+    },
+    "hpkv.instance.unsubscribe": {
+      "method": "POST",
+      "path": "/v4/hpkv/refund-instance",
+      "content_type": "application/json",
+      "body": {
+        "clientToken": "$param.client_token",
+        "instanceID": "$arg.instance_id",
+        "regionID": "$profile.region"
+      },
+      "retryable": false
+    }
+  }
+}

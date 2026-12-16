@@ -18,8 +18,8 @@ import (
 // after the legacy API group disappeared from the official documentation.
 func TestECSPluginMatchesCurrentCatalog(t *testing.T) {
 	assertOpenAPIPluginMatchesCatalog(t, openAPIPluginExpectation{
-		name:      "ecs",
-		version:   "0.1.0-beta.7",
+		name:    "ecs",
+		version: "0.1.0", channel: "stable", quality: "reviewed",
 		productID: 25,
 		revision:  "81",
 		endpoint:  "https://ctecs-global.ctapi.ctyun.cn",

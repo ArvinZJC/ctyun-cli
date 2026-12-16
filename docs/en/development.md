@@ -65,14 +65,14 @@ go run ./cmd/ctyun region list --fixture
 
 To inspect a live request, run `go run ./cmd/ctyun --debug region list` with credentials authorised for that query. HTTP diagnostics go to stderr. Fixture runs read a local response and generate no HTTP trace.
 
-Development builds can use `--bundled` to search, list, install, reinstall, or update plugins from in-tree plugin metadata. The default channel is `stable`. The ECS examples below select `beta`, the channel declared in its manifest. Product command execution in development builds also prefers in-tree bundled plugins, so local metadata changes remain visible even when a released plugin with the same name is installed. Like `--fixture`, `--bundled` is for development and test workflows and is omitted from regular help.
+Development builds can use `--bundled` to search, list, install, reinstall, or update plugins from in-tree plugin metadata. The default channel is `stable`. The HPKV examples below select `beta`, the channel declared in its manifest. Product command execution in development builds also prefers in-tree bundled plugins, so local metadata changes remain visible even when a released plugin with the same name is installed. Like `--fixture`, `--bundled` is for development and test workflows and is omitted from regular help.
 
 ```sh
 go run ./cmd/ctyun plugin list --available --channel all --bundled
-go run ./cmd/ctyun plugin search ecs --channel beta --bundled
-go run ./cmd/ctyun plugin install ecs --channel beta --bundled
-go run ./cmd/ctyun plugin reinstall ecs --channel beta --bundled
-go run ./cmd/ctyun plugin update ecs --channel beta --bundled
+go run ./cmd/ctyun plugin search hpkv --channel beta --bundled
+go run ./cmd/ctyun plugin install hpkv --channel beta --bundled
+go run ./cmd/ctyun plugin reinstall hpkv --channel beta --bundled
+go run ./cmd/ctyun plugin update hpkv --channel beta --bundled
 ```
 
 Run the test suite as an unprivileged user. Several tests rely on the operating system denying writes to read-only files or directories.
@@ -89,7 +89,7 @@ go run ./tools/coverage
 
 The coverage gate requires 100% statement coverage of the unfiltered profile at `.cache/coverage/raw.out` for the current Go platform. It checks execution counts directly, with no file or line exclusions and no rounding allowance. Tests include the command entry points, maintenance tools, archive helpers, and filesystem failure paths.
 
-After plugin changes, verify according to the affected area. Lint the changed plugin first, then run the matching offline command. For changes to shared plugin loading, command parsing, or table rendering, also run the corresponding Go package tests.
+After changing a plugin, lint it first. If the command has a captured response, run it offline. For commands without a fixture, check the request and response contract with the plugin tests. For changes to shared plugin loading, command parsing or table rendering, also run the corresponding Go package tests.
 
 ```sh
 go run ./cmd/ctyun plugin lint ./plugins/<name>

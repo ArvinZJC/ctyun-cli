@@ -2797,7 +2797,13 @@
           "flag": "type",
           "target": "type",
           "required": true,
-          "description": "Type"
+          "allowed_values": [
+            "http",
+            "ping",
+            "mtr",
+            "traceroute"
+          ],
+          "description": "Probe type"
         }
       ],
       "fixture_response": "fixtures/cm-probe-task-create.json",
@@ -3771,24 +3777,17 @@
       "table": "cm.site.probe.show",
       "parameters": [
         {
-          "name": "name",
-          "flag": "name",
-          "target": "name",
-          "required": true,
-          "description": "Name"
-        },
-        {
           "name": "task_id",
           "flag": "task-id",
           "target": "taskID",
-          "required": false,
-          "description": "Task ID"
+          "required": true,
+          "description": "Site monitoring task ID"
         }
       ],
       "fixture_response": "fixtures/cm-site-probe-show.json",
       "docs_url": "https://eop.ctyun.cn/ebp/ctapiDocument/search?sid=22&vid=84&data=90&api=6285&isNormal=1",
       "examples": [
-        "ctyun cm site probe show --name NeiMeng"
+        "ctyun cm site probe show --task-id 64ea1664-4347-558e-9bc6-651341c2fa15"
       ],
       "dangerous": {
         "confirm": ""
@@ -4566,7 +4565,13 @@
           "flag": "protocol",
           "target": "protocol",
           "required": false,
-          "description": "Protocol"
+          "allowed_values": [
+            "http",
+            "ping",
+            "tcp",
+            "udp"
+          ],
+          "description": "Probe protocol"
         },
         {
           "name": "name",
@@ -4966,25 +4971,18 @@
       "table": "cm.site.task.update",
       "parameters": [
         {
-          "name": "site_id",
-          "flag": "site-id",
-          "target": "siteID",
-          "required": true,
-          "description": "Site ID"
-        },
-        {
-          "name": "name",
-          "flag": "name",
-          "target": "name",
-          "required": true,
-          "description": "Name"
-        },
-        {
           "name": "protocol",
           "flag": "protocol",
           "target": "protocol",
           "required": true,
-          "description": "Protocol"
+          "allowed_values": [
+            "http",
+            "ping",
+            "tcp",
+            "udp",
+            "pagehttp"
+          ],
+          "description": "Probe protocol"
         },
         {
           "name": "address",
@@ -4999,7 +4997,13 @@
           "target": "evalInterval",
           "required": true,
           "value_type": "integer",
-          "description": "Eval Interval"
+          "allowed_values": [
+            "60",
+            "300",
+            "1200",
+            "1800"
+          ],
+          "description": "Probe interval in seconds"
         },
         {
           "name": "probe_point",
@@ -5007,13 +5011,35 @@
           "target": "probePoint",
           "required": true,
           "value_type": "string_array",
-          "description": "Probe Point as a JSON array"
+          "description": "Probe point IDs"
+        },
+        {
+          "name": "task_id",
+          "flag": "task-id",
+          "target": "taskID",
+          "required": true,
+          "description": "Site monitoring task ID"
+        },
+        {
+          "name": "task_name",
+          "flag": "task-name",
+          "target": "taskName",
+          "required": true,
+          "description": "Task name (2–40 characters)"
+        },
+        {
+          "name": "options",
+          "flag": "options",
+          "target": "options",
+          "required": false,
+          "value_type": "json",
+          "description": "Probe settings as a JSON object"
         }
       ],
       "fixture_response": "fixtures/cm-site-task-update.json",
       "docs_url": "https://eop.ctyun.cn/ebp/ctapiDocument/search?sid=22&vid=84&data=90&api=6269&isNormal=1",
       "examples": [
-        "ctyun cm site task update --site-id 64ea1664-4347-558e-9bc6-651341c2fa15 --name siteMonitor1-修改 --protocol http --address 'http: //www.baidu.com' --eval-interval 60 --probe-point '[\"NeiMeng\"]'"
+        "ctyun cm site task update --protocol http --address http://www.baidu.com --eval-interval 60 --probe-point '[\"1\"]' --task-id 64ea1664-4347-558e-9bc6-651341c2fa15 --task-name siteMonitor1-修改"
       ],
       "dangerous": {
         "confirm": "yes",
@@ -5721,7 +5747,14 @@
           "flag": "protocol",
           "target": "protocol",
           "required": true,
-          "description": "Protocol"
+          "allowed_values": [
+            "http",
+            "ping",
+            "tcp",
+            "udp",
+            "pagehttp"
+          ],
+          "description": "Probe protocol"
         },
         {
           "name": "address",
@@ -5736,7 +5769,13 @@
           "target": "evalInterval",
           "required": true,
           "value_type": "integer",
-          "description": "Eval Interval"
+          "allowed_values": [
+            "60",
+            "300",
+            "1200",
+            "1800"
+          ],
+          "description": "Probe interval in seconds"
         },
         {
           "name": "probe_point",
@@ -5744,7 +5783,7 @@
           "target": "probePoint",
           "required": true,
           "value_type": "string_array",
-          "description": "Probe Point as a JSON array"
+          "description": "Probe point IDs"
         },
         {
           "name": "options",
@@ -5758,7 +5797,7 @@
       "fixture_response": "fixtures/cm-site-task-create.json",
       "docs_url": "https://eop.ctyun.cn/ebp/ctapiDocument/search?sid=22&vid=84&data=90&api=6260&isNormal=1",
       "examples": [
-        "ctyun cm site task create --task-name siteMonitor1-示例 --protocol http --address 'http: //www.ctyun.cn' --eval-interval 60 --probe-point '[\"NeiMeng\"]'"
+        "ctyun cm site task create --task-name siteMonitor1-示例 --protocol http --address http://www.baidu.com --eval-interval 60 --probe-point '[\"725878ba-2253-891f-a4ff-aaaaaaaaaaaa\"]'"
       ],
       "dangerous": {
         "confirm": "yes",
@@ -8107,7 +8146,7 @@
             "true",
             "false"
           ],
-          "description": "Auto Pay"
+          "description": "Pay automatically, required for pay-as-you-go billing"
         },
         {
           "name": "pay_voucher_price",
@@ -8126,7 +8165,7 @@
             "true",
             "false"
           ],
-          "description": "Is On Demand"
+          "description": "Use pay-as-you-go billing"
         },
         {
           "name": "auto_renew_status",
@@ -9762,6 +9801,159 @@
       "dangerous": {
         "confirm": "yes",
         "message": "update"
+      }
+    },
+    {
+      "id": "cm.product.region.list",
+      "path": [
+        "cm",
+        "product",
+        "region",
+        "list"
+      ],
+      "operation": "cm.product.region.list",
+      "table": "cm.product.region.list",
+      "parameters": [
+        {
+          "name": "product_switch_key",
+          "flag": "product-switch-key",
+          "target": "productSwitchKey",
+          "required": true,
+          "description": "Product switch key"
+        }
+      ],
+      "fixture_response": "fixtures/cm-product-region-list.json",
+      "docs_url": "https://eop.ctyun.cn/ebp/ctapiDocument/search?sid=22&vid=84&data=90&api=24799&isNormal=1",
+      "examples": [
+        "ctyun cm product region list --product-switch-key ecs"
+      ],
+      "dangerous": {
+        "confirm": ""
+      }
+    },
+    {
+      "id": "cm.site.event.list",
+      "path": [
+        "cm",
+        "site",
+        "event",
+        "list"
+      ],
+      "operation": "cm.site.event.list",
+      "table": "cm.site.event.list",
+      "parameters": [
+        {
+          "name": "task_id",
+          "flag": "task-id",
+          "target": "taskID",
+          "required": true,
+          "description": "Site monitoring task ID"
+        },
+        {
+          "name": "start_time",
+          "flag": "start-time",
+          "target": "startTime",
+          "required": true,
+          "value_type": "integer",
+          "description": "Start time in Unix seconds"
+        },
+        {
+          "name": "end_time",
+          "flag": "end-time",
+          "target": "endTime",
+          "required": true,
+          "value_type": "integer",
+          "description": "End time in Unix seconds"
+        },
+        {
+          "name": "page_no",
+          "flag": "page-no",
+          "target": "pageNo",
+          "required": false,
+          "value_type": "integer",
+          "description": "Page number (default 1)"
+        },
+        {
+          "name": "page_size",
+          "flag": "page-size",
+          "target": "pageSize",
+          "required": false,
+          "value_type": "integer",
+          "description": "Events per page (default 10)"
+        }
+      ],
+      "fixture_response": "fixtures/cm-site-event-list.json",
+      "docs_url": "https://eop.ctyun.cn/ebp/ctapiDocument/search?sid=22&vid=84&data=90&api=24820&isNormal=1",
+      "examples": [
+        "ctyun cm site event list --task-id a0612bc3-2c8b-43c5-9193-97bf8501da15 --start-time 1746782134 --end-time 1746785734"
+      ],
+      "dangerous": {
+        "confirm": ""
+      }
+    },
+    {
+      "id": "cm.alarm-rule.v4-2.list-by-service-dimensions",
+      "path": [
+        "cm",
+        "alarm-rule",
+        "v4-2",
+        "list-by-service-dimensions"
+      ],
+      "operation": "cm.alarm-rule.v4-2.list-by-service-dimensions",
+      "table": "cm.alarm-rule.v4-2.list-by-service-dimensions",
+      "parameters": [
+        {
+          "name": "region",
+          "flag": "region",
+          "target": "regionID",
+          "required": false,
+          "description": "Region ID"
+        },
+        {
+          "name": "page_no",
+          "flag": "page-no",
+          "target": "pageNo",
+          "required": false,
+          "value_type": "integer",
+          "description": "Page number (default 1)"
+        },
+        {
+          "name": "page_size",
+          "flag": "page-size",
+          "target": "pageSize",
+          "required": false,
+          "value_type": "integer",
+          "description": "Rules per page (up to 100, default 20)"
+        },
+        {
+          "name": "name",
+          "flag": "name",
+          "target": "name",
+          "required": false,
+          "description": "Part of the alarm rule name"
+        },
+        {
+          "name": "model_ids",
+          "flag": "model-ids",
+          "target": "modelIds",
+          "required": false,
+          "value_type": "string_array",
+          "description": "Alarm rule IDs"
+        },
+        {
+          "name": "service_dimensions",
+          "flag": "service-dimensions",
+          "target": "serviceDimensions",
+          "required": false,
+          "value_type": "object_array",
+          "description": "Array of objects containing a service and its dimensions"
+        }
+      ],
+      "fixture_response": "fixtures/cm-alarm-rule-v4-2-list-by-service-dimensions.json",
+      "docs_url": "https://eop.ctyun.cn/ebp/ctapiDocument/search?sid=22&vid=84&data=90&api=24279&isNormal=1",
+      "examples": null,
+      "dangerous": {
+        "confirm": ""
       }
     }
   ]

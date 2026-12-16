@@ -95,6 +95,7 @@ func TestBundledWaiterOfflineFlows(t *testing.T) {
 		args      []string
 		id, state string
 	}{
+		{[]string{"hpkv", "instance", "show", "a2d4b927-9511-5a9b-b1de-cfe55779c1ea"}, "hpkv.instance.available", "success"},
 		{[]string{"vbs", "backup", "show", "--backup-id", "test"}, "vbs.backup.available", "success"},
 		{[]string{"vbs", "policy", "show-task", "--policy-id", "test", "--task-id", "test"}, "vbs.policy.task.completed", "failure"},
 		{[]string{"hpfs", "dataflow-task", "show", "--task-id", "test"}, "hpfs.dataflow-task.completed", "success"},
@@ -132,6 +133,10 @@ func TestBundledWaiterStateSemantics(t *testing.T) {
 		value    any
 		want     waiter.State
 	}{
+		{"hpkv", "hpkv.instance.available", "creating", waiter.Pending},
+		{"hpkv", "hpkv.instance.available", "available", waiter.Success},
+		{"hpkv", "hpkv.instance.available", "error", waiter.Failure},
+		{"hpkv", "hpkv.instance.available", "unusable", waiter.Failure},
 		{"ims", "ims.image.integrity-checked", "compute_success", waiter.Pending},
 		{"ims", "ims.image.integrity-checked", "check_success", waiter.Success},
 		{"ims", "ims.image.integrity-checked", "abnormal", waiter.Failure},

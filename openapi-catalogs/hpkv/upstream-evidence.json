@@ -1,0 +1,526 @@
+{
+  "source_url": "https://eop.ctyun.cn/ebp/ctapiDocument/search?sid=255&data=298&vid=386",
+  "captured_at": "2026-12-15",
+  "operations": [
+    {
+      "api_id": "24467",
+      "title": "退订hpkv实例",
+      "sections": [
+        {
+          "updatedTime": "2026-11-13 17:20:02",
+          "title": "接口功能介绍",
+          "type": "string",
+          "content": [
+            "退订HPKV实例"
+          ]
+        },
+        {
+          "title": "接口约束",
+          "type": "string",
+          "content": [
+            "1.仅支持退订状态为可用、已到期和异常的HPKV实例\n2.退订后实例将被删除，数据不可恢复\n3.删除实例前，请确认该实例未绑定推理服务；否则会影响推理应用的正常运行\n4.停止推理相关服务后状态同步存在3~5分钟延迟"
+          ]
+        },
+        {
+          "title": "接口是否审批",
+          "type": "string",
+          "content": [
+            "否"
+          ]
+        },
+        {
+          "title": "URI",
+          "type": "string",
+          "content": [
+            "POST",
+            "/v4/hpkv/refund-instance"
+          ]
+        },
+        {
+          "title": "Content-Type",
+          "type": "string",
+          "content": [
+            "application/json"
+          ]
+        },
+        {
+          "title": "路径参数",
+          "type": "table",
+          "content": [
+            null
+          ]
+        },
+        {
+          "title": "Query参数",
+          "type": "table",
+          "content": [
+            null
+          ]
+        },
+        {
+          "title": "请求头header参数",
+          "type": "table",
+          "content": [
+            null
+          ]
+        },
+        {
+          "title": "请求体body参数",
+          "type": "table",
+          "content": [
+            "[{\"table\":{\"title\":\"请求体body参数\",\"isRootNode\":\"是\",\"thead\":[{\"support_auto_recovery\":\"参数\"},{\"isRequir\":\"是否必填\"},{\"paramType\":\"参数类型\"},{\"describe\":\"说明\"},{\"example\":\"示例\"},{\"lowerObject\":\"下级对象\"}],\"tbody\":[{\"support_auto_recovery\":\"clientToken\",\"isRequir\":\"否\",\"paramType\":\"String\",\"describe\":\"客户端存根，用于保证订单幂等性。保留时间为1小时，使用同一个clientToken值，则代表为同一个请求\",\"lowerObject\":\"\",\"example\":\"refund-test-token-001\"},{\"support_auto_recovery\":\"instanceID\",\"isRequir\":\"是\",\"paramType\":\"String\",\"describe\":\"实例ID\",\"lowerObject\":\"\",\"example\":\"a2d4b927-9511-5a9b-b1de-cfe55779c1ea\"},{\"support_auto_recovery\":\"regionID\",\"isRequir\":\"是\",\"paramType\":\"String\",\"describe\":\"资源池ID。获取：<a href=\\\"https://eop.ctyun.cn/ebp/ctapiDocument/search?sid=25&api=5851&data=87&vid=81\\\" target=\\\"_blank\\\">资源池列表查询</a>\",\"lowerObject\":\"\",\"example\":\"81f7728662dd11ec810800155d307d5b\"}]}}]"
+          ]
+        },
+        {
+          "title": "响应参数",
+          "type": "table",
+          "content": [
+            "[{\"table\":{\"title\":\"响应参数\",\"isRootNode\":\"是\",\"thead\":[{\"support_auto_recovery\":\"参数\"},{\"paramType\":\"参数类型\"},{\"describe\":\"说明\"},{\"example\":\"示例\"},{\"lowerObject\":\"下级对象\"}],\"tbody\":[{\"support_auto_recovery\":\"statusCode\",\"paramType\":\"Integer\",\"describe\":\"返回状态码（800为成功，900为失败，详见errorCode）\",\"lowerObject\":\"\",\"example\":\"800\"},{\"support_auto_recovery\":\"message\",\"paramType\":\"String\",\"describe\":\"英文描述信息\",\"lowerObject\":\"\",\"example\":\"SUCCESS\"},{\"support_auto_recovery\":\"description\",\"paramType\":\"String\",\"describe\":\"中文描述信息\",\"lowerObject\":\"\",\"example\":\"成功\"},{\"support_auto_recovery\":\"returnObj\",\"paramType\":\"Object\",\"describe\":\"返回对象\",\"lowerObject\":\"returnObj\",\"example\":\"\"},{\"support_auto_recovery\":\"errorCode\",\"paramType\":\"String\",\"describe\":\"业务细分码，为product.module.code三段式码\",\"lowerObject\":\"\",\"example\":\"hpkv.order.inProgress\"},{\"support_auto_recovery\":\"errorDetail\",\"paramType\":\"Object\",\"describe\":\"错误明细\",\"lowerObject\":\"errorDetail\",\"example\":\"\"},{\"support_auto_recovery\":\"error\",\"paramType\":\"String\",\"describe\":\"业务细分码，为product.module.code三段式大驼峰码\",\"lowerObject\":\"\",\"example\":\"Hpkv.Order.InProgress\"}]}},{\"table\":{\"title\":\"表 returnObj\",\"thead\":[{\"support_auto_recovery\":\"参数\"},{\"paramType\":\"参数类型\"},{\"describe\":\"说明\"},{\"example\":\"示例\"},{\"lowerObject\":\"下级对象\"}],\"tbody\":[{\"support_auto_recovery\":\"masterOrderID\",\"paramType\":\"String\",\"describe\":\"主订单ID。调用方在拿到masterOrderID之后，可以使用masterOrderID进一步确认订单状态及资源状态\",\"lowerObject\":\"\",\"example\":\"f1b0c83a6c0b479cb605138806b2511a\"},{\"support_auto_recovery\":\"masterOrderNo\",\"paramType\":\"String\",\"describe\":\"订单号\",\"lowerObject\":\"\",\"example\":\"20260615144950852778\"},{\"support_auto_recovery\":\"regionID\",\"paramType\":\"String\",\"describe\":\"资源所属资源池ID\",\"lowerObject\":\"\",\"example\":\"81f7728662dd11ec810800155d307d5b\"}]}},{\"table\":{\"title\":\"表 errorDetail\",\"thead\":[{\"support_auto_recovery\":\"参数\"},{\"paramType\":\"参数类型\"},{\"describe\":\"说明\"},{\"example\":\"示例\"},{\"lowerObject\":\"下级对象\"}],\"tbody\":[{\"support_auto_recovery\":\"bssErrCode\",\"paramType\":\"Integer\",\"describe\":\"bss错误明细码，包含于bss格式化JSON错误信息中\",\"lowerObject\":\"\",\"example\":\"400\"},{\"support_auto_recovery\":\"bssErrMsg\",\"paramType\":\"String\",\"describe\":\"bss错误信息，包含于bss格式化JSON错误信息中\",\"lowerObject\":\"\",\"example\":\"订单处理失败\"}]}}]"
+          ]
+        },
+        {
+          "title": "枚举参数",
+          "type": "table",
+          "content": [
+            null
+          ]
+        },
+        {
+          "title": "请求头header示例",
+          "type": "json",
+          "content": [
+            ""
+          ]
+        },
+        {
+          "title": "请求url示例",
+          "type": "json",
+          "content": [
+            "https://hpkv-global.ctapi.ctyun.cn/v4/hpkv/refund-instance"
+          ]
+        },
+        {
+          "title": "请求体body示例",
+          "type": "json",
+          "content": [
+            "{\n  \"regionID\" : \"81f7728662dd11ec810800155d307d5b\",\n  \"instanceID\" : \"a2d4b927-9511-5a9b-b1de-cfe55779c1ea\",\n  \"clientToken\" : \"refund-test-token-001\"\n}"
+          ]
+        },
+        {
+          "title": "响应示例",
+          "type": "json",
+          "content": [
+            "{\n  \"returnObj\" : {\n    \"masterOrderNo\" : \"20260615144950852778\",\n    \"regionID\" : \"81f7728662dd11ec810800155d307d5b\",\n    \"masterOrderID\" : \"f1b0c83a6c0b479cb605138806b2511a\"\n  },\n  \"message\" : \"SUCCESS\",\n  \"description\" : \"成功\",\n  \"statusCode\" : 800\n}"
+          ]
+        },
+        {
+          "title": "状态码",
+          "type": "table",
+          "content": ""
+        },
+        {
+          "title": "错误码",
+          "type": "table",
+          "content": ""
+        },
+        {
+          "title": "流控信息",
+          "type": "string",
+          "content": [
+            "1000"
+          ]
+        }
+      ]
+    },
+    {
+      "api_id": "24466",
+      "title": "创建hpkv实例",
+      "sections": [
+        {
+          "updatedTime": "2026-12-04 16:02:59",
+          "title": "接口功能介绍",
+          "type": "string",
+          "content": [
+            "创建HPKV实例"
+          ]
+        },
+        {
+          "title": "接口约束",
+          "type": "string",
+          "content": [
+            "1.资源池支持HPKV极速缓存服务\n2.目前仅支持包年包月下单\n3.部署方式仅支持CCE\n4.仅支持状态为“运行中”的CCE智算版集群\n5.仅支持状态为“运行中”的GPU类型Worker节点\n6.创建后名称、计费模式、产品规格、企业项目、部署方式、集群名称不可修改"
+          ]
+        },
+        {
+          "title": "接口是否审批",
+          "type": "string",
+          "content": [
+            "否"
+          ]
+        },
+        {
+          "title": "URI",
+          "type": "string",
+          "content": [
+            "POST",
+            "/v4/hpkv/new-instance"
+          ]
+        },
+        {
+          "title": "Content-Type",
+          "type": "string",
+          "content": [
+            "application/json"
+          ]
+        },
+        {
+          "title": "路径参数",
+          "type": "table",
+          "content": [
+            null
+          ]
+        },
+        {
+          "title": "Query参数",
+          "type": "table",
+          "content": [
+            null
+          ]
+        },
+        {
+          "title": "请求头header参数",
+          "type": "table",
+          "content": [
+            null
+          ]
+        },
+        {
+          "title": "请求体body参数",
+          "type": "table",
+          "content": [
+            "[{\"table\":{\"title\":\"请求体body参数\",\"isRootNode\":\"是\",\"thead\":[{\"support_auto_recovery\":\"参数\"},{\"isRequir\":\"是否必填\"},{\"paramType\":\"参数类型\"},{\"describe\":\"说明\"},{\"example\":\"示例\"},{\"lowerObject\":\"下级对象\"}],\"tbody\":[{\"support_auto_recovery\":\"clientToken\",\"isRequir\":\"否\",\"paramType\":\"String\",\"describe\":\"客户端存根，用于保证订单幂等性。要求单个云平台账户内唯一\",\"lowerObject\":\"\",\"example\":\"test-new-hpkv-2026-0615-0001-token\"},{\"support_auto_recovery\":\"regionID\",\"isRequir\":\"是\",\"paramType\":\"String\",\"describe\":\"资源池ID。获取：<a href=\\\"https://eop.ctyun.cn/ebp/ctapiDocument/search?sid=25&api=5851&data=87&vid=81\\\" target=\\\"_blank\\\">资源池列表查询</a>\",\"lowerObject\":\"\",\"example\":\"200000001852或81f7728662dd11ec810800155d307d5b\"},{\"support_auto_recovery\":\"azName\",\"isRequir\":\"是\",\"paramType\":\"String\",\"describe\":\"多可用区下可用区的名字，等价于zoneName，推荐使用azName\",\"lowerObject\":\"\",\"example\":\"az1\"},{\"support_auto_recovery\":\"projectID\",\"isRequir\":\"否\",\"paramType\":\"String\",\"describe\":\"企业项目ID。默认值为\\\"0\\\"，即\\\"default\\\"。只能输入已创建好的企业项目\",\"lowerObject\":\"\",\"example\":\"0\"},{\"support_auto_recovery\":\"instanceName\",\"isRequir\":\"是\",\"paramType\":\"String\",\"describe\":\"实例名称。单账户单资源池下，命名需唯一，仅允许英文字母数字及-，不能以数字和-开头、且不能以-结尾，2~63字符\",\"lowerObject\":\"\",\"example\":\"hpkv-kuby7t\"},{\"support_auto_recovery\":\"specType\",\"isRequir\":\"否\",\"paramType\":\"String\",\"describe\":\"产品规格，仅支持basic（基础版）。默认值为basic\",\"lowerObject\":\"\",\"example\":\"basic\"},{\"support_auto_recovery\":\"chargeMode\",\"isRequir\":\"是\",\"paramType\":\"String\",\"describe\":\"计费模式，prepaid（包年包月）\",\"lowerObject\":\"\",\"example\":\"prepaid\"},{\"support_auto_recovery\":\"deployMode\",\"isRequir\":\"否\",\"paramType\":\"String\",\"describe\":\"部署方式，仅支持cce（云容器引擎）。默认值为cce\",\"lowerObject\":\"\",\"example\":\"cce\"},{\"support_auto_recovery\":\"clusterID\",\"isRequir\":\"是\",\"paramType\":\"String\",\"describe\":\"集群ID，CCE智算版集群的ID\",\"lowerObject\":\"\",\"example\":\"145a9722196445e09ab19325539ee4c6\"},{\"support_auto_recovery\":\"nodeList\",\"isRequir\":\"是\",\"paramType\":\"Array of Objects\",\"describe\":\"节点配置列表，选择集群内的GPU节点\",\"lowerObject\":\"nodeList\",\"example\":\"\"},{\"support_auto_recovery\":\"storageConfig\",\"isRequir\":\"是\",\"paramType\":\"Object\",\"describe\":\"存储配置\",\"lowerObject\":\"storageConfig\",\"example\":\"\"},{\"support_auto_recovery\":\"cycleType\",\"isRequir\":\"是\",\"paramType\":\"String\",\"describe\":\"包周期类型，month\",\"lowerObject\":\"\",\"example\":\"month\"},{\"support_auto_recovery\":\"cycleCount\",\"isRequir\":\"是\",\"paramType\":\"Integer\",\"describe\":\"包周期数，支持1、2、3、4、5、6个月\",\"lowerObject\":\"\",\"example\":\"1\"},{\"support_auto_recovery\":\"autoRenew\",\"isRequir\":\"否\",\"paramType\":\"Boolean\",\"describe\":\"是否自动续费，true/false，默认为false\",\"lowerObject\":\"\",\"example\":\"false\"},{\"support_auto_recovery\":\"labelList\",\"isRequir\":\"否\",\"paramType\":\"Array of Objects\",\"describe\":\"设置实例标签列表\",\"lowerObject\":\"labelList\",\"example\":\"\"}]}},{\"table\":{\"title\":\"表 nodeList\",\"thead\":[{\"support_auto_recovery\":\"参数\"},{\"isRequir\":\"是否必填\"},{\"paramType\":\"参数类型\"},{\"describe\":\"说明\"},{\"example\":\"示例\"},{\"lowerObject\":\"下级对象\"}],\"tbody\":[{\"support_auto_recovery\":\"nodeName\",\"isRequir\":\"是\",\"paramType\":\"String\",\"describe\":\"节点名称，仅支持状态为“运行中”的GPU类型Worker节点\",\"lowerObject\":\"\",\"example\":\"gpu-node-001\"}]}},{\"table\":{\"title\":\"表 storageConfig\",\"thead\":[{\"support_auto_recovery\":\"参数\"},{\"isRequir\":\"是否必填\"},{\"paramType\":\"参数类型\"},{\"describe\":\"说明\"},{\"example\":\"示例\"},{\"lowerObject\":\"下级对象\"}],\"tbody\":[{\"support_auto_recovery\":\"storageType\",\"isRequir\":\"是\",\"paramType\":\"String\",\"describe\":\"存储类型，dram（DRAM）、dram_ssd（DRAM+SSD）、dram_hpfs（DRAM+HPFS）\",\"lowerObject\":\"\",\"example\":\"dram_hpfs\"},{\"support_auto_recovery\":\"dramSize\",\"isRequir\":\"是\",\"paramType\":\"Integer\",\"describe\":\"DRAM内存，单位GB，支持正整数，最小值16，最大值10485760（10PB）。如果该值超过节点云服务器实际内存容量时，会调整该值为实际内存容量的70%\",\"lowerObject\":\"\",\"example\":\"64\"},{\"support_auto_recovery\":\"ssdPaths\",\"isRequir\":\"否\",\"paramType\":\"Array of Objects\",\"describe\":\"SSD存储路径配置列表，storageType为dram_ssd时必填\",\"lowerObject\":\"ssdPaths\",\"example\":\"\"},{\"support_auto_recovery\":\"sfsUID\",\"isRequir\":\"否\",\"paramType\":\"String\",\"describe\":\"并行文件系统ID，storageType为dram_hpfs时必填\",\"lowerObject\":\"\",\"example\":\"39aff095-f202-535d-a240-8c3c2311cfd7\"}]}},{\"table\":{\"title\":\"表 ssdPaths\",\"thead\":[{\"support_auto_recovery\":\"参数\"},{\"isRequir\":\"是否必填\"},{\"paramType\":\"参数类型\"},{\"describe\":\"说明\"},{\"example\":\"示例\"},{\"lowerObject\":\"下级对象\"}],\"tbody\":[{\"support_auto_recovery\":\"path\",\"isRequir\":\"是\",\"paramType\":\"String\",\"describe\":\"SSD存储路径，以/开头，不能以/结尾，仅允许数字、字母、下划线、连接符组成，每级目录最大长度255字节，最大全路径长度4096字节，最大目录层数1000\",\"lowerObject\":\"\",\"example\":\"/mnt/ssd1\"},{\"support_auto_recovery\":\"capacity\",\"isRequir\":\"是\",\"paramType\":\"Integer\",\"describe\":\"存储容量，单位GB，支持正整数，最小值16，最大值10485760（10PB）\",\"lowerObject\":\"\",\"example\":\"800\"}]}},{\"table\":{\"title\":\"表 labelList\",\"thead\":[{\"support_auto_recovery\":\"参数\"},{\"isRequir\":\"是否必填\"},{\"paramType\":\"参数类型\"},{\"describe\":\"说明\"},{\"example\":\"示例\"},{\"lowerObject\":\"下级对象\"}],\"tbody\":[{\"support_auto_recovery\":\"key\",\"isRequir\":\"是\",\"paramType\":\"String\",\"describe\":\"标签键，长度不能超过128个字符，首尾不能为空字符\",\"lowerObject\":\"\",\"example\":\"env\"},{\"support_auto_recovery\":\"value\",\"isRequir\":\"是\",\"paramType\":\"String\",\"describe\":\"标签值，长度不能超过128个字符，首尾不能为空字符\",\"lowerObject\":\"\",\"example\":\"production\"}]}}]"
+          ]
+        },
+        {
+          "title": "响应参数",
+          "type": "table",
+          "content": [
+            "[{\"table\":{\"title\":\"响应参数\",\"isRootNode\":\"是\",\"thead\":[{\"support_auto_recovery\":\"参数\"},{\"paramType\":\"参数类型\"},{\"describe\":\"说明\"},{\"example\":\"示例\"},{\"lowerObject\":\"下级对象\"}],\"tbody\":[{\"support_auto_recovery\":\"statusCode\",\"paramType\":\"Integer\",\"describe\":\"返回状态码（800为成功，900为处理中/失败）\",\"lowerObject\":\"\",\"example\":\"800\"},{\"support_auto_recovery\":\"message\",\"paramType\":\"String\",\"describe\":\"英文描述信息\",\"lowerObject\":\"\",\"example\":\"SUCCESS\"},{\"support_auto_recovery\":\"description\",\"paramType\":\"String\",\"describe\":\"中文描述信息\",\"lowerObject\":\"\",\"example\":\"成功\"},{\"support_auto_recovery\":\"returnObj\",\"paramType\":\"Object\",\"describe\":\"返回对象\",\"lowerObject\":\"returnObj\",\"example\":\"\"},{\"support_auto_recovery\":\"errorCode\",\"paramType\":\"String\",\"describe\":\"业务细分码，为product.module.code三段式码\",\"lowerObject\":\"\",\"example\":\"hpkv.order.inProgress\"},{\"support_auto_recovery\":\"errorDetail\",\"paramType\":\"Object\",\"describe\":\"错误明细\",\"lowerObject\":\"errorDetail\",\"example\":\"\"},{\"support_auto_recovery\":\"error\",\"paramType\":\"String\",\"describe\":\"业务细分码，为product.module.code三段式大驼峰码\",\"lowerObject\":\"\",\"example\":\"Hpkv.Order.InProgress\"}]}},{\"table\":{\"title\":\"表 returnObj\",\"thead\":[{\"support_auto_recovery\":\"参数\"},{\"paramType\":\"参数类型\"},{\"describe\":\"说明\"},{\"example\":\"示例\"},{\"lowerObject\":\"下级对象\"}],\"tbody\":[{\"support_auto_recovery\":\"masterOrderID\",\"paramType\":\"String\",\"describe\":\"主订单ID。调用方在拿到masterOrderID之后，可以使用masterOrderID进一步确认订单状态及资源状态\",\"lowerObject\":\"\",\"example\":\"b50beb2a3cd411eea5db0242ac11001b\"},{\"support_auto_recovery\":\"masterOrderNo\",\"paramType\":\"String\",\"describe\":\"订单号\",\"lowerObject\":\"\",\"example\":\"20260615102458213765\"},{\"support_auto_recovery\":\"masterResourceID\",\"paramType\":\"String\",\"describe\":\"主资源ID\",\"lowerObject\":\"\",\"example\":\"0142042f3c004d81a5cd4ed237cd0327\"},{\"support_auto_recovery\":\"masterResourceStatus\",\"paramType\":\"String\",\"describe\":\"主资源状态\",\"lowerObject\":\"\",\"example\":\"started\"},{\"support_auto_recovery\":\"regionID\",\"paramType\":\"String\",\"describe\":\"资源所属资源池ID\",\"lowerObject\":\"\",\"example\":\"81f7728662dd11ec810800155d307d5b\"},{\"support_auto_recovery\":\"resources\",\"paramType\":\"Array of Objects\",\"describe\":\"资源明细\",\"lowerObject\":\"resources\",\"example\":\"\"}]}},{\"table\":{\"title\":\"表 resources\",\"thead\":[{\"support_auto_recovery\":\"参数\"},{\"paramType\":\"参数类型\"},{\"describe\":\"说明\"},{\"example\":\"示例\"},{\"lowerObject\":\"下级对象\"}],\"tbody\":[{\"support_auto_recovery\":\"resourceID\",\"paramType\":\"String\",\"describe\":\"资源ID\",\"lowerObject\":\"\",\"example\":\"0142042f3c004d81a5cd4ed237cd0327\"},{\"support_auto_recovery\":\"resourceType\",\"paramType\":\"String\",\"describe\":\"资源类型\",\"lowerObject\":\"\",\"example\":\"HPKV\"},{\"support_auto_recovery\":\"orderID\",\"paramType\":\"String\",\"describe\":\"订单ID\",\"lowerObject\":\"\",\"example\":\"e87b130883e94a96918eef7a4b555de0\"},{\"support_auto_recovery\":\"startTime\",\"paramType\":\"Long\",\"describe\":\"启动时刻，epoch时戳，毫秒精度\",\"lowerObject\":\"\",\"example\":\"1692259495000\"},{\"support_auto_recovery\":\"createTime\",\"paramType\":\"Long\",\"describe\":\"创建时刻，epoch时戳，毫秒精度\",\"lowerObject\":\"\",\"example\":\"1692259479000\"},{\"support_auto_recovery\":\"updateTime\",\"paramType\":\"Long\",\"describe\":\"更新时刻，epoch时戳，毫秒精度\",\"lowerObject\":\"\",\"example\":\"1692259504000\"},{\"support_auto_recovery\":\"status\",\"paramType\":\"Integer\",\"describe\":\"资源状态\",\"lowerObject\":\"\",\"example\":\"2\"},{\"support_auto_recovery\":\"isMaster\",\"paramType\":\"Boolean\",\"describe\":\"是否是主资源项\",\"lowerObject\":\"\",\"example\":\"true\"},{\"support_auto_recovery\":\"itemValue\",\"paramType\":\"Integer\",\"describe\":\"订购规格\",\"lowerObject\":\"\",\"example\":\"1\"},{\"support_auto_recovery\":\"instanceID\",\"paramType\":\"String\",\"describe\":\"实例ID\",\"lowerObject\":\"\",\"example\":\"a2d4b927-9511-5a9b-b1de-cfe55779c1ea\"},{\"support_auto_recovery\":\"instanceName\",\"paramType\":\"String\",\"describe\":\"实例名称\",\"lowerObject\":\"\",\"example\":\"hpkv-kuby7t\"},{\"support_auto_recovery\":\"instanceStatus\",\"paramType\":\"String\",\"describe\":\"实例状态，available（可用）、creating（创建中）、error（异常）、unusable（已到期）\",\"lowerObject\":\"\",\"example\":\"available\"},{\"support_auto_recovery\":\"masterOrderID\",\"paramType\":\"String\",\"describe\":\"主订单ID\",\"lowerObject\":\"\",\"example\":\"b50beb2a3cd411eea5db0242ac11001b\"},{\"support_auto_recovery\":\"masterResourceID\",\"paramType\":\"String\",\"describe\":\"主资源ID\",\"lowerObject\":\"\",\"example\":\"0142042f3c004d81a5cd4ed237cd0327\"}]}},{\"table\":{\"title\":\"表 errorDetail\",\"thead\":[{\"support_auto_recovery\":\"参数\"},{\"paramType\":\"参数类型\"},{\"describe\":\"说明\"},{\"example\":\"示例\"},{\"lowerObject\":\"下级对象\"}],\"tbody\":[{\"support_auto_recovery\":\"bssErrCode\",\"paramType\":\"Integer\",\"describe\":\"bss错误明细码，包含于bss格式化JSON错误信息中\",\"lowerObject\":\"\",\"example\":\"400\"},{\"support_auto_recovery\":\"bssErrMsg\",\"paramType\":\"String\",\"describe\":\"bss错误信息，包含于bss格式化JSON错误信息中\",\"lowerObject\":\"\",\"example\":\"订单处理失败\"}]}}]"
+          ]
+        },
+        {
+          "title": "枚举参数",
+          "type": "table",
+          "content": [
+            null
+          ]
+        },
+        {
+          "title": "请求头header示例",
+          "type": "json",
+          "content": [
+            ""
+          ]
+        },
+        {
+          "title": "请求url示例",
+          "type": "json",
+          "content": [
+            "https://hpkv-global.ctapi.ctyun.cn/v4/hpkv/new-instance"
+          ]
+        },
+        {
+          "title": "请求体body示例",
+          "type": "json",
+          "content": [
+            "{\n  \"clientToken\" : \"test-new-hpkv-2026-0615-0001-token\",\n  \"regionID\" : \"81f7728662dd11ec810800155d307d5b\",\n  \"azName\" : \"az1\",\n  \"projectID\" : \"0\",\n  \"instanceName\" : \"hpkv-kuby7t\",\n  \"specType\" : \"basic\",\n  \"chargeMode\" : \"prepaid\",\n  \"deployMode\" : \"cce\",\n  \"clusterID\" : \"f20f0eea86664912bada146c077f175e\",\n  \"nodeList\" : [ {\n    \"nodeName\" : \"gpu-node-001\"\n  }, {\n    \"nodeName\" : \"gpu-node-002\"\n  } ],\n  \"storageConfig\" : {\n    \"storageType\" : \"dram_hpfs\",\n    \"dramSize\" : 64,\n    \"sfsUID\" : \"39aff095-f202-535d-a240-8c3c2311cfd7\"\n  },\n  \"cycleType\" : \"month\",\n  \"cycleCount\" : 1,\n  \"autoRenew\" : false,\n  \"labelList\" : [ {\n    \"key\" : \"env\",\n    \"value\" : \"production\"\n  } ]\n}"
+          ]
+        },
+        {
+          "title": "响应示例",
+          "type": "json",
+          "content": [
+            "{\n  \"returnObj\" : {\n    \"masterResourceStatus\" : \"started\",\n    \"regionID\" : \"81f7728662dd11ec810800155d307d5b\",\n    \"masterOrderID\" : \"b50beb2a3cd411eea5db0242ac11001b\",\n    \"masterResourceID\" : \"0142042f3c004d81a5cd4ed237cd0327\",\n    \"masterOrderNo\" : \"20260615102458213765\",\n    \"resources\" : [ {\n      \"orderID\" : \"e87b130883e94a96918eef7a4b555de0\",\n      \"status\" : 2,\n      \"isMaster\" : true,\n      \"itemValue\" : 1,\n      \"resourceType\" : \"HPKV\",\n      \"instanceID\" : \"a2d4b927-9511-5a9b-b1de-cfe55779c1ea\",\n      \"instanceName\" : \"hpkv-kuby7t\",\n      \"instanceStatus\" : \"available\",\n      \"resourceID\" : \"0142042f3c004d81a5cd4ed237cd0327\",\n      \"masterOrderID\" : \"b50beb2a3cd411eea5db0242ac11001b\",\n      \"updateTime\" : 1692259504000,\n      \"masterResourceID\" : \"0142042f3c004d81a5cd4ed237cd0327\",\n      \"startTime\" : 1692259495000,\n      \"createTime\" : 1692259479000\n    } ]\n  },\n  \"message\" : \"SUCCESS\",\n  \"description\" : \"成功\",\n  \"statusCode\" : 800\n}"
+          ]
+        },
+        {
+          "title": "状态码",
+          "type": "table",
+          "content": ""
+        },
+        {
+          "title": "错误码",
+          "type": "table",
+          "content": ""
+        },
+        {
+          "title": "流控信息",
+          "type": "string",
+          "content": [
+            "1000"
+          ]
+        }
+      ]
+    },
+    {
+      "api_id": "24127",
+      "title": "查询hpkv实例详情",
+      "sections": [
+        {
+          "updatedTime": "2026-11-13 17:17:10",
+          "title": "接口功能介绍",
+          "type": "string",
+          "content": [
+            "查询指定HPKV实例的详细信息"
+          ]
+        },
+        {
+          "title": "接口约束",
+          "type": "string",
+          "content": [
+            "无"
+          ]
+        },
+        {
+          "title": "接口是否审批",
+          "type": "string",
+          "content": [
+            "否"
+          ]
+        },
+        {
+          "title": "URI",
+          "type": "string",
+          "content": [
+            "GET",
+            "/v4/hpkv/instance-info"
+          ]
+        },
+        {
+          "title": "Content-Type",
+          "type": "string",
+          "content": [
+            "application/json"
+          ]
+        },
+        {
+          "title": "路径参数",
+          "type": "table",
+          "content": [
+            null
+          ]
+        },
+        {
+          "title": "Query参数",
+          "type": "table",
+          "content": [
+            "[{\"table\":{\"title\":\"Query参数\",\"isRootNode\":\"是\",\"thead\":[{\"support_auto_recovery\":\"参数\"},{\"isRequir\":\"是否必填\"},{\"paramType\":\"参数类型\"},{\"example\":\"示例\"},{\"describe\":\"说明\"}],\"tbody\":[{\"support_auto_recovery\":\"regionID\",\"isRequir\":\"是\",\"paramType\":\"String\",\"example\":\"81f7728662dd11ec810800155d307d5b\",\"describe\":\"资源池ID。获取：<a href=\\\"https://eop.ctyun.cn/ebp/ctapiDocument/search?sid=25&api=5851&data=87&vid=81\\\" target=\\\"_blank\\\">资源池列表查询</a>\"},{\"support_auto_recovery\":\"instanceID\",\"isRequir\":\"是\",\"paramType\":\"String\",\"example\":\"a2d4b927-9511-5a9b-b1de-cfe55779c1ea\",\"describe\":\"实例ID\"}]}}]"
+          ]
+        },
+        {
+          "title": "请求头header参数",
+          "type": "table",
+          "content": [
+            null
+          ]
+        },
+        {
+          "title": "请求体body参数",
+          "type": "table",
+          "content": [
+            null
+          ]
+        },
+        {
+          "title": "响应参数",
+          "type": "table",
+          "content": [
+            "[{\"table\":{\"title\":\"响应参数\",\"isRootNode\":\"是\",\"thead\":[{\"support_auto_recovery\":\"参数\"},{\"paramType\":\"参数类型\"},{\"describe\":\"说明\"},{\"example\":\"示例\"},{\"lowerObject\":\"下级对象\"}],\"tbody\":[{\"support_auto_recovery\":\"statusCode\",\"paramType\":\"Integer\",\"describe\":\"返回状态码（800为成功，900为失败）\",\"lowerObject\":\"\",\"example\":\"800\"},{\"support_auto_recovery\":\"message\",\"paramType\":\"String\",\"describe\":\"英文描述信息\",\"lowerObject\":\"\",\"example\":\"SUCCESS\"},{\"support_auto_recovery\":\"description\",\"paramType\":\"String\",\"describe\":\"中文描述信息\",\"lowerObject\":\"\",\"example\":\"成功\"},{\"support_auto_recovery\":\"returnObj\",\"paramType\":\"Object\",\"describe\":\"返回对象\",\"lowerObject\":\"returnObj\",\"example\":\"\"},{\"support_auto_recovery\":\"errorCode\",\"paramType\":\"String\",\"describe\":\"业务细分码，为product.module.code三段式码\",\"lowerObject\":\"\",\"example\":\"hpkv.sfsInfo.accessFailed\"},{\"support_auto_recovery\":\"error\",\"paramType\":\"String\",\"describe\":\"业务细分码，为product.module.code三段式大驼峰码\",\"lowerObject\":\"\",\"example\":\"Hpkv.SfsInfo.AccessFailed\"}]}},{\"table\":{\"title\":\"表 returnObj\",\"thead\":[{\"support_auto_recovery\":\"参数\"},{\"paramType\":\"参数类型\"},{\"describe\":\"说明\"},{\"example\":\"示例\"},{\"lowerObject\":\"下级对象\"}],\"tbody\":[{\"support_auto_recovery\":\"instanceID\",\"paramType\":\"String\",\"describe\":\"实例ID\",\"lowerObject\":\"\",\"example\":\"a2d4b927-9511-5a9b-b1de-cfe55779c1ea\"},{\"support_auto_recovery\":\"resourceID\",\"paramType\":\"String\",\"describe\":\"资源ID\",\"lowerObject\":\"\",\"example\":\"94d39e4cded94e3cb280ef7a388562cb\"},{\"support_auto_recovery\":\"instanceName\",\"paramType\":\"String\",\"describe\":\"实例名称\",\"lowerObject\":\"\",\"example\":\"hpkv-kuby7t\"},{\"support_auto_recovery\":\"regionID\",\"paramType\":\"String\",\"describe\":\"资源所属资源池ID\",\"lowerObject\":\"\",\"example\":\"81f7728662dd11ec810800155d307d5b\"},{\"support_auto_recovery\":\"azName\",\"paramType\":\"String\",\"describe\":\"可用区名称\",\"lowerObject\":\"\",\"example\":\"az1\"},{\"support_auto_recovery\":\"projectID\",\"paramType\":\"String\",\"describe\":\"企业项目ID\",\"lowerObject\":\"\",\"example\":\"0\"},{\"support_auto_recovery\":\"specType\",\"paramType\":\"String\",\"describe\":\"产品规格\",\"lowerObject\":\"\",\"example\":\"basic\"},{\"support_auto_recovery\":\"chargeMode\",\"paramType\":\"String\",\"describe\":\"计费模式，prepaid（包周期）\",\"lowerObject\":\"\",\"example\":\"prepaid\"},{\"support_auto_recovery\":\"autoRenew\",\"paramType\":\"Boolean\",\"describe\":\"是否自动续费，true（自动续费）、false（不自动续费）\",\"lowerObject\":\"\",\"example\":\"true\"},{\"support_auto_recovery\":\"deployMode\",\"paramType\":\"String\",\"describe\":\"部署方式\",\"lowerObject\":\"\",\"example\":\"cce\"},{\"support_auto_recovery\":\"clusterID\",\"paramType\":\"String\",\"describe\":\"集群ID\",\"lowerObject\":\"\",\"example\":\"47281b02f87757478f20b1827c97cadf\"},{\"support_auto_recovery\":\"nodeList\",\"paramType\":\"Array of Objects\",\"describe\":\"节点列表\",\"lowerObject\":\"nodeList\",\"example\":\"\"},{\"support_auto_recovery\":\"storageConfig\",\"paramType\":\"Object\",\"describe\":\"存储配置\",\"lowerObject\":\"storageConfig\",\"example\":\"\"},{\"support_auto_recovery\":\"instanceStatus\",\"paramType\":\"String\",\"describe\":\"实例状态，available（可用）、creating（创建中）、error（异常）、unusable（已到期）\",\"lowerObject\":\"\",\"example\":\"available\"},{\"support_auto_recovery\":\"createTime\",\"paramType\":\"String\",\"describe\":\"创建时间，格式YYYY-MM-DD HH:mm:ss\",\"lowerObject\":\"\",\"example\":\"2026-06-15 10:30:00\"},{\"support_auto_recovery\":\"expireTime\",\"paramType\":\"String\",\"describe\":\"到期时间，格式YYYY-MM-DD HH:mm:ss\",\"lowerObject\":\"\",\"example\":\"2026-07-15 10:30:00\"}]}},{\"table\":{\"title\":\"表 nodeList\",\"thead\":[{\"support_auto_recovery\":\"参数\"},{\"paramType\":\"参数类型\"},{\"describe\":\"说明\"},{\"example\":\"示例\"},{\"lowerObject\":\"下级对象\"}],\"tbody\":[{\"support_auto_recovery\":\"nodeID\",\"paramType\":\"String\",\"describe\":\"节点ID，对应ecsId\",\"lowerObject\":\"\",\"example\":\"ss-9d4u1yd1jr0a3xeu59fq9svecxql\"},{\"support_auto_recovery\":\"nodeName\",\"paramType\":\"String\",\"describe\":\"节点名称\",\"lowerObject\":\"\",\"example\":\"ccse-demo123\"}]}},{\"table\":{\"title\":\"表 storageConfig\",\"thead\":[{\"support_auto_recovery\":\"参数\"},{\"paramType\":\"参数类型\"},{\"describe\":\"说明\"},{\"example\":\"示例\"},{\"lowerObject\":\"下级对象\"}],\"tbody\":[{\"support_auto_recovery\":\"storageType\",\"paramType\":\"String\",\"describe\":\"存储类型，dram（DRAM）、dram_ssd（DRAM+SSD）、dram_hpfs（DRAM+HPFS）\",\"lowerObject\":\"\",\"example\":\"dram_hpfs\"},{\"support_auto_recovery\":\"dramSize\",\"paramType\":\"Integer\",\"describe\":\"DRAM内存上限，单位GB\",\"lowerObject\":\"\",\"example\":\"64\"},{\"support_auto_recovery\":\"mountPath\",\"paramType\":\"String\",\"describe\":\"容器与宿主机共享内存目录\",\"lowerObject\":\"\",\"example\":\"/mnt/hugepages\"}]}}]"
+          ]
+        },
+        {
+          "title": "枚举参数",
+          "type": "table",
+          "content": [
+            null
+          ]
+        },
+        {
+          "title": "请求头header示例",
+          "type": "json",
+          "content": [
+            ""
+          ]
+        },
+        {
+          "title": "请求url示例",
+          "type": "json",
+          "content": [
+            "https://hpkv-global.ctapi.ctyun.cn/v4/hpkv/instance-info?regionID=81f7728662dd11ec810800155d307d5b&instanceID=a2d4b927-9511-5a9b-b1de-cfe55779c1ea"
+          ]
+        },
+        {
+          "title": "请求体body示例",
+          "type": "json",
+          "content": [
+            ""
+          ]
+        },
+        {
+          "title": "响应示例",
+          "type": "json",
+          "content": [
+            "{\n  \"returnObj\" : {\n    \"instanceID\" : \"a2d4b927-9511-5a9b-b1de-cfe55779c1ea\",\n    \"resourceID\" : \"94d39e4cded94e3cb280ef7a388562cb\",\n    \"instanceName\" : \"hpkv-kuby7t\",\n    \"regionID\" : \"81f7728662dd11ec810800155d307d5b\",\n    \"azName\" : \"az1\",\n    \"projectID\" : \"0\",\n    \"specType\" : \"basic\",\n    \"chargeMode\" : \"prepaid\",\n    \"autoRenew\" : true,\n    \"deployMode\" : \"cce\",\n    \"clusterID\" : \"47281b02f87757478f20b1827c97cadf\",\n    \"nodeList\" : [ {\n      \"nodeID\" : \"ss-56781yd1jr0a3xeu59fq9sve7856\",\n      \"nodeName\" : \"gpu-node-001\"\n    } ],\n    \"storageConfig\" : {\n      \"storageType\" : \"dram_hpfs\",\n      \"dramSize\" : 64,\n      \"mountPath\" : \"/mnt/hugepages\"\n    },\n    \"instanceStatus\" : \"available\",\n    \"createTime\" : \"2026-06-15 10:30:00\",\n    \"expireTime\" : \"2026-07-15 10:30:00\"\n  },\n  \"message\" : \"SUCCESS\",\n  \"description\" : \"成功\",\n  \"statusCode\" : 800\n}"
+          ]
+        },
+        {
+          "title": "状态码",
+          "type": "table",
+          "content": ""
+        },
+        {
+          "title": "错误码",
+          "type": "table",
+          "content": ""
+        },
+        {
+          "title": "流控信息",
+          "type": "string",
+          "content": [
+            "1000"
+          ]
+        }
+      ]
+    },
+    {
+      "api_id": "24126",
+      "title": "查询hpkv实例列表",
+      "sections": [
+        {
+          "updatedTime": "2026-11-13 17:16:10",
+          "title": "接口功能介绍",
+          "type": "string",
+          "content": [
+            "查询HPKV实例列表"
+          ]
+        },
+        {
+          "title": "接口约束",
+          "type": "string",
+          "content": [
+            "无"
+          ]
+        },
+        {
+          "title": "接口是否审批",
+          "type": "string",
+          "content": [
+            "否"
+          ]
+        },
+        {
+          "title": "URI",
+          "type": "string",
+          "content": [
+            "GET",
+            "/v4/hpkv/instance-list"
+          ]
+        },
+        {
+          "title": "Content-Type",
+          "type": "string",
+          "content": [
+            "application/json"
+          ]
+        },
+        {
+          "title": "路径参数",
+          "type": "table",
+          "content": [
+            null
+          ]
+        },
+        {
+          "title": "Query参数",
+          "type": "table",
+          "content": [
+            "[{\"table\":{\"title\":\"Query参数\",\"isRootNode\":\"是\",\"thead\":[{\"support_auto_recovery\":\"参数\"},{\"isRequir\":\"是否必填\"},{\"paramType\":\"参数类型\"},{\"example\":\"示例\"},{\"describe\":\"说明\"}],\"tbody\":[{\"support_auto_recovery\":\"regionID\",\"isRequir\":\"是\",\"paramType\":\"String\",\"example\":\"81f7728662dd11ec810800155d307d5b\",\"describe\":\"资源池ID。获取：<a href=\\\"https://eop.ctyun.cn/ebp/ctapiDocument/search?sid=25&api=5851&data=87&vid=81\\\" target=\\\"_blank\\\">资源池列表查询</a>\"},{\"support_auto_recovery\":\"azName\",\"isRequir\":\"否\",\"paramType\":\"String\",\"example\":\"az1\",\"describe\":\"可用区名称，不传则查询所有可用区\"},{\"support_auto_recovery\":\"projectID\",\"isRequir\":\"否\",\"paramType\":\"String\",\"example\":\"0\",\"describe\":\"企业项目ID，不传则查询所有项目\"},{\"support_auto_recovery\":\"instanceName\",\"isRequir\":\"否\",\"paramType\":\"String\",\"example\":\"hpkv-be49\",\"describe\":\"实例名称，支持模糊搜索，不区分大小写\"},{\"support_auto_recovery\":\"instanceID\",\"isRequir\":\"否\",\"paramType\":\"String\",\"example\":\"8dbd3ae9-9b99-11f1-ba31-525400081cf2\",\"describe\":\"实例ID，支持模糊搜索，不区分大小写\"},{\"support_auto_recovery\":\"clusterID\",\"isRequir\":\"否\",\"paramType\":\"String\",\"example\":\"47281b02f87757478f20b1827c97cadf\",\"describe\":\"集群ID\"},{\"support_auto_recovery\":\"instanceStatus\",\"isRequir\":\"否\",\"paramType\":\"String\",\"example\":\"available\",\"describe\":\"实例状态，available（可用）、creating（创建中）、error（异常）、unusable（已到期）\"},{\"support_auto_recovery\":\"pageNo\",\"isRequir\":\"否\",\"paramType\":\"Integer\",\"example\":\"1\",\"describe\":\"页码，取值：正整数（≥1），注：默认值为1\"},{\"support_auto_recovery\":\"pageSize\",\"isRequir\":\"否\",\"paramType\":\"Integer\",\"example\":\"10\",\"describe\":\"每页记录数目，取值：[1, 50]，注：默认值为10\"}]}}]"
+          ]
+        },
+        {
+          "title": "请求头header参数",
+          "type": "table",
+          "content": [
+            null
+          ]
+        },
+        {
+          "title": "请求体body参数",
+          "type": "table",
+          "content": [
+            null
+          ]
+        },
+        {
+          "title": "响应参数",
+          "type": "table",
+          "content": [
+            "[{\"table\":{\"title\":\"响应参数\",\"isRootNode\":\"是\",\"thead\":[{\"support_auto_recovery\":\"参数\"},{\"paramType\":\"参数类型\"},{\"describe\":\"说明\"},{\"example\":\"示例\"},{\"lowerObject\":\"下级对象\"}],\"tbody\":[{\"support_auto_recovery\":\"statusCode\",\"paramType\":\"Integer\",\"describe\":\"返回状态码（800为成功，900为失败）\",\"lowerObject\":\"\",\"example\":\"800\"},{\"support_auto_recovery\":\"message\",\"paramType\":\"String\",\"describe\":\"英文描述信息\",\"lowerObject\":\"\",\"example\":\"SUCCESS\"},{\"support_auto_recovery\":\"description\",\"paramType\":\"String\",\"describe\":\"中文描述信息\",\"lowerObject\":\"\",\"example\":\"成功\"},{\"support_auto_recovery\":\"returnObj\",\"paramType\":\"Object\",\"describe\":\"返回对象\",\"lowerObject\":\"returnObj\",\"example\":\"\"},{\"support_auto_recovery\":\"errorCode\",\"paramType\":\"String\",\"describe\":\"业务细分码，为product.module.code三段式码\",\"lowerObject\":\"\",\"example\":\"hpkv.instanceInfo.accessFailed\"},{\"support_auto_recovery\":\"error\",\"paramType\":\"String\",\"describe\":\"业务细分码，为product.module.code三段式大驼峰码\",\"lowerObject\":\"\",\"example\":\"Hpkv.InstanceInfo.AccessFailed\"}]}},{\"table\":{\"title\":\"表 returnObj\",\"thead\":[{\"support_auto_recovery\":\"参数\"},{\"paramType\":\"参数类型\"},{\"describe\":\"说明\"},{\"example\":\"示例\"},{\"lowerObject\":\"下级对象\"}],\"tbody\":[{\"support_auto_recovery\":\"totalCount\",\"paramType\":\"Integer\",\"describe\":\"总条数\",\"lowerObject\":\"\",\"example\":\"5\"},{\"support_auto_recovery\":\"pageNo\",\"paramType\":\"Integer\",\"describe\":\"当前页码\",\"lowerObject\":\"\",\"example\":\"1\"},{\"support_auto_recovery\":\"pageSize\",\"paramType\":\"Integer\",\"describe\":\"每页数量\",\"lowerObject\":\"\",\"example\":\"10\"},{\"support_auto_recovery\":\"hpkvList\",\"paramType\":\"Array of Objects\",\"describe\":\"实例列表\",\"lowerObject\":\"hpkvList\",\"example\":\"\"}]}},{\"table\":{\"title\":\"表 hpkvList\",\"thead\":[{\"support_auto_recovery\":\"参数\"},{\"paramType\":\"参数类型\"},{\"describe\":\"说明\"},{\"example\":\"示例\"},{\"lowerObject\":\"下级对象\"}],\"tbody\":[{\"support_auto_recovery\":\"instanceID\",\"paramType\":\"String\",\"describe\":\"实例ID\",\"lowerObject\":\"\",\"example\":\"a2d4b927-9511-5a9b-b1de-cfe55779c1ea\"},{\"support_auto_recovery\":\"resourceID\",\"paramType\":\"String\",\"describe\":\"资源ID\",\"lowerObject\":\"\",\"example\":\"94d39e4cded94e3cb280ef7a388562cb\"},{\"support_auto_recovery\":\"instanceName\",\"paramType\":\"String\",\"describe\":\"实例名称\",\"lowerObject\":\"\",\"example\":\"hpkv-be49\"},{\"support_auto_recovery\":\"regionID\",\"paramType\":\"String\",\"describe\":\"资源所属资源池ID\",\"lowerObject\":\"\",\"example\":\"81f7728662dd11ec810800155d307d5b\"},{\"support_auto_recovery\":\"azName\",\"paramType\":\"String\",\"describe\":\"可用区名称\",\"lowerObject\":\"\",\"example\":\"az1\"},{\"support_auto_recovery\":\"projectID\",\"paramType\":\"String\",\"describe\":\"企业项目ID\",\"lowerObject\":\"\",\"example\":\"0\"},{\"support_auto_recovery\":\"specType\",\"paramType\":\"String\",\"describe\":\"产品规格\",\"lowerObject\":\"\",\"example\":\"basic\"},{\"support_auto_recovery\":\"chargeMode\",\"paramType\":\"String\",\"describe\":\"计费模式，prepaid（包周期）\",\"lowerObject\":\"\",\"example\":\"prepaid\"},{\"support_auto_recovery\":\"autoRenew\",\"paramType\":\"Boolean\",\"describe\":\"是否自动续费，true（自动续费）、false（不自动续费）\",\"lowerObject\":\"\",\"example\":\"true\"},{\"support_auto_recovery\":\"deployMode\",\"paramType\":\"String\",\"describe\":\"部署方式\",\"lowerObject\":\"\",\"example\":\"cce\"},{\"support_auto_recovery\":\"clusterID\",\"paramType\":\"String\",\"describe\":\"集群ID\",\"lowerObject\":\"\",\"example\":\"47281b02f87757478f20b1827c97cadf\"},{\"support_auto_recovery\":\"nodeList\",\"paramType\":\"Array of Objects\",\"describe\":\"节点列表\",\"lowerObject\":\"nodeList\",\"example\":\"\"},{\"support_auto_recovery\":\"storageConfig\",\"paramType\":\"Object\",\"describe\":\"存储配置\",\"lowerObject\":\"storageConfig\",\"example\":\"\"},{\"support_auto_recovery\":\"instanceStatus\",\"paramType\":\"String\",\"describe\":\"实例状态，available（可用）、creating（创建中）、error（异常）、unusable（已到期）\",\"lowerObject\":\"\",\"example\":\"available\"},{\"support_auto_recovery\":\"createTime\",\"paramType\":\"String\",\"describe\":\"创建时间，格式YYYY-MM-DD HH:mm:ss\",\"lowerObject\":\"\",\"example\":\"2026-06-15 10:30:00\"},{\"support_auto_recovery\":\"expireTime\",\"paramType\":\"String\",\"describe\":\"到期时间，格式YYYY-MM-DD HH:mm:ss\",\"lowerObject\":\"\",\"example\":\"2026-07-15 10:30:00\"}]}},{\"table\":{\"title\":\"表 nodeList\",\"thead\":[{\"support_auto_recovery\":\"参数\"},{\"paramType\":\"参数类型\"},{\"describe\":\"说明\"},{\"example\":\"示例\"},{\"lowerObject\":\"下级对象\"}],\"tbody\":[{\"support_auto_recovery\":\"nodeID\",\"paramType\":\"String\",\"describe\":\"节点ID，对应ecsId\",\"lowerObject\":\"\",\"example\":\"ss-9d4u1yd1jr0a3xeu59fq9svecxql\"},{\"support_auto_recovery\":\"nodeName\",\"paramType\":\"String\",\"describe\":\"节点名称\",\"lowerObject\":\"\",\"example\":\"ccse-demo123\"}]}},{\"table\":{\"title\":\"表 storageConfig\",\"thead\":[{\"support_auto_recovery\":\"参数\"},{\"paramType\":\"参数类型\"},{\"describe\":\"说明\"},{\"example\":\"示例\"},{\"lowerObject\":\"下级对象\"}],\"tbody\":[{\"support_auto_recovery\":\"storageType\",\"paramType\":\"String\",\"describe\":\"存储类型，dram（DRAM）、dram_ssd（DRAM+SSD）、dram_hpfs（DRAM+HPFS）\",\"lowerObject\":\"\",\"example\":\"dram_hpfs\"},{\"support_auto_recovery\":\"dramSize\",\"paramType\":\"Integer\",\"describe\":\"DRAM内存上限，单位GB\",\"lowerObject\":\"\",\"example\":\"64\"},{\"support_auto_recovery\":\"mountPath\",\"paramType\":\"String\",\"describe\":\"容器与宿主机共享内存目录\",\"lowerObject\":\"\",\"example\":\"/mnt/hugepages\"}]}}]"
+          ]
+        },
+        {
+          "title": "枚举参数",
+          "type": "table",
+          "content": [
+            null
+          ]
+        },
+        {
+          "title": "请求头header示例",
+          "type": "json",
+          "content": [
+            ""
+          ]
+        },
+        {
+          "title": "请求url示例",
+          "type": "json",
+          "content": [
+            "https://hpkv-global.ctapi.ctyun.cn/v4/hpkv/instance-list?regionID=81f7728662dd11ec810800155d307d5b&pageNo=1&pageSize=10"
+          ]
+        },
+        {
+          "title": "请求体body示例",
+          "type": "json",
+          "content": [
+            ""
+          ]
+        },
+        {
+          "title": "响应示例",
+          "type": "json",
+          "content": [
+            "{\n  \"returnObj\" : {\n    \"totalCount\" : 2,\n    \"pageNo\" : 1,\n    \"pageSize\" : 10,\n    \"hpkvList\" : [ {\n      \"instanceID\" : \"a2d4b927-9511-5a9b-b1de-cfe55779c1ea\",\n      \"resourceID\" : \"94d39e4cded94e3cb280ef7a388562cb\",\n      \"instanceName\" : \"hpkv-kuby7t\",\n      \"regionID\" : \"81f7728662dd11ec810800155d307d5b\",\n      \"azName\" : \"az1\",\n      \"projectID\" : \"0\",\n      \"specType\" : \"basic\",\n      \"chargeMode\" : \"prepaid\",\n      \"autoRenew\" : true,\n      \"deployMode\" : \"cce\",\n      \"clusterID\" : \"47281b02f87757478f20b1827c97cadf\",\n      \"nodeList\" : [ {\n        \"nodeID\" : \"ss-56781yd1jr0a3xeu59fq9sve7856\",\n        \"nodeName\" : \"gpu-node-001\"\n      } ],\n      \"storageConfig\" : {\n        \"storageType\" : \"dram_hpfs\",\n        \"dramSize\" : 64,\n        \"mountPath\" : \"/mnt/hugepages\"\n      },\n      \"instanceStatus\" : \"available\",\n      \"createTime\" : \"2026-06-15 10:30:00\",\n      \"expireTime\" : \"2026-07-15 10:30:00\"\n    }, {\n      \"instanceID\" : \"b3e5c038-0622-6b0c-c2ef-df66880d2fb\",\n      \"resourceID\" : \"82439e4cded94e3cb280ef7a388562cb\",\n      \"instanceName\" : \"hpkv-demo-002\",\n      \"regionID\" : \"81f7728662dd11ec810800155d307d5b\",\n      \"azName\" : \"az1\",\n      \"projectID\" : \"0\",\n      \"specType\" : \"basic\",\n      \"chargeMode\" : \"prepaid\",\n      \"autoRenew\" : false,\n      \"deployMode\" : \"cce\",\n      \"clusterID\" : \"47281b02f87757478f20b1827c97cadf\",\n      \"nodeList\" : [ {\n        \"nodeID\" : \"ss-12341yd1jr0a3xeu59fq9sve3214\",\n        \"nodeName\" : \"gpu-node-003\"\n      } ],\n      \"storageConfig\" : {\n        \"storageType\" : \"dram\",\n        \"dramSize\" : 32,\n        \"mountPath\" : \"/mnt/hugepages\"\n      },\n      \"instanceStatus\" : \"available\",\n      \"createTime\" : \"2026-06-14 09:00:00\",\n      \"expireTime\" : \"2026-07-14 09:00:00\"\n    } ]\n  },\n  \"message\" : \"SUCCESS\",\n  \"description\" : \"成功\",\n  \"statusCode\" : 800\n}"
+          ]
+        },
+        {
+          "title": "状态码",
+          "type": "table",
+          "content": ""
+        },
+        {
+          "title": "错误码",
+          "type": "table",
+          "content": ""
+        },
+        {
+          "title": "流控信息",
+          "type": "string",
+          "content": [
+            "1000"
+          ]
+        }
+      ]
+    }
+  ]
+}

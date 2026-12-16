@@ -245,3 +245,59 @@ func TestRebuildingIndexedHistoryKeepsNewerVersion(t *testing.T) {
 		}
 	})
 }
+
+// TestStablePluginPromotionRetiresOlderPreviews checks both preview channels,
+// a future beta, an unrelated plugin and a repeated publication.
+func TestStablePluginPromotionRetiresOlderPreviews(t *testing.T) {
+	dir := t.TempDir()
+	previous := registry.Index{Plugins: []registry.Artifact{
+		{Name: "sample", Version: "0.9.0-alpha.2", Channel: "alpha"},
+		{Name: "sample", Version: "1.0.0-beta.7", Channel: "beta"},
+		{Name: "sample", Version: "1.1.0-beta.1", Channel: "beta"},
+		{Name: "other", Version: "1.0.0-beta.3", Channel: "beta"},
+	}}
+	stable := registry.Artifact{Name: "sample", Version: "1.0.0", Channel: "stable"}
+	for pass := range 2 {
+		for i := range previous.Plugins {
+			entry := &previous.Plugins[i]
+			entry.Quality = "reviewed"
+			entry.URL = entry.Name + "-" + entry.Version + ".tar.gz"
+			entry.SHA256 = strings.Repeat("1", 64)
+		}
+		data, err := json.Marshal(previous)
+		if err != nil {
+			t.Fatal(err)
+		}
+		releaseTestFile(t, filepath.Join(dir, "index.json"), string(data))
+		merged, err := mergeRegistryIndex(dir, registry.Index{Plugins: []registry.Artifact{stable}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		versions := registryIndexDocument(merged).Versions
+		if len(merged.Plugins) != 3 || versions["sample"]["stable"] != "1.0.0" || versions["sample"]["beta"] != "1.1.0-beta.1" || versions["other"]["beta"] != "1.0.0-beta.3" {
+			t.Fatalf("pass %d retained the wrong channels: %#v", pass, merged)
+		}
+		previous = merged
+	}
+}
+
+// TestOutOfOrderPreviewAfterPromotion keeps a delayed build from republishing a retired beta.
+func TestOutOfOrderPreviewAfterPromotion(t *testing.T) {
+	dir := t.TempDir()
+	stable := registry.Artifact{Name: "sample", Version: "1.0.0", Channel: "stable", Quality: "reviewed", URL: "sample.tar.gz", SHA256: strings.Repeat("1", 64)}
+	data, err := json.Marshal(registry.Index{Plugins: []registry.Artifact{stable}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	releaseTestFile(t, filepath.Join(dir, "index.json"), string(data))
+	for _, version := range []string{"1.0.0-beta.7", "1.1.0-beta.1"} {
+		preview := registry.Artifact{Name: "sample", Version: version, Channel: "beta"}
+		merged, err := mergeRegistryIndex(dir, registry.Index{Plugins: []registry.Artifact{preview}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, found := merged.Find("sample", "beta"); found != (version == "1.1.0-beta.1") {
+			t.Errorf("unexpected visibility for %s after stable promotion: %v", version, found)
+		}
+	}
+}

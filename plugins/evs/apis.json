@@ -77,7 +77,7 @@
       "content_type": "application/json",
       "body": {
         "regionID": "$profile.region",
-        "snapshotPolicyIDs": "$param.snapshot_policy_ids",
+        "snapshotPolicyID": "$param.snapshot_policy_ids",
         "targetStatus": "$param.target_status"
       },
       "retryable": false
@@ -155,7 +155,13 @@
         "regionID": "$profile.region",
         "snapshotID": "$param.snapshot_id"
       },
-      "retryable": false
+      "retryable": false,
+      "accepted_statuses": [
+        {
+          "code": "900",
+          "required_path": "returnObj.masterOrderID"
+        }
+      ]
     },
     "v4.evs.snapshot.delete": {
       "method": "POST",

@@ -1,6 +1,19 @@
 # Changelog
 
+## 0.1.0-beta.3 - 2026-12-16
+
+### Added
+
+- Create, list and delete dedicated spaces.
+- Support dedicated pool selection, idle capacity, dataset mounts, storage providers and the image project ID.
+
+### Changed
+
+- Update the queue, specification, storage and development machine tables.
+
 ## 0.1.0-beta.2 - 2026-11-24
+
+### Added
 
 - Add development-machine storage updates and SSH configuration for computing jobs.
 

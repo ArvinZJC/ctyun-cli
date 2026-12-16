@@ -1,6 +1,24 @@
 # Changelog
 
+## 0.1.0 - 2026-12-16
+
+### Added
+
+- Show snapshot job and resource details in tables.
+
+### Changed
+
+- Move from the beta channel to stable.
+- Show image timestamps in milliseconds and clarify tag filters and automatic renewal limits.
+
+### Fixed
+
+- Send `snapshotPolicyID` for `--snapshot-policy-ids` and read volume and image results directly from `returnObj`.
+- Accept a pending volume order with status `900` only when the response includes `returnObj.masterOrderID`.
+
 ## 0.1.0-beta.4 - 2026-11-24
+
+### Changed
 
 - Update the source fingerprint for revised upstream guidance on volume creation and attachment. The command interface is unchanged.
 

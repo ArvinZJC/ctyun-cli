@@ -3244,16 +3244,16 @@
           "enum": null,
           "default": "",
           "pattern": "",
-          "description": "根据标签筛选云硬盘，需传入 JSON 字符串格式的数组，每个对象包含 key（标签键）和 value（标签值），key/value 长度 1-128 字符。",
+          "description": "根据标签筛选云硬盘，需传入 JSON 字符串格式的数组，每个对象包含 key（标签键）和 value（标签值），key/value 长度 1-128 字符",
           "descriptions": {
-            "en-GB": "Labels",
-            "en-US": "Labels",
-            "zh-CN": "根据标签筛选云硬盘，需传入 JSON 字符串格式的数组，每个对象包含 key（标签键）和 value（标签值），key/value 长度 1-128 字符。"
+            "en-GB": "Volume Tags",
+            "en-US": "Volume Tags",
+            "zh-CN": "云硬盘标签"
           },
           "help_descriptions": {
-            "en-GB": "JSON array of tag key/value objects encoded as a string; key and value lengths are 1–128 characters; supported only in multi-AZ regions",
-            "en-US": "JSON array of tag key/value objects encoded as a string; key and value lengths are 1–128 characters; supported only in multi-AZ regions",
-            "zh-CN": "标签 key/value 对象数组的 JSON 字符串，键和值长度为 1–128 个字符，仅多可用区资源池支持"
+            "en-GB": "JSON array of tag objects with key and value strings of 1–128 characters",
+            "en-US": "JSON array of tag objects with key and value strings of 1–128 characters",
+            "zh-CN": "标签对象组成的 JSON 数组，key 和 value 各为 1–128 个字符"
           },
           "profile": "",
           "argument": "",
@@ -4579,46 +4579,39 @@
         "job_id_path": "",
         "columns": [
           {
-            "key": "order_id",
-            "path": "orderID",
-            "label_en": "Order ID",
-            "label_zh": "内部订单 ID",
-            "description": "内部订单 ID",
-            "descriptions": {
-              "en-GB": "Internal order ID",
-              "en-US": "Internal order ID",
-              "zh-CN": "内部订单 ID"
-            }
+            "key": "snapshot_job_id",
+            "path": "snapshotJobID",
+            "label_en": "Snapshot Job ID",
+            "label_zh": "快照任务 ID",
+            "description": "异步任务ID。非订单流程创建快照时返回，可通过公共接口/v4/job/info查询该jobID来查看异步任务最终执行结果"
           },
           {
-            "key": "resource_type",
-            "path": "resourceType",
-            "label_en": "Resource Type",
-            "label_zh": "云硬盘快照资源类型 EBS",
-            "description": "云硬盘快照资源类型EBS（只有一种）。",
-            "descriptions": {
-              "zh-CN": "云硬盘快照资源类型EBS（只有一种）。"
-            }
+            "key": "resources",
+            "path": "resources",
+            "label_en": "Resources",
+            "label_zh": "资源列表",
+            "description": "资源明细列表。非订单流程创建快照时返回，仅创建成功时返回，包含快照信息"
           },
           {
-            "key": "snapshot_name",
-            "path": "snapshotName",
-            "label_en": "Snapshot Name",
-            "label_zh": "快照名称",
-            "description": "快照名称。",
-            "descriptions": {
-              "zh-CN": "快照名称。"
-            }
+            "key": "master_order_id",
+            "path": "masterOrderID",
+            "label_en": "Master Order ID",
+            "label_zh": "主订单 ID",
+            "description": "订单ID。仅首次创建快照（订单流程）时返回，可使用该订单号确认快照服务的最终开通状态"
           },
           {
-            "key": "snapshot_id",
-            "path": "snapshotID",
-            "label_en": "Snapshot ID",
-            "label_zh": "快照 ID",
-            "description": "快照ID。",
-            "descriptions": {
-              "zh-CN": "快照ID。"
-            }
+            "key": "master_order_no",
+            "path": "masterOrderNO",
+            "label_en": "Master Order Number",
+            "label_zh": "主订单号",
+            "description": "订单号。仅首次创建快照（订单流程）时返回"
+          },
+          {
+            "key": "region_id",
+            "path": "regionID",
+            "label_en": "Region ID",
+            "label_zh": "资源池 ID",
+            "description": "资源池ID"
           }
         ]
       },
@@ -4632,17 +4625,18 @@
         "snapshotName": "snapshot-001"
       },
       "example_response": {
-        "description": "订单处理中，可使用订单ID查询或使用原clientToken重试下单",
-        "errorCode": "ebs.order.inProgress",
-        "error": "Ebs.Order.InProgress",
-        "details": "",
-        "message": "order in progress",
         "returnObj": {
-          "masterOrderID": "f2533a837273484e93e9bed79f848307",
-          "masterOrderNO": "20221110210941194620",
-          "regionID": "81f7728662dd11ec810800155d307d5b"
+          "snapshotJobID": "aea04b86-6a7e-4224-a1f9-8250b311586e",
+          "resources": [
+            {
+              "snapshotID": "07980423-fde3-4908-9449-6647f89e4b2b"
+            }
+          ]
         },
-        "statusCode": 900
+        "details": "",
+        "message": "SUCCESS",
+        "description": "成功",
+        "statusCode": 800
       }
     },
     {
@@ -6251,8 +6245,14 @@
       ],
       "response": {
         "success_code": "800",
-        "result_path": "httpresult.returnObj",
-        "row_path": "httpresult.returnObj",
+        "accepted_statuses": [
+          {
+            "code": "900",
+            "required_path": "returnObj.masterOrderID"
+          }
+        ],
+        "result_path": "returnObj",
+        "row_path": "returnObj",
         "layout": "vertical",
         "default_columns": [
           "master_order_id",
@@ -6340,19 +6340,32 @@
         "snapshotID": "3f868846-f47f-4619-a5b4-a02e9714f744"
       },
       "example_response": {
-        "httpstatus": 200,
-        "httpresult": {
-          "description": "订单处理中，可使用订单ID查询或使用原clientToken重试下单",
-          "returnObj": {
-            "masterOrderNO": "20220812171600203284",
-            "regionID": "41f64827f25f468595ffa3a5deb5d15d",
-            "masterOrderID": "beacf51a20dd4889bfc99877d89e03e2"
-          },
-          "errorCode": "ebs.order.inProgress",
-          "error": "Ebs.Order.InProgress",
-          "message": "order in progress",
-          "statusCode": 900
-        }
+        "returnObj": {
+          "masterResourceStatus": "started",
+          "regionID": "41f64827f25f468595ffa3a5deb5d15d",
+          "masterOrderID": "beacf51a20dd4889bfc99877d89e03e2",
+          "masterResourceID": "2ec9776a9ad94343b4ece701ce18e688",
+          "masterOrderNO": "20220812171600203284",
+          "resources": [
+            {
+              "orderID": "a71317c1efee48c2b44de52eb9a2d4a7",
+              "status": 2,
+              "isMaster": true,
+              "diskID": "61f69121-4036-4f31-a148-457eb8a45fee",
+              "updateTime": 1660295799000,
+              "itemValue": "10",
+              "startTime": 1660295799000,
+              "createTime": 1660295761000,
+              "masterOrderID": "beacf51a20dd4889bfc99877d89e03e2",
+              "masterResourceID": "2ec9776a9ad94343b4ece701ce18e688",
+              "diskName": "mydisk-0001",
+              "resourceType": "EBS"
+            }
+          ]
+        },
+        "message": "success",
+        "description": "成功",
+        "statusCode": 800
       }
     },
     {
@@ -7472,7 +7485,7 @@
           "example": "41f64827f25f468595ffa3a5deb5d15d"
         },
         {
-          "name": "snapshotPolicyIDs",
+          "name": "snapshotPolicyID",
           "location": "body",
           "required": true,
           "type": "String",
@@ -7562,7 +7575,7 @@
       "dangerous": true,
       "request_example": {
         "regionID": "41f64827f25f468595ffa3a5deb5d15d",
-        "snapshotPolicyIDs": "0ae97ef5-6ee2-44af-9d05-1a509b0a1be6",
+        "snapshotPolicyID": "0ae97ef5-6ee2-44af-9d05-1a509b0a1be6",
         "targetStatus": "activated"
       },
       "example_response": {
@@ -8260,8 +8273,8 @@
       ],
       "response": {
         "success_code": "800",
-        "result_path": "httpresult.returnObj.images",
-        "row_path": "httpresult.returnObj.images",
+        "result_path": "returnObj.images",
+        "row_path": "returnObj.images",
         "default_columns": [
           "image_id",
           "image_name",
@@ -8415,21 +8428,21 @@
           {
             "key": "created_time",
             "path": "createdTime",
-            "label_en": "Created Time",
-            "label_zh": "镜像创建时间",
-            "description": "镜像创建时间，epoch秒数，即从1970-01-01 00:00:00 UTC到当前时间的秒数。",
+            "label_en": "Created (ms)",
+            "label_zh": "创建时间（毫秒）",
+            "description": "镜像创建时间，Unix 时间戳（毫秒）",
             "descriptions": {
-              "zh-CN": "镜像创建时间，epoch秒数，即从1970-01-01 00:00:00 UTC到当前时间的秒数。"
+              "zh-CN": "镜像创建时间，Unix 时间戳（毫秒）"
             }
           },
           {
             "key": "updated_time",
             "path": "updatedTime",
-            "label_en": "Updated Time",
-            "label_zh": "镜像更新时间",
-            "description": "镜像更新时间，epoch秒数，即从1970-01-01 00:00:00 UTC到当前时间的秒数。",
+            "label_en": "Updated (ms)",
+            "label_zh": "更新时间（毫秒）",
+            "description": "镜像更新时间，Unix 时间戳（毫秒）",
             "descriptions": {
-              "zh-CN": "镜像更新时间，epoch秒数，即从1970-01-01 00:00:00 UTC到当前时间的秒数。"
+              "zh-CN": "镜像更新时间，Unix 时间戳（毫秒）"
             }
           },
           {
@@ -8503,40 +8516,37 @@
         "regionID": "81f7728662dd11ec810800155d307d5b"
       },
       "example_response": {
-        "httpstatus": 200,
-        "httpresult": {
-          "returnObj": {
-            "images": [
-              {
-                "maximumRAM": 0,
-                "projectID": "0",
-                "sourceServerID": "",
-                "osType": "",
-                "size": 0,
-                "minimumRAM": 0,
-                "imageID": "ffa5ee40-601d-4a74-b324-f7b3953447f7",
-                "imageName": "img-ebs-83b2",
-                "diskSize": 10,
-                "diskID": "c2383648-94f6-466d-afb7-6079602e2701",
-                "status": "queued",
-                "osDistro": "",
-                "diskFormat": "raw",
-                "description": "this is description",
-                "visibility": "private",
-                "azName": "",
-                "osVersion": "",
-                "containerFormat": "bare",
-                "updatedTime": 1736911488850,
-                "imageType": "data_disk_image",
-                "architecture": "",
-                "createdTime": 1736911487716
-              }
-            ]
-          },
-          "message": "SUCCESS",
-          "description": "成功",
-          "statusCode": 800
-        }
+        "returnObj": {
+          "images": [
+            {
+              "maximumRAM": 0,
+              "projectID": "0",
+              "sourceServerID": "",
+              "osType": "",
+              "size": 0,
+              "minimumRAM": 0,
+              "imageID": "ffa5ee40-601d-4a74-b324-f7b3953447f7",
+              "imageName": "img-ebs-83b2",
+              "diskSize": 10,
+              "diskID": "c2383648-94f6-466d-afb7-6079602e2701",
+              "status": "queued",
+              "osDistro": "",
+              "diskFormat": "raw",
+              "description": "this is description",
+              "visibility": "private",
+              "azName": "",
+              "osVersion": "",
+              "containerFormat": "bare",
+              "updatedTime": 1736911488850,
+              "imageType": "data_disk_image",
+              "architecture": "",
+              "createdTime": 1736911487716
+            }
+          ]
+        },
+        "message": "SUCCESS",
+        "description": "成功",
+        "statusCode": 800
       }
     },
     {
@@ -9604,16 +9614,16 @@
           ],
           "default": "",
           "pattern": "",
-          "description": "是否自动续订：0不续费，1自动续费。",
+          "description": "是否自动续订，取值范围： ● 0：不续费。 ● 1：自动续费。 注：如填写值为1，而不填写autoRenewCycleType和autoRenewCycleCount，则默认开启自动续订且自动续订周期为1个月；如填写值为0，则autoRenewCycleType和autoRenewCycleCount填写无效",
           "descriptions": {
-            "en-GB": "Automatic renewal status: 0 disables renewal and 1 enables it.",
-            "en-US": "Automatic renewal status: 0 disables renewal and 1 enables it.",
-            "zh-CN": "是否自动续订：0不续费，1自动续费。"
+            "en-GB": "Automatic Renewal Status",
+            "en-US": "Automatic Renewal Status",
+            "zh-CN": "自动续订状态"
           },
           "help_descriptions": {
-            "en-GB": "Set to 0 to disable automatic renewal or 1 to enable it.",
-            "en-US": "Set to 0 to disable automatic renewal or 1 to enable it.",
-            "zh-CN": "是否自动续订：0不续费，1自动续费。"
+            "en-GB": "Enable or disable automatic renewal. Enabling it without a term renews for one month. Disabling it ignores the term",
+            "en-US": "Enable or disable automatic renewal. Enabling it without a term renews for one month. Disabling it ignores the term",
+            "zh-CN": "是否自动续订，开启时未指定周期默认续订一个月，关闭时忽略周期设置"
           },
           "profile": "",
           "argument": "",
@@ -9659,16 +9669,16 @@
           "enum": null,
           "default": "1",
           "pattern": "",
-          "description": "订购时长。",
+          "description": "订购时长，该参数需要与autoRenewCycleType一同使用 注：当autoRenewCycleType为month时，取值范围为[1, 11]；当autoRenewCycleType为year时，取值范围为[1, 3]。即按月最大可自动续订11个月，按年最大自动续订3年",
           "descriptions": {
-            "en-GB": "Automatic renewal cycle count.",
-            "en-US": "Automatic renewal cycle count.",
-            "zh-CN": "订购时长。"
+            "en-GB": "Automatic Renewal Period",
+            "en-US": "Automatic Renewal Period",
+            "zh-CN": "自动续订时长"
           },
           "help_descriptions": {
-            "en-GB": "Number of renewal cycles",
-            "en-US": "Number of renewal cycles",
-            "zh-CN": "订购时长。"
+            "en-GB": "Renewal term of 1–11 months or 1–3 years, used with --auto-renew-cycle-type",
+            "en-US": "Renewal term of 1–11 months or 1–3 years, used with --auto-renew-cycle-type",
+            "zh-CN": "自动续订周期数，按月为 1–11，按年为 1–3，与 --auto-renew-cycle-type 一起使用"
           },
           "profile": "",
           "argument": "",

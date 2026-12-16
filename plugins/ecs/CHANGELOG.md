@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.1.0 - 2026-12-16
+
+### Added
+
+- Filter flavours by spot instance support with `--support-spot`.
+- Add `--kae-enable` and `--install-erdma-stack` for instance creation, cloning and rebuilding. When creating an instance from a snapshot, support `--install-erdma-stack`, `--user-name` and `--trusted-system`.
+- Show additional flavour, instance and launch template details in tables.
+
+### Changed
+
+- Move from the beta channel to stable.
+- Make `--snapshot-description` optional when updating a snapshot and `--delete-snap-with-ebs` optional when deleting a volume.
+
+### Fixed
+
+- Send `--spot-price-limit` as a number when cloning an instance and correct the table for billing conversion results.
+
 ## 0.1.0-beta.7 - 2026-11-26
 
 ### Changed

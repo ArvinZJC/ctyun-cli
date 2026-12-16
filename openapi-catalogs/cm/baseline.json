@@ -10903,19 +10903,24 @@
           "location": "body",
           "required": true,
           "type": "String",
-          "enum": null,
+          "enum": [
+            "http",
+            "ping",
+            "mtr",
+            "traceroute"
+          ],
           "default": "",
           "pattern": "",
           "description": "本参数表示拨测任务类型。取值范围： http：http探测。 ping：ping探测。 mtr：mtr探测。 traceroute：traceroute探测。 根据以上范围取值",
           "descriptions": {
-            "en-GB": "Type",
-            "en-US": "Type",
-            "zh-CN": "本参数表示拨测任务类型。取值范围： http：http探测。 ping：ping探测。 mtr：mtr探测。 traceroute：traceroute探测。 根据以上范围取值"
+            "en-GB": "Probe type",
+            "en-US": "Probe type",
+            "zh-CN": "拨测任务类型"
           },
           "help_descriptions": {
-            "en-GB": "Type",
-            "en-US": "Type",
-            "zh-CN": "本参数表示拨测任务类型"
+            "en-GB": "Probe type",
+            "en-US": "Probe type",
+            "zh-CN": "拨测任务类型"
           },
           "profile": "",
           "argument": "",
@@ -14519,15 +14524,15 @@
         "schema_version": 1,
         "status": 200,
         "headers": null,
-        "body_base64": "eyJzdGF0dXNDb2RlIjogODAwLCAicmV0dXJuT2JqIjogeyJtb25nb0lEIjogIjYzNWE0YTM4NjliZGM4NDFhYjA0OTVkZCIsICJJRCI6ICIxIiwgIm5hbWUiOiAiTmVpTWVuZyIsICJoZXJtZXNSZWdpb24iOiAibmVpbWVuZ2F6XzAzIiwgInBvc2l0aW9uIjogIuWGheiSmSIsICJzdGF0dXMiOiB0cnVlfSwgImVycm9yQ29kZSI6ICIiLCAibWVzc2FnZSI6ICJTdWNjZXNzIiwgIm1zZ0Rlc2MiOiAi5oiQ5YqfIn0="
+        "body_base64": "eyJzdGF0dXNDb2RlIjogODAwLCAicmV0dXJuT2JqIjogeyJyZXN1bHQiOiBbeyJwb2ludElEIjogImRkZCIsICJkYXRhIjogW3sidmFsdWUiOiAwLCAic2FtcGxpbmdUaW1lIjogMTcwMDYyOTc0OX0sIHsidmFsdWUiOiAwLCAic2FtcGxpbmdUaW1lIjogMTcwMDYzMzM0OX1dfV19LCAiZXJyb3JDb2RlIjogIiIsICJtZXNzYWdlIjogIlN1Y2Nlc3MiLCAibXNnRGVzYyI6ICLmiJDlip8ifQ=="
       },
       "id": "cm.site.probe.show",
       "api_id": "6285",
       "title": "站点监控：探测节点：查询详情",
       "description": {
-        "en-GB": "Show site monitoring probe locations",
-        "en-US": "Show site monitoring probe locations",
-        "zh-CN": "站点监控：探测节点：查询详情"
+        "en-GB": "Show probe anomalies for a site monitoring task",
+        "en-US": "Show probe anomalies for a site monitoring task",
+        "zh-CN": "查询站点监控任务的探测点异常详情"
       },
       "category": "site",
       "command_path": [
@@ -14543,56 +14548,30 @@
       "examples": [],
       "parameters": [
         {
-          "name": "name",
+          "name": "taskID",
           "location": "query",
           "required": true,
           "type": "String",
           "enum": null,
           "default": "",
           "pattern": "",
-          "description": "探测节点名称",
-          "descriptions": {
-            "en-GB": "Name",
-            "en-US": "Name",
-            "zh-CN": "探测节点名称"
-          },
-          "help_descriptions": {
-            "en-GB": "Name",
-            "en-US": "Name",
-            "zh-CN": "探测节点名称"
-          },
-          "profile": "",
-          "argument": "",
-          "cli_name": "name",
-          "cli_flag": "name",
-          "table_target": "",
-          "example": "NeiMeng"
-        },
-        {
-          "name": "taskID",
-          "location": "body",
-          "required": false,
-          "type": "String",
-          "enum": null,
-          "default": "",
-          "pattern": "",
           "description": "站点任务ID",
           "descriptions": {
-            "en-GB": "Task ID",
-            "en-US": "Task ID",
-            "zh-CN": "站点任务ID"
+            "en-GB": "Site monitoring task ID",
+            "en-US": "Site monitoring task ID",
+            "zh-CN": "站点监控任务 ID"
           },
           "help_descriptions": {
-            "en-GB": "Task ID",
-            "en-US": "Task ID",
-            "zh-CN": "站点任务ID"
+            "en-GB": "Site monitoring task ID",
+            "en-US": "Site monitoring task ID",
+            "zh-CN": "站点监控任务 ID"
           },
           "profile": "",
           "argument": "",
           "cli_name": "task_id",
           "cli_flag": "task-id",
           "table_target": "",
-          "example": "64ea1664-4347-558e-9bc6-651341c2fa15\t"
+          "example": "64ea1664-4347-558e-9bc6-651341c2fa15"
         }
       ],
       "response": {
@@ -14613,60 +14592,23 @@
           ]
         },
         "success_code": "800",
-        "result_path": "returnObj",
-        "row_path": "returnObj",
-        "layout": "vertical",
-        "default_columns": [
-          "mongo_id",
-          "id",
-          "name",
-          "hermes_region",
-          "position",
-          "status"
-        ],
+        "result_path": "returnObj.result",
+        "row_path": "returnObj.result",
         "job_id_path": "",
         "columns": [
           {
-            "key": "mongo_id",
-            "path": "mongoID",
-            "label_en": "Mongo ID",
-            "label_zh": "数据库 ID",
-            "description": "数据库ID"
+            "key": "point_id",
+            "path": "pointID",
+            "label_en": "Probe Point ID",
+            "label_zh": "探测点 ID",
+            "description": "探测节点ID"
           },
           {
-            "key": "id",
-            "path": "ID",
-            "label_en": "ID",
-            "label_zh": "探测节点唯一 ID",
-            "description": "探测节点唯一ID"
-          },
-          {
-            "key": "name",
-            "path": "name",
-            "label_en": "Name",
-            "label_zh": "探测节点名称",
-            "description": "探测节点名称"
-          },
-          {
-            "key": "hermes_region",
-            "path": "hermesRegion",
-            "label_en": "Hermes Region",
-            "label_zh": "地域名称",
-            "description": "region名称"
-          },
-          {
-            "key": "position",
-            "path": "position",
-            "label_en": "Position",
-            "label_zh": "探测节点区域",
-            "description": "探测节点区域"
-          },
-          {
-            "key": "status",
-            "path": "status",
-            "label_en": "Status",
-            "label_zh": "状态",
-            "description": "探测节点是否可用"
+            "key": "data",
+            "path": "data",
+            "label_en": "Samples",
+            "label_zh": "采样数据",
+            "description": "探测点异常统计信息"
           }
         ]
       },
@@ -17514,19 +17456,24 @@
           "location": "query",
           "required": false,
           "type": "String",
-          "enum": null,
+          "enum": [
+            "http",
+            "ping",
+            "tcp",
+            "udp"
+          ],
           "default": "",
           "pattern": "",
           "description": "本参数表示探测类型。取值范围： http：http探测。 ping：ping探测。 tcp：tcp探测。 udp：udp探测。 根据以上范围取值",
           "descriptions": {
-            "en-GB": "Protocol",
-            "en-US": "Protocol",
-            "zh-CN": "本参数表示探测类型。取值范围： http：http探测。 ping：ping探测。 tcp：tcp探测。 udp：udp探测。 根据以上范围取值"
+            "en-GB": "Probe protocol",
+            "en-US": "Probe protocol",
+            "zh-CN": "探测协议"
           },
           "help_descriptions": {
-            "en-GB": "Protocol",
-            "en-US": "Protocol",
-            "zh-CN": "本参数表示探测类型"
+            "en-GB": "Probe protocol",
+            "en-US": "Probe protocol",
+            "zh-CN": "探测协议"
           },
           "profile": "",
           "argument": "",
@@ -18938,7 +18885,7 @@
         "schema_version": 1,
         "status": 200,
         "headers": null,
-        "body_base64": "eyJzdGF0dXNDb2RlIjogODAwLCAicmV0dXJuT2JqIjogeyJzaXRlSUQiOiAiNjRlYTE2NjQtNDM0Ny01NThlLTliYzYtNjUxMzQxYzJmYTE1In0sICJlcnJvckNvZGUiOiAiIiwgIm1lc3NhZ2UiOiAiU3VjY2VzcyIsICJtc2dEZXNjIjogIuaIkOWKnyJ9"
+        "body_base64": "eyJzdGF0dXNDb2RlIjogODAwLCAicmV0dXJuT2JqIjogeyJ0YXNrSUQiOiAiNjRlYTE2NjQtNDM0Ny01NThlLTliYzYtNjUxMzQxYzJmYTE1In0sICJlcnJvckNvZGUiOiAiIiwgIm1lc3NhZ2UiOiAiU3VjY2VzcyIsICJtc2dEZXNjIjogIuaIkOWKnyJ9"
       },
       "id": "cm.site.task.update",
       "api_id": "6269",
@@ -18962,75 +18909,29 @@
       "examples": [],
       "parameters": [
         {
-          "name": "siteID",
-          "location": "body",
-          "required": true,
-          "type": "String",
-          "enum": null,
-          "default": "",
-          "pattern": "",
-          "description": "站点监控任务ID",
-          "descriptions": {
-            "en-GB": "Site ID",
-            "en-US": "Site ID",
-            "zh-CN": "站点监控任务ID"
-          },
-          "help_descriptions": {
-            "en-GB": "Site ID",
-            "en-US": "Site ID",
-            "zh-CN": "站点监控任务ID"
-          },
-          "profile": "",
-          "argument": "",
-          "cli_name": "site_id",
-          "cli_flag": "site-id",
-          "table_target": "",
-          "example": "64ea1664-4347-558e-9bc6-651341c2fa15"
-        },
-        {
-          "name": "name",
-          "location": "body",
-          "required": true,
-          "type": "String",
-          "enum": null,
-          "default": "",
-          "pattern": "",
-          "description": "站点监控任务名称，支持中英文",
-          "descriptions": {
-            "en-GB": "Name",
-            "en-US": "Name",
-            "zh-CN": "站点监控任务名称，支持中英文"
-          },
-          "help_descriptions": {
-            "en-GB": "Name",
-            "en-US": "Name",
-            "zh-CN": "站点监控任务名称，支持中英文"
-          },
-          "profile": "",
-          "argument": "",
-          "cli_name": "name",
-          "cli_flag": "name",
-          "table_target": "",
-          "example": "siteMonitor1-修改"
-        },
-        {
           "name": "protocol",
           "location": "body",
           "required": true,
           "type": "String",
-          "enum": null,
+          "enum": [
+            "http",
+            "ping",
+            "tcp",
+            "udp",
+            "pagehttp"
+          ],
           "default": "",
           "pattern": "",
-          "description": "本参数表示探测类型。取值范围： http：http探测。 ping：ping探测。 tcp：tcp探测。 udp：udp探测。 根据以上范围取值",
+          "description": "本参数表示探测类型。取值范围： http：http探测。 ping：ping探测。 tcp：tcp探测。 udp：udp探测。 pagehttp：浏览器探测。 根据以上范围取值",
           "descriptions": {
-            "en-GB": "Protocol",
-            "en-US": "Protocol",
-            "zh-CN": "本参数表示探测类型。取值范围： http：http探测。 ping：ping探测。 tcp：tcp探测。 udp：udp探测。 根据以上范围取值"
+            "en-GB": "Probe protocol",
+            "en-US": "Probe protocol",
+            "zh-CN": "探测协议"
           },
           "help_descriptions": {
-            "en-GB": "Protocol",
-            "en-US": "Protocol",
-            "zh-CN": "本参数表示探测类型"
+            "en-GB": "Probe protocol",
+            "en-US": "Probe protocol",
+            "zh-CN": "探测协议"
           },
           "profile": "",
           "argument": "",
@@ -19070,19 +18971,24 @@
           "location": "body",
           "required": true,
           "type": "Integer",
-          "enum": null,
+          "enum": [
+            "60",
+            "300",
+            "1200",
+            "1800"
+          ],
           "default": "",
           "pattern": "",
-          "description": "探测间隔，单位秒",
+          "description": "本参数表示探测间隔，单位秒。取值范围： 60：60s。 300：300s。 1200：1200s。 1800：1800s。 根据以上范围取值",
           "descriptions": {
-            "en-GB": "Eval Interval",
-            "en-US": "Eval Interval",
-            "zh-CN": "探测间隔，单位秒"
+            "en-GB": "Probe interval in seconds",
+            "en-US": "Probe interval in seconds",
+            "zh-CN": "探测间隔（秒）"
           },
           "help_descriptions": {
-            "en-GB": "Eval Interval",
-            "en-US": "Eval Interval",
-            "zh-CN": "探测间隔，单位秒"
+            "en-GB": "Probe interval in seconds",
+            "en-US": "Probe interval in seconds",
+            "zh-CN": "探测间隔（秒）"
           },
           "profile": "",
           "argument": "",
@@ -19099,21 +19005,98 @@
           "enum": null,
           "default": "",
           "pattern": "",
-          "description": "探测节点列表，如['East_China','North_China']，可用探测节点可通过探测节点：查询列表接口获取",
+          "description": "探测节点ID列表，如['1','2']，可用探测节点ID可通过探测节点：查询列表接口获取",
           "descriptions": {
-            "en-GB": "Probe Point as a JSON array",
-            "en-US": "Probe Point as a JSON array",
-            "zh-CN": "探测节点列表，如['East_China','North_China']，可用探测节点可通过探测节点：查询列表接口获取"
+            "en-GB": "Probe point IDs",
+            "en-US": "Probe point IDs",
+            "zh-CN": "探测节点 ID 列表"
           },
           "help_descriptions": {
-            "en-GB": "Probe Point as a JSON array",
-            "en-US": "Probe Point as a JSON array",
-            "zh-CN": "探测节点列表，如['East_China','North_China']，可用探测节点可通过探测节点：查询列表接口获取"
+            "en-GB": "Probe point IDs",
+            "en-US": "Probe point IDs",
+            "zh-CN": "探测节点 ID 列表"
           },
           "profile": "",
           "argument": "",
           "cli_name": "probe_point",
           "cli_flag": "probe-point",
+          "table_target": ""
+        },
+        {
+          "name": "taskID",
+          "location": "body",
+          "required": true,
+          "type": "String",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "站点监控任务ID",
+          "descriptions": {
+            "en-GB": "Site monitoring task ID",
+            "en-US": "Site monitoring task ID",
+            "zh-CN": "站点监控任务 ID"
+          },
+          "help_descriptions": {
+            "en-GB": "Site monitoring task ID",
+            "en-US": "Site monitoring task ID",
+            "zh-CN": "站点监控任务 ID"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "task_id",
+          "cli_flag": "task-id",
+          "table_target": "",
+          "example": "64ea1664-4347-558e-9bc6-651341c2fa15"
+        },
+        {
+          "name": "taskName",
+          "location": "body",
+          "required": true,
+          "type": "String",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "站点监控任务名称，2-40个字符",
+          "descriptions": {
+            "en-GB": "Task name (2–40 characters)",
+            "en-US": "Task name (2–40 characters)",
+            "zh-CN": "任务名称（2–40 个字符）"
+          },
+          "help_descriptions": {
+            "en-GB": "Task name (2–40 characters)",
+            "en-US": "Task name (2–40 characters)",
+            "zh-CN": "任务名称（2–40 个字符）"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "task_name",
+          "cli_flag": "task-name",
+          "table_target": "",
+          "example": "siteMonitor1-修改"
+        },
+        {
+          "name": "options",
+          "location": "body",
+          "required": false,
+          "type": "Object",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "拨测参数",
+          "descriptions": {
+            "en-GB": "Probe settings as a JSON object",
+            "en-US": "Probe settings as a JSON object",
+            "zh-CN": "拨测参数（JSON 对象）"
+          },
+          "help_descriptions": {
+            "en-GB": "Probe settings as a JSON object",
+            "en-US": "Probe settings as a JSON object",
+            "zh-CN": "拨测参数（JSON 对象）"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "options",
+          "cli_flag": "options",
           "table_target": ""
         }
       ],
@@ -19138,30 +19121,27 @@
         "result_path": "returnObj",
         "row_path": "returnObj",
         "layout": "vertical",
-        "default_columns": [
-          "site_id"
-        ],
         "job_id_path": "",
         "columns": [
           {
-            "key": "site_id",
-            "path": "siteID",
-            "label_en": "Site ID",
-            "label_zh": "站点监控任务 ID",
+            "key": "task_id",
+            "path": "taskID",
+            "label_en": "Task ID",
+            "label_zh": "任务 ID",
             "description": "站点监控任务ID"
           }
         ]
       },
       "dangerous": true,
       "request_example": {
-        "address": "http: //www.baidu.com",
+        "address": "http://www.baidu.com",
         "evalInterval": 60,
-        "name": "siteMonitor1-修改",
         "probePoint": [
-          "NeiMeng"
+          "1"
         ],
         "protocol": "http",
-        "siteID": "64ea1664-4347-558e-9bc6-651341c2fa15"
+        "taskID": "64ea1664-4347-558e-9bc6-651341c2fa15",
+        "taskName": "siteMonitor1-修改"
       },
       "example_response": null
     },
@@ -21618,7 +21598,7 @@
         "schema_version": 1,
         "status": 200,
         "headers": null,
-        "body_base64": "eyJzdGF0dXNDb2RlIjogODAwLCAicmV0dXJuT2JqIjogeyJzaXRlSUQiOiAiNjRlYTE2NjQtNDM0Ny01NThlLTliYzYtNjUxMzQxYzJmYTE1In0sICJlcnJvckNvZGUiOiAiIiwgIm1lc3NhZ2UiOiAiU3VjY2VzcyIsICJtc2dEZXNjIjogIuaIkOWKnyJ9"
+        "body_base64": "eyJzdGF0dXNDb2RlIjogODAwLCAicmV0dXJuT2JqIjogeyJ0YXNrSUQiOiAiNjRlYTE2NjQtNDM0Ny01NThlLTliYzYtNjUxMzQxYzJmYTE1In0sICJlcnJvckNvZGUiOiAiIiwgIm1lc3NhZ2UiOiAiU3VjY2VzcyIsICJtc2dEZXNjIjogIuaIkOWKnyJ9"
       },
       "id": "cm.site.task.create",
       "api_id": "6260",
@@ -21672,19 +21652,25 @@
           "location": "body",
           "required": true,
           "type": "String",
-          "enum": null,
+          "enum": [
+            "http",
+            "ping",
+            "tcp",
+            "udp",
+            "pagehttp"
+          ],
           "default": "",
           "pattern": "",
           "description": "本参数表示探测类型。取值范围： http：http探测。 ping：ping探测。 tcp：tcp探测。 udp：udp探测。 pagehttp：浏览器探测。 根据以上范围取值",
           "descriptions": {
-            "en-GB": "Protocol",
-            "en-US": "Protocol",
-            "zh-CN": "本参数表示探测类型。取值范围： http：http探测。 ping：ping探测。 tcp：tcp探测。 udp：udp探测。 pagehttp：浏览器探测。 根据以上范围取值"
+            "en-GB": "Probe protocol",
+            "en-US": "Probe protocol",
+            "zh-CN": "探测协议"
           },
           "help_descriptions": {
-            "en-GB": "Protocol",
-            "en-US": "Protocol",
-            "zh-CN": "本参数表示探测类型"
+            "en-GB": "Probe protocol",
+            "en-US": "Probe protocol",
+            "zh-CN": "探测协议"
           },
           "profile": "",
           "argument": "",
@@ -21724,19 +21710,24 @@
           "location": "body",
           "required": true,
           "type": "Integer",
-          "enum": null,
+          "enum": [
+            "60",
+            "300",
+            "1200",
+            "1800"
+          ],
           "default": "",
           "pattern": "",
-          "description": "探测间隔，单位秒",
+          "description": "本参数表示探测间隔，单位秒。取值范围： 60：60s。 300：300s。 1200：1200s。 1800：1800s。 根据以上范围取值",
           "descriptions": {
-            "en-GB": "Eval Interval",
-            "en-US": "Eval Interval",
-            "zh-CN": "探测间隔，单位秒"
+            "en-GB": "Probe interval in seconds",
+            "en-US": "Probe interval in seconds",
+            "zh-CN": "探测间隔（秒）"
           },
           "help_descriptions": {
-            "en-GB": "Eval Interval",
-            "en-US": "Eval Interval",
-            "zh-CN": "探测间隔，单位秒"
+            "en-GB": "Probe interval in seconds",
+            "en-US": "Probe interval in seconds",
+            "zh-CN": "探测间隔（秒）"
           },
           "profile": "",
           "argument": "",
@@ -21753,16 +21744,16 @@
           "enum": null,
           "default": "",
           "pattern": "",
-          "description": "探测节点列表，如['East_China','North_China']，可用探测节点可通过探测节点：查询列表接口获取",
+          "description": "探测节点ID列表，如['725878ba-2253-891f-a4ff-aaaaaaaaaaaa','725878ba-2253-891f-a4ff-bbbbbbbbbbbb']，可用探测节点ID可通过探测节点：查询列表接口获取",
           "descriptions": {
-            "en-GB": "Probe Point as a JSON array",
-            "en-US": "Probe Point as a JSON array",
-            "zh-CN": "探测节点列表，如['East_China','North_China']，可用探测节点可通过探测节点：查询列表接口获取"
+            "en-GB": "Probe point IDs",
+            "en-US": "Probe point IDs",
+            "zh-CN": "探测节点 ID 列表"
           },
           "help_descriptions": {
-            "en-GB": "Probe Point as a JSON array",
-            "en-US": "Probe Point as a JSON array",
-            "zh-CN": "探测节点列表，如['East_China','North_China']，可用探测节点可通过探测节点：查询列表接口获取"
+            "en-GB": "Probe point IDs",
+            "en-US": "Probe point IDs",
+            "zh-CN": "探测节点 ID 列表"
           },
           "profile": "",
           "argument": "",
@@ -21818,29 +21809,26 @@
         "result_path": "returnObj",
         "row_path": "returnObj",
         "layout": "vertical",
-        "default_columns": [
-          "site_id"
-        ],
         "job_id_path": "",
         "columns": [
           {
-            "key": "site_id",
-            "path": "siteID",
-            "label_en": "Site ID",
-            "label_zh": "站点监控任务 ID",
+            "key": "task_id",
+            "path": "taskID",
+            "label_en": "Task ID",
+            "label_zh": "任务 ID",
             "description": "站点监控任务ID"
           }
         ]
       },
       "dangerous": true,
       "request_example": {
-        "address": "http: //www.ctyun.cn",
+        "address": "http://www.baidu.com",
         "evalInterval": 60,
-        "name": "siteMonitor1-示例",
         "probePoint": [
-          "NeiMeng"
+          "725878ba-2253-891f-a4ff-aaaaaaaaaaaa"
         ],
-        "protocol": "http"
+        "protocol": "http",
+        "taskName": "siteMonitor1-示例"
       },
       "example_response": null
     },
@@ -30649,16 +30637,16 @@
           ],
           "default": "",
           "pattern": "",
-          "description": "本参数表示是否自动支付，默认值false，取值范围： true：自动支付。 false：不是自动支付。 根据以上范围取值",
+          "description": "本参数表示是否自动支付，默认值false，取值范围： true：自动支付。 false：不是自动支付。 根据以上范围取值，按量计费时为true",
           "descriptions": {
-            "en-GB": "Auto Pay",
-            "en-US": "Auto Pay",
-            "zh-CN": "本参数表示是否自动支付，默认值false，取值范围： true：自动支付。 false：不是自动支付。 根据以上范围取值"
+            "en-GB": "Pay automatically, required for pay-as-you-go billing",
+            "en-US": "Pay automatically, required for pay-as-you-go billing",
+            "zh-CN": "是否自动支付，按量计费时须设为 true"
           },
           "help_descriptions": {
-            "en-GB": "Auto Pay",
-            "en-US": "Auto Pay",
-            "zh-CN": "本参数表示是否自动支付，默认值false，取值范围： true：自动支付"
+            "en-GB": "Pay automatically, required for pay-as-you-go billing",
+            "en-US": "Pay automatically, required for pay-as-you-go billing",
+            "zh-CN": "是否自动支付，按量计费时须设为 true"
           },
           "profile": "",
           "argument": "",
@@ -30704,16 +30692,16 @@
           ],
           "default": "",
           "pattern": "",
-          "description": "是否按需",
+          "description": "是否按量计费",
           "descriptions": {
-            "en-GB": "Is On Demand",
-            "en-US": "Is On Demand",
-            "zh-CN": "是否按需"
+            "en-GB": "Use pay-as-you-go billing",
+            "en-US": "Use pay-as-you-go billing",
+            "zh-CN": "是否按量计费"
           },
           "help_descriptions": {
-            "en-GB": "Is On Demand",
-            "en-US": "Is On Demand",
-            "zh-CN": "是否按需"
+            "en-GB": "Use pay-as-you-go billing",
+            "en-US": "Use pay-as-you-go billing",
+            "zh-CN": "是否按量计费"
           },
           "profile": "",
           "argument": "",
@@ -37245,6 +37233,909 @@
         "msgDesc": "成功",
         "description": "成功"
       }
+    },
+    {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "eyJzdGF0dXNDb2RlIjogODAwLCAicmV0dXJuT2JqIjogeyJyZWdpb25MaXN0IjogW3sicmVnaW9uSUQiOiAiODFmNzcyODY2MmRkMTFlYzgxMDgwMDE1NWQzMDdkNWIiLCAicmVnaW9uTmFtZSI6ICLlhoXokpk4In1dfSwgImVycm9yQ29kZSI6ICIiLCAibWVzc2FnZSI6ICJTdWNjZXNzIiwgIm1zZ0Rlc2MiOiAi5oiQ5YqfIn0="
+      },
+      "id": "cm.product.region.list",
+      "api_id": "24799",
+      "title": "云监控：查询产品支持的资源池列表",
+      "description": {
+        "en-GB": "List regions supported by a monitored product",
+        "en-US": "List regions supported by a monitored product",
+        "zh-CN": "查询监控产品支持的资源池"
+      },
+      "category": "product",
+      "command_path": [
+        "product",
+        "region",
+        "list"
+      ],
+      "method": "GET",
+      "path": "/v4/monitor/product/query-support-region",
+      "content_type": "application/json",
+      "docs_url": "https://eop.ctyun.cn/ebp/ctapiDocument/search?sid=22&vid=84&data=90&api=24799&isNormal=1",
+      "retryable": true,
+      "examples": [],
+      "parameters": [
+        {
+          "name": "productSwitchKey",
+          "location": "query",
+          "required": true,
+          "type": "String",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "产品开关",
+          "descriptions": {
+            "en-GB": "Product switch key",
+            "en-US": "Product switch key",
+            "zh-CN": "产品开关键值"
+          },
+          "help_descriptions": {
+            "en-GB": "Product switch key",
+            "en-US": "Product switch key",
+            "zh-CN": "产品开关键值"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "product_switch_key",
+          "cli_flag": "product-switch-key",
+          "table_target": "",
+          "example": "ecs"
+        }
+      ],
+      "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "800"
+              ]
+            }
+          ]
+        },
+        "success_code": "800",
+        "result_path": "returnObj.regionList",
+        "row_path": "returnObj.regionList",
+        "job_id_path": "",
+        "columns": [
+          {
+            "key": "region_id",
+            "path": "regionID",
+            "label_en": "Region ID",
+            "label_zh": "资源池 ID",
+            "description": "资源池ID"
+          },
+          {
+            "key": "region_name",
+            "path": "regionName",
+            "label_en": "Region Name",
+            "label_zh": "资源池名称",
+            "description": "资源池名称"
+          }
+        ]
+      },
+      "dangerous": false,
+      "example_response": null
+    },
+    {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "eyJzdGF0dXNDb2RlIjogODAwLCAicmV0dXJuT2JqIjogeyJ0b3RhbENvdW50IjogMSwgInRvdGFsUGFnZSI6IDEsICJjdXJyZW50Q291bnQiOiAxLCAiZXZlbnRMaXN0IjogW3sidGFza0lEIjogImEwNjEyYmMzLTJjOGItNDNjNS05MTkzLTk3YmY4NTAxZGExNSIsICJ0aW1lIjogIjIwMjUtMDUtMDkgMTc6MjU6MTciLCAibmFtZSI6ICJETlPop6PmnpDlpLHotKUiLCAiZGVzY3JpcHRpb24iOiAi572R57uc5byC5bi4IiwgInBvaW50SUQiOiAiMiIsICJwb2ludE5hbWUiOiAi5oiQ6YO9IiwgInBvaW50SVAiOiAiMTI3LjAuMC4xIiwgInRhcmdldEFkZHIiOiAiaHR0cHM6Ly93d3cuY3R5dW4uY24vIiwgInRhcmdldElQIjogIiIsICJkbnNTZXJ2ZXIiOiAiMTE0LjExNC4xMTQuMTE0IiwgInJlc3BvbnNlVGltZSI6ICIxODAuODBtcyIsICJlcnJDb2RlIjogNjE3LCAiZGV0YWlsIjogeyJ0YXNrSUQiOiAiYzhjM2JiN2ItN2JiZS00ZjM3LWJiOWUtZWUwODRiZWFiZGE5IiwgInBvaW50SUQiOiAiMiIsICJ0YXJnZXRBZGRyIjogImh0dHBzOi8vd3d3LmN0eXVuLmNuLyIsICJ0YXJnZXRJUCI6ICIiLCAiYWNjb3VudElEIjogIiIsICJwcm90b2NvbCI6ICJodHRwIiwgImludGVydmFsIjogNjAsICJlcnJDb2RlIjogNjE3LCAiZXJyIjogIue9kee7nOW8guW4uCIsICJkbnNTZXJ2ZXIiOiAiMTE0LjExNC4xMTQuMTE0IiwgImRuc0hpamFja1doaXRlTGlzdCI6ICIiLCAicmVzcG9uc2VUaW1lIjogIiJ9fV19LCAiZXJyb3JDb2RlIjogIiIsICJtZXNzYWdlIjogIlN1Y2Nlc3MiLCAibXNnRGVzYyI6ICLmiJDlip8ifQ=="
+      },
+      "id": "cm.site.event.list",
+      "api_id": "24820",
+      "title": "站点监控任务：查询事件",
+      "description": {
+        "en-GB": "List events for a site monitoring task",
+        "en-US": "List events for a site monitoring task",
+        "zh-CN": "查询站点监控任务事件"
+      },
+      "category": "site",
+      "command_path": [
+        "site",
+        "event",
+        "list"
+      ],
+      "method": "POST",
+      "path": "/v4/monitor/query-site-event",
+      "content_type": "application/json",
+      "docs_url": "https://eop.ctyun.cn/ebp/ctapiDocument/search?sid=22&vid=84&data=90&api=24820&isNormal=1",
+      "retryable": true,
+      "examples": [],
+      "parameters": [
+        {
+          "name": "taskID",
+          "location": "body",
+          "required": true,
+          "type": "String",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "站点监控任务 ID",
+          "descriptions": {
+            "en-GB": "Site monitoring task ID",
+            "en-US": "Site monitoring task ID",
+            "zh-CN": "站点监控任务 ID"
+          },
+          "help_descriptions": {
+            "en-GB": "Site monitoring task ID",
+            "en-US": "Site monitoring task ID",
+            "zh-CN": "站点监控任务 ID"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "task_id",
+          "cli_flag": "task-id",
+          "table_target": "",
+          "example": "a0612bc3-2c8b-43c5-9193-97bf8501da15"
+        },
+        {
+          "name": "startTime",
+          "location": "body",
+          "required": true,
+          "type": "Integer",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "查询起始时间戳，秒级",
+          "descriptions": {
+            "en-GB": "Start time in Unix seconds",
+            "en-US": "Start time in Unix seconds",
+            "zh-CN": "开始时间（Unix 时间戳，秒）"
+          },
+          "help_descriptions": {
+            "en-GB": "Start time in Unix seconds",
+            "en-US": "Start time in Unix seconds",
+            "zh-CN": "开始时间（Unix 时间戳，秒）"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "start_time",
+          "cli_flag": "start-time",
+          "table_target": "",
+          "example": 1746782134
+        },
+        {
+          "name": "endTime",
+          "location": "body",
+          "required": true,
+          "type": "Integer",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "查询截止时间戳，秒级",
+          "descriptions": {
+            "en-GB": "End time in Unix seconds",
+            "en-US": "End time in Unix seconds",
+            "zh-CN": "结束时间（Unix 时间戳，秒）"
+          },
+          "help_descriptions": {
+            "en-GB": "End time in Unix seconds",
+            "en-US": "End time in Unix seconds",
+            "zh-CN": "结束时间（Unix 时间戳，秒）"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "end_time",
+          "cli_flag": "end-time",
+          "table_target": "",
+          "example": 1746785734
+        },
+        {
+          "name": "pageNo",
+          "location": "body",
+          "required": false,
+          "type": "Integer",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "页码，默认为1",
+          "descriptions": {
+            "en-GB": "Page number (default 1)",
+            "en-US": "Page number (default 1)",
+            "zh-CN": "页码（默认 1）"
+          },
+          "help_descriptions": {
+            "en-GB": "Page number (default 1)",
+            "en-US": "Page number (default 1)",
+            "zh-CN": "页码（默认 1）"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "page_no",
+          "cli_flag": "page-no",
+          "table_target": "",
+          "example": 1
+        },
+        {
+          "name": "pageSize",
+          "location": "body",
+          "required": false,
+          "type": "Integer",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "页大小，默认为10",
+          "descriptions": {
+            "en-GB": "Events per page (default 10)",
+            "en-US": "Events per page (default 10)",
+            "zh-CN": "每页事件数（默认 10）"
+          },
+          "help_descriptions": {
+            "en-GB": "Events per page (default 10)",
+            "en-US": "Events per page (default 10)",
+            "zh-CN": "每页事件数（默认 10）"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "page_size",
+          "cli_flag": "page-size",
+          "table_target": "",
+          "example": 10
+        }
+      ],
+      "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "800"
+              ]
+            }
+          ]
+        },
+        "success_code": "800",
+        "result_path": "returnObj.eventList",
+        "row_path": "returnObj.eventList",
+        "default_columns": [
+          "task_id",
+          "time",
+          "name",
+          "point_name",
+          "target_addr",
+          "response_time",
+          "err_code"
+        ],
+        "job_id_path": "",
+        "columns": [
+          {
+            "key": "task_id",
+            "path": "taskID",
+            "label_en": "Task ID",
+            "label_zh": "任务 ID",
+            "description": "站点监控任务 ID"
+          },
+          {
+            "key": "time",
+            "path": "time",
+            "label_en": "Time",
+            "label_zh": "事件时间",
+            "description": "事件发生时间"
+          },
+          {
+            "key": "name",
+            "path": "name",
+            "label_en": "Name",
+            "label_zh": "名称",
+            "description": "事件名称"
+          },
+          {
+            "key": "description",
+            "path": "description",
+            "label_en": "Description",
+            "label_zh": "描述",
+            "description": "事件描述"
+          },
+          {
+            "key": "point_id",
+            "path": "pointID",
+            "label_en": "Point ID",
+            "label_zh": "监测点 ID",
+            "description": "探测节点唯一ID"
+          },
+          {
+            "key": "point_name",
+            "path": "pointName",
+            "label_en": "Monitoring Point",
+            "label_zh": "监测点名称",
+            "description": "探测节点名称"
+          },
+          {
+            "key": "point_ip",
+            "path": "pointIP",
+            "label_en": "Point IP",
+            "label_zh": "监测点 IP",
+            "description": "探测节点IP"
+          },
+          {
+            "key": "target_addr",
+            "path": "targetAddr",
+            "label_en": "Target Address",
+            "label_zh": "目标地址",
+            "description": "探测目标地址"
+          },
+          {
+            "key": "target_ip",
+            "path": "targetIP",
+            "label_en": "Target IP",
+            "label_zh": "目标 IP",
+            "description": "探测目标IP"
+          },
+          {
+            "key": "dns_server",
+            "path": "dnsServer",
+            "label_en": "DNS Server",
+            "label_zh": "DNS服务器",
+            "description": "DNS服务器"
+          },
+          {
+            "key": "response_time",
+            "path": "responseTime",
+            "label_en": "Response Time",
+            "label_zh": "响应时间",
+            "description": "响应时间"
+          },
+          {
+            "key": "err_code",
+            "path": "errCode",
+            "label_en": "Error Code",
+            "label_zh": "错误码",
+            "description": "错误码"
+          },
+          {
+            "key": "detail",
+            "path": "detail",
+            "label_en": "Detail",
+            "label_zh": "详情",
+            "description": "事件详情"
+          }
+        ]
+      },
+      "dangerous": false,
+      "request_example": {
+        "endTime": 1746785734,
+        "pageNo": 1,
+        "pageSize": 10,
+        "startTime": 1746782134,
+        "taskID": "a0612bc3-2c8b-43c5-9193-97bf8501da15"
+      },
+      "example_response": null
+    },
+    {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "eyJzdGF0dXNDb2RlIjogODAwLCAicmV0dXJuT2JqIjogeyJhbGFybVJ1bGVzIjogW3siYWxhcm1SdWxlSUQiOiAiM2RiZDIzYjItNzRlMi01M2Y4LTg2OWMtNmZlNmIwN2I5ZGJhIiwgIm5hbWUiOiAiY3B1LWhpZ2giLCAiZGVzYyI6ICJDUFXkvb/nlKjnjofov4fpq5giLCAicmVnaW9uSUQiOiAiODFmNzcyODY2MmRkMTFlYzgxMDgwMDE1NWQzMDdkNWIiLCAic2VydmljZSI6ICJlY3MiLCAiZGltZW5zaW9uIjogInZtIiwgInJlcGVhdFRpbWVzIjogMywgInNpbGVuY2VUaW1lIjogMzAwLCAicmVjb3Zlck5vdGlmeSI6IDEsICJub3RpZnlUeXBlIjogWyJlbWFpbCIsICJzbXMiXSwgImNvbnRhY3RHcm91cExpc3QiOiBbeyJncm91cF9pZCI6ICJjZy14eHgiLCAibmFtZSI6ICLov5Dnu7TlkYrorabnu4QifV0sICJub3RpZnlXZWVrZGF5cyI6IFsxLCAyLCAzLCA0LCA1XSwgIm5vdGlmeVN0YXJ0IjogIjAwOjAwOjAwIiwgIm5vdGlmeUVuZCI6ICIyMzo1OTo1OSIsICJzdGF0dXMiOiAwLCAicmVzR3JvdXBJRCI6ICJyZy14eHgiLCAid2ViaG9va1VybCI6IFsiaHR0cHM6Ly9leGFtcGxlLmNvbS9ob29rIl0sICJjcmVhdGVUaW1lIjogMTcxNjI2ODgwMCwgInVwZGF0ZVRpbWUiOiAxNzE2MjY5OTAwLCAicmVzb3VyY2VzIjogW3sicmVzb3VyY2UiOiBbeyJuYW1lIjogImluc3RhbmNlSUQiLCAidmFsdWUiOiAidm0teHh4In1dfV0sICJjb25kaXRpb25zIjogW3siZXZhbHVhdGlvbkNvdW50IjogMiwgImV4cHJlc3Npb24iOiAiY3B1X3V0aWwgPj0gODAiLCAiZnVuIjogImxhc3QiLCAib3BlcmF0b3IiOiAiZ2UiLCAidW5pdCI6ICIlIiwgIm1ldHJpYyI6ICJjcHVfdXRpbCIsICJtZXRyaWNDbk5hbWUiOiAiQ1BV5L2/55So546HIiwgInBlcmlvZCI6ICI2MHMiLCAidGhyZXNob2xkcyI6IFt7InZhbHVlIjogIjgwIiwgImxldmVsIjogMn0sIHsidmFsdWUiOiAiOTAiLCAibGV2ZWwiOiAxfV0sICJpZ25vcmVSZXNvdXJjZXMiOiBbXX1dLCAiYWxhcm1UeXBlIjogInNlcmllcyIsICJhbGFybVN0YXR1cyI6ICIxIiwgImNvbmRpdGlvblR5cGUiOiAwLCAiZGltZW5zaW9ucyI6IFt7Im5hbWUiOiAiZGV2aWNlIiwgInZhbHVlIjogWyJ2ZGEiXX1dLCAicHJvamVjdCI6ICIwIiwgIm5vdGljZVRlbXBsYXRlSUQiOiAidHBsLXh4eCIsICJyZXNvdXJjZVNjb3BlIjogMCwgImRlZmF1bHRDb250YWN0IjogMCwgInZvaWNlQ2FsbFR5cGUiOiAwLCAiYW5zd2VyUHJvbXB0IjogMCwgIm5vdGljZVN0cmF0ZWd5SUQiOiAibnMteHh4IiwgIm5vRGF0YVByb2Nlc3NNZCI6IDAsICJuYW1lU3BhY2UiOiAiIiwgInByb21FdmFsSW50ZXJ2YWwiOiA2MCwgInVzZXJJRCI6ICIxMjM0NTYifV0sICJ0b3RhbENvdW50IjogMSwgInBhZ2UiOiAxLCAicGFnZVNpemUiOiAyMH0sICJlcnJvckNvZGUiOiAiIiwgIm1lc3NhZ2UiOiAiU3VjY2VzcyIsICJtc2dEZXNjIjogIuaIkOWKnyIsICJkZXNjcmlwdGlvbiI6ICLmiJDlip8ifQ=="
+      },
+      "id": "cm.alarm-rule.v4-2.list-by-service-dimensions",
+      "api_id": "24279",
+      "title": "告警规则：按服务维度查询告警规则v4.2",
+      "description": {
+        "en-GB": "List alarm rules by service and dimension",
+        "en-US": "List alarm rules by service and dimension",
+        "zh-CN": "按服务维度查询告警规则"
+      },
+      "category": "alarm-rule",
+      "command_path": [
+        "alarm-rule",
+        "v4-2",
+        "list-by-service-dimensions"
+      ],
+      "method": "POST",
+      "path": "/v4.2/monitor/query-alarm-rules-by-service-dims",
+      "content_type": "application/json",
+      "docs_url": "https://eop.ctyun.cn/ebp/ctapiDocument/search?sid=22&vid=84&data=90&api=24279&isNormal=1",
+      "retryable": true,
+      "examples": [],
+      "parameters": [
+        {
+          "name": "regionID",
+          "location": "body",
+          "required": true,
+          "type": "String",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "资源池ID",
+          "descriptions": {
+            "en-GB": "Region ID",
+            "en-US": "Region ID",
+            "zh-CN": "资源池 ID"
+          },
+          "help_descriptions": {
+            "en-GB": "Region ID",
+            "en-US": "Region ID",
+            "zh-CN": "资源池 ID"
+          },
+          "profile": "region",
+          "argument": "",
+          "cli_name": "",
+          "cli_flag": "",
+          "table_target": "",
+          "example": "81f7728662dd11ec810800155d307d5b"
+        },
+        {
+          "name": "pageNo",
+          "location": "body",
+          "required": false,
+          "type": "Integer",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "页码，默认1",
+          "descriptions": {
+            "en-GB": "Page number (default 1)",
+            "en-US": "Page number (default 1)",
+            "zh-CN": "页码（默认 1）"
+          },
+          "help_descriptions": {
+            "en-GB": "Page number (default 1)",
+            "en-US": "Page number (default 1)",
+            "zh-CN": "页码（默认 1）"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "page_no",
+          "cli_flag": "page-no",
+          "table_target": "",
+          "example": 1
+        },
+        {
+          "name": "pageSize",
+          "location": "body",
+          "required": false,
+          "type": "Integer",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "每页条数，默认20，最大100",
+          "descriptions": {
+            "en-GB": "Rules per page (up to 100, default 20)",
+            "en-US": "Rules per page (up to 100, default 20)",
+            "zh-CN": "每页规则数（最多 100，默认 20）"
+          },
+          "help_descriptions": {
+            "en-GB": "Rules per page (up to 100, default 20)",
+            "en-US": "Rules per page (up to 100, default 20)",
+            "zh-CN": "每页规则数（最多 100，默认 20）"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "page_size",
+          "cli_flag": "page-size",
+          "table_target": "",
+          "example": 20
+        },
+        {
+          "name": "name",
+          "location": "body",
+          "required": false,
+          "type": "String",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "规则名模糊搜索",
+          "descriptions": {
+            "en-GB": "Part of the alarm rule name",
+            "en-US": "Part of the alarm rule name",
+            "zh-CN": "告警规则名称，支持模糊搜索"
+          },
+          "help_descriptions": {
+            "en-GB": "Part of the alarm rule name",
+            "en-US": "Part of the alarm rule name",
+            "zh-CN": "告警规则名称，支持模糊搜索"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "name",
+          "cli_flag": "name",
+          "table_target": "",
+          "example": "cpu"
+        },
+        {
+          "name": "modelIds",
+          "location": "body",
+          "required": false,
+          "type": "Array of Strings",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "告警规则ID列表，按指定 model_id 列表过滤",
+          "descriptions": {
+            "en-GB": "Alarm rule IDs",
+            "en-US": "Alarm rule IDs",
+            "zh-CN": "告警规则 ID 列表"
+          },
+          "help_descriptions": {
+            "en-GB": "Alarm rule IDs",
+            "en-US": "Alarm rule IDs",
+            "zh-CN": "告警规则 ID 列表"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "model_ids",
+          "cli_flag": "model-ids",
+          "table_target": "",
+          "example": [
+            "model-1",
+            "model-2"
+          ]
+        },
+        {
+          "name": "serviceDimensions",
+          "location": "body",
+          "required": false,
+          "type": "Array of Objects",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "服务维度组合列表",
+          "descriptions": {
+            "en-GB": "Array of objects containing a service and its dimensions",
+            "en-US": "Array of objects containing a service and its dimensions",
+            "zh-CN": "服务维度组合列表，每项包含 service 和 dimensions"
+          },
+          "help_descriptions": {
+            "en-GB": "Array of objects containing a service and its dimensions",
+            "en-US": "Array of objects containing a service and its dimensions",
+            "zh-CN": "服务维度组合列表，每项包含 service 和 dimensions"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "service_dimensions",
+          "cli_flag": "service-dimensions",
+          "table_target": "",
+          "example": [
+            {
+              "service": "ecs",
+              "dimensions": [
+                "vm",
+                "disk"
+              ]
+            },
+            {
+              "service": "elb",
+              "dimensions": [
+                "listener"
+              ]
+            }
+          ]
+        }
+      ],
+      "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "800"
+              ]
+            }
+          ]
+        },
+        "success_code": "800",
+        "result_path": "returnObj.alarmRules",
+        "row_path": "returnObj.alarmRules",
+        "default_columns": [
+          "alarm_rule_id",
+          "name",
+          "service",
+          "dimension",
+          "status",
+          "alarm_status"
+        ],
+        "job_id_path": "",
+        "columns": [
+          {
+            "key": "region_id",
+            "path": "regionID",
+            "label_en": "Region ID",
+            "label_zh": "资源池 ID",
+            "description": "资源池ID"
+          },
+          {
+            "key": "alarm_rule_id",
+            "path": "alarmRuleID",
+            "label_en": "Alarm Rule ID",
+            "label_zh": "告警规则ID",
+            "description": "告警规则ID"
+          },
+          {
+            "key": "name",
+            "path": "name",
+            "label_en": "Name",
+            "label_zh": "名称",
+            "description": "规则名"
+          },
+          {
+            "key": "desc",
+            "path": "desc",
+            "label_en": "Description",
+            "label_zh": "描述",
+            "description": "规则描述"
+          },
+          {
+            "key": "repeat_times",
+            "path": "repeatTimes",
+            "label_en": "Repeat Count",
+            "label_zh": "重复次数",
+            "description": "重复通知次数"
+          },
+          {
+            "key": "service",
+            "path": "service",
+            "label_en": "Service",
+            "label_zh": "服务",
+            "description": "服务"
+          },
+          {
+            "key": "dimension",
+            "path": "dimension",
+            "label_en": "Dimension",
+            "label_zh": "维度",
+            "description": "维度"
+          },
+          {
+            "key": "silence_time",
+            "path": "silenceTime",
+            "label_en": "Silence Period",
+            "label_zh": "静默时间",
+            "description": "静默时间，单位秒"
+          },
+          {
+            "key": "recover_notify",
+            "path": "recoverNotify",
+            "label_en": "Recovery Notification",
+            "label_zh": "恢复通知",
+            "description": "恢复通知开关，0不开启，1开启"
+          },
+          {
+            "key": "notify_type",
+            "path": "notifyType",
+            "label_en": "Notification Type",
+            "label_zh": "通知类型",
+            "description": "通知方式，支持 email、sms、voice"
+          },
+          {
+            "key": "contact_group_list",
+            "path": "contactGroupList",
+            "label_en": "Contact Groups",
+            "label_zh": "联系人组",
+            "description": "通知联系组列表"
+          },
+          {
+            "key": "notify_weekdays",
+            "path": "notifyWeekdays",
+            "label_en": "Notification Days",
+            "label_zh": "通知日期",
+            "description": "告警通知周期，0-6 表示周日至周六"
+          },
+          {
+            "key": "notify_start",
+            "path": "notifyStart",
+            "label_en": "Notification Start",
+            "label_zh": "通知开始时间",
+            "description": "告警通知起始时间"
+          },
+          {
+            "key": "notify_end",
+            "path": "notifyEnd",
+            "label_en": "Notification End",
+            "label_zh": "通知结束时间",
+            "description": "告警通知结束时间"
+          },
+          {
+            "key": "status",
+            "path": "status",
+            "label_en": "Status",
+            "label_zh": "状态",
+            "description": "启用状态：0启用，1停用"
+          },
+          {
+            "key": "res_group_id",
+            "path": "resGroupID",
+            "label_en": "Resource Group ID",
+            "label_zh": "资源组 ID",
+            "description": "资源分组ID"
+          },
+          {
+            "key": "webhook_url",
+            "path": "webhookUrl",
+            "label_en": "Webhook URL",
+            "label_zh": "回调地址",
+            "description": "告警回调地址列表"
+          },
+          {
+            "key": "create_time",
+            "path": "createTime",
+            "label_en": "Create Time",
+            "label_zh": "创建时间",
+            "description": "创建时间，Unix时间戳"
+          },
+          {
+            "key": "update_time",
+            "path": "updateTime",
+            "label_en": "Update Time",
+            "label_zh": "更新时间",
+            "description": "更新时间，Unix时间戳"
+          },
+          {
+            "key": "resources",
+            "path": "resources",
+            "label_en": "Resources",
+            "label_zh": "资源",
+            "description": "告警资源列表"
+          },
+          {
+            "key": "conditions",
+            "path": "conditions",
+            "label_en": "Conditions",
+            "label_zh": "告警条件",
+            "description": "条件列表（v4.2：支持thresholds）"
+          },
+          {
+            "key": "alarm_type",
+            "path": "alarmType",
+            "label_en": "Alarm Type",
+            "label_zh": "告警类型",
+            "description": "告警类型，series表示指标告警，event表示事件告警"
+          },
+          {
+            "key": "alarm_status",
+            "path": "alarmStatus",
+            "label_en": "Alarm Status",
+            "label_zh": "告警状态",
+            "description": "告警状态：0未告警，1告警中，2无数据"
+          },
+          {
+            "key": "condition_type",
+            "path": "conditionType",
+            "label_en": "Condition Type",
+            "label_zh": "条件类型",
+            "description": "多条件触发关系：0任一条件触发，1全部条件满足触发"
+          },
+          {
+            "key": "dimensions",
+            "path": "dimensions",
+            "label_en": "Dimensions",
+            "label_zh": "自定义监控信息",
+            "description": "维度过滤条件列表"
+          },
+          {
+            "key": "project",
+            "path": "project",
+            "label_en": "Project",
+            "label_zh": "项目",
+            "description": "企业项目ID"
+          },
+          {
+            "key": "notice_template_id",
+            "path": "noticeTemplateID",
+            "label_en": "Notification Template ID",
+            "label_zh": "通知模板 ID",
+            "description": "通知模板ID"
+          },
+          {
+            "key": "resource_scope",
+            "path": "resourceScope",
+            "label_en": "Resource Scope",
+            "label_zh": "资源范围",
+            "description": "资源范围：0实例资源，1资源分组，2全部资源"
+          },
+          {
+            "key": "default_contact",
+            "path": "defaultContact",
+            "label_en": "Default Contact",
+            "label_zh": "默认联系人",
+            "description": "是否使用天翼云默认联系人通知：0否，1是"
+          },
+          {
+            "key": "voice_call_type",
+            "path": "voiceCallType",
+            "label_en": "Voice Call Mode",
+            "label_zh": "语音通知方式",
+            "description": "语音通知方式：0联系组同时拨打，1联系组顺序依次拨打"
+          },
+          {
+            "key": "answer_prompt",
+            "path": "answerPrompt",
+            "label_en": "Answer Prompt",
+            "label_zh": "接听提示",
+            "description": "语音通知是否开启接听提示：0不开启，1开启"
+          },
+          {
+            "key": "notice_strategy_id",
+            "path": "noticeStrategyID",
+            "label_en": "Notification Policy ID",
+            "label_zh": "通知策略 ID",
+            "description": "通知策略ID"
+          },
+          {
+            "key": "no_data_process_md",
+            "path": "noDataProcessMd",
+            "label_en": "Missing Data Policy",
+            "label_zh": "无数据处理方式",
+            "description": "无数据处理方式：0不处理，1认为告警，2认为正常"
+          },
+          {
+            "key": "name_space",
+            "path": "nameSpace",
+            "label_en": "Namespace",
+            "label_zh": "命名空间",
+            "description": "指标命名空间，常用于 hybridMonitor/prometheus 场景"
+          },
+          {
+            "key": "prom_eval_interval",
+            "path": "promEvalInterval",
+            "label_en": "Prometheus Evaluation Interval",
+            "label_zh": "指标评估间隔",
+            "description": "指标规则拉取数据周期，单位秒"
+          },
+          {
+            "key": "user_id",
+            "path": "userID",
+            "label_en": "User ID",
+            "label_zh": "用户 ID",
+            "description": "用户ID"
+          }
+        ]
+      },
+      "dangerous": false,
+      "request_example": {
+        "modelIds": [
+          "model-1",
+          "model-2"
+        ],
+        "name": "cpu",
+        "pageNo": 1,
+        "pageSize": 20,
+        "regionID": "81f7728662dd11ec810800155d307d5b",
+        "serviceDimensions": [
+          {
+            "service": "ecs",
+            "dimensions": [
+              "vm",
+              "disk"
+            ]
+          },
+          {
+            "service": "elb",
+            "dimensions": [
+              "listener"
+            ]
+          }
+        ]
+      },
+      "example_response": null
     }
   ]
 }

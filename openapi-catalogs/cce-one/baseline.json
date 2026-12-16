@@ -4016,16 +4016,16 @@
           "enum": null,
           "default": "",
           "pattern": "",
-          "description": "集群名称",
+          "description": "集群名称。长度4~40个字符，以大小写字母开头，以大小写字母或数字结尾，仅包含大小写字母、数字及分隔符(-)",
           "descriptions": {
-            "en-GB": "Cluster Name",
-            "en-US": "Cluster Name",
-            "zh-CN": "集群名称"
+            "en-GB": "Name of 4–40 letters, digits or hyphens, starting with a letter and ending with a letter or digit",
+            "en-US": "Name of 4–40 letters, digits or hyphens, starting with a letter and ending with a letter or digit",
+            "zh-CN": "名称为 4–40 位字母、数字或连字符，以字母开头，以字母或数字结尾"
           },
           "help_descriptions": {
-            "en-GB": "Cluster Name",
-            "en-US": "Cluster Name",
-            "zh-CN": "集群名称"
+            "en-GB": "Name of 4–40 letters, digits or hyphens, starting with a letter and ending with a letter or digit",
+            "en-US": "Name of 4–40 letters, digits or hyphens, starting with a letter and ending with a letter or digit",
+            "zh-CN": "名称为 4–40 位字母、数字或连字符，以字母开头，以字母或数字结尾"
           },
           "profile": "",
           "argument": "",
@@ -4550,32 +4550,6 @@
           "example": "bb9fdb42056f11eda1610242ac110002"
         },
         {
-          "name": "instanceType",
-          "location": "body",
-          "required": true,
-          "type": "String",
-          "enum": null,
-          "default": "",
-          "pattern": "",
-          "description": "实例类型 枚举：instanceType",
-          "descriptions": {
-            "en-GB": "Instance Type",
-            "en-US": "Instance Type",
-            "zh-CN": "实例类型 枚举：instanceType"
-          },
-          "help_descriptions": {
-            "en-GB": "Instance Type",
-            "en-US": "Instance Type",
-            "zh-CN": "实例类型 枚举：instanceType"
-          },
-          "profile": "",
-          "argument": "",
-          "cli_name": "instance_type",
-          "cli_flag": "instance-type",
-          "table_target": "",
-          "example": "cce"
-        },
-        {
           "name": "prodInstId",
           "location": "body",
           "required": true,
@@ -4583,16 +4557,16 @@
           "enum": null,
           "default": "",
           "pattern": "",
-          "description": "实例ID",
+          "description": "实例ID，支持注册集群、联邦两种实例类型",
           "descriptions": {
-            "en-GB": "Product Instance ID",
-            "en-US": "Product Instance ID",
-            "zh-CN": "实例ID"
+            "en-GB": "Registered cluster or federation instance ID",
+            "en-US": "Registered cluster or federation instance ID",
+            "zh-CN": "注册集群或联邦的实例 ID"
           },
           "help_descriptions": {
-            "en-GB": "Product Instance ID",
-            "en-US": "Product Instance ID",
-            "zh-CN": "实例ID"
+            "en-GB": "Registered cluster or federation instance ID",
+            "en-US": "Registered cluster or federation instance ID",
+            "zh-CN": "注册集群或联邦的实例 ID"
           },
           "profile": "",
           "argument": "",
@@ -4647,7 +4621,6 @@
       },
       "dangerous": true,
       "request_example": {
-        "instanceType": "thirdcloud",
         "prodInstId": "b1cd6972e3144ffa90d88d3a2442abfc"
       },
       "example_response": null
@@ -4986,16 +4959,16 @@
           "enum": null,
           "default": "",
           "pattern": "",
-          "description": "联邦名称",
+          "description": "联邦名称。长度4~40个字符，以大小写字母开头，以大小写字母或数字结尾，仅包含大小写字母、数字及分隔符(-)",
           "descriptions": {
-            "en-GB": "Federation Name",
-            "en-US": "Federation Name",
-            "zh-CN": "联邦名称"
+            "en-GB": "Name of 4–40 letters, digits or hyphens, starting with a letter and ending with a letter or digit",
+            "en-US": "Name of 4–40 letters, digits or hyphens, starting with a letter and ending with a letter or digit",
+            "zh-CN": "名称为 4–40 位字母、数字或连字符，以字母开头，以字母或数字结尾"
           },
           "help_descriptions": {
-            "en-GB": "Federation Name",
-            "en-US": "Federation Name",
-            "zh-CN": "联邦名称"
+            "en-GB": "Name of 4–40 letters, digits or hyphens, starting with a letter and ending with a letter or digit",
+            "en-US": "Name of 4–40 letters, digits or hyphens, starting with a letter and ending with a letter or digit",
+            "zh-CN": "名称为 4–40 位字母、数字或连字符，以字母开头，以字母或数字结尾"
           },
           "profile": "",
           "argument": "",
@@ -7566,32 +7539,6 @@
           "example": "1912388091450675200"
         },
         {
-          "name": "fleetName",
-          "location": "body",
-          "required": false,
-          "type": "String",
-          "enum": null,
-          "default": "",
-          "pattern": "",
-          "description": "舰队名称",
-          "descriptions": {
-            "en-GB": "Fleet Name",
-            "en-US": "Fleet Name",
-            "zh-CN": "舰队名称"
-          },
-          "help_descriptions": {
-            "en-GB": "Fleet Name",
-            "en-US": "Fleet Name",
-            "zh-CN": "舰队名称"
-          },
-          "profile": "",
-          "argument": "",
-          "cli_name": "fleet_name",
-          "cli_flag": "fleet-name",
-          "table_target": "",
-          "example": "fleet1"
-        },
-        {
           "name": "description",
           "location": "body",
           "required": false,
@@ -7616,6 +7563,32 @@
           "cli_flag": "description",
           "table_target": "",
           "example": "test"
+        },
+        {
+          "name": "fleetAlias",
+          "location": "body",
+          "required": false,
+          "type": "String",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "舰队别名",
+          "descriptions": {
+            "en-GB": "Fleet alias",
+            "en-US": "Fleet alias",
+            "zh-CN": "舰队别名"
+          },
+          "help_descriptions": {
+            "en-GB": "Fleet alias",
+            "en-US": "Fleet alias",
+            "zh-CN": "舰队别名"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "fleet_alias",
+          "cli_flag": "fleet-alias",
+          "table_target": "",
+          "example": "fleet-alias1"
         }
       ],
       "response": {
@@ -7672,7 +7645,8 @@
       "dangerous": true,
       "request_example": {
         "description": "test",
-        "fleetName": "fleet2"
+        "fleetAlias": "fleet-alias1",
+        "fleetName": "1912388091450675200"
       },
       "example_response": null
     },

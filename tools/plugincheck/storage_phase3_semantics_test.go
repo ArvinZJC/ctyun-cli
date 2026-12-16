@@ -102,8 +102,11 @@ func TestZOSReviewedMetadataPreservesPortalSemantics(t *testing.T) {
 				if source.Type == "Boolean" {
 					booleanCount++
 					want := []string{"true", "false"}
+					if operation.ID == "v4.zos.object-retention.set" && source.Name == "bypassGovernanceRetention" {
+						want = []string{"false"}
+					}
 					if !reflect.DeepEqual(source.Enum, want) || !reflect.DeepEqual(parameter.AllowedValues, want) {
-						t.Errorf("%s.%s Boolean values are not true/false", operation.ID, source.Name)
+						t.Errorf("%s.%s Boolean values = %v (source), %v (command), want %v", operation.ID, source.Name, source.Enum, parameter.AllowedValues, want)
 					}
 				}
 			}
@@ -112,12 +115,14 @@ func TestZOSReviewedMetadataPreservesPortalSemantics(t *testing.T) {
 			t.Errorf("defaults/enums/patterns/Booleans = %d/%d/%d/%d, want 45/31/10/8", defaultCount, enumCount, patternCount, booleanCount)
 		}
 		spotChecks := map[string][]string{
-			"v4.zos.bucket.create.storageType":      {"STANDARD", "STANDARD_IA", "GLACIER"},
-			"v4.zos.bucket.create.AZPolicy":         {"single-az", "multi-az"},
-			"v4.zos.object-acl.set.ACL":             {"private", "public-read", "authenticated-read"},
-			"v4.zos.resource-package.quote.pkgType": {"zosSize", "zosMzSize", "zosBytesSend", "zosRequest", "zosRetrievalFlow", "zosRetrievalFrequency"},
-			"v4.zos.migration.create.migrationMode": {"fully-managed", "semi-managed"},
-			"v4.zos.migration.list.migrationStatus": {"creating", "created", "create_failed", "starting", "waiting", "executing", "stopping", "stopped", "restoring", "agent_lost", "finished", "failed", "finished_error", "retrying", "deleting"},
+			"v4.zos.bucket-object-lock.set.retentionMode": {"COMPLIANCE"},
+			"v4.zos.object-retention.set.retentionMode":   {"COMPLIANCE"},
+			"v4.zos.bucket.create.storageType":            {"STANDARD", "STANDARD_IA", "GLACIER"},
+			"v4.zos.bucket.create.AZPolicy":               {"single-az", "multi-az"},
+			"v4.zos.object-acl.set.ACL":                   {"private", "public-read", "authenticated-read"},
+			"v4.zos.resource-package.quote.pkgType":       {"zosSize", "zosMzSize", "zosBytesSend", "zosRequest", "zosRetrievalFlow", "zosRetrievalFrequency"},
+			"v4.zos.migration.create.migrationMode":       {"fully-managed", "semi-managed"},
+			"v4.zos.migration.list.migrationStatus":       {"creating", "created", "create_failed", "starting", "waiting", "executing", "stopping", "stopped", "restoring", "agent_lost", "finished", "failed", "finished_error", "retrying", "deleting"},
 		}
 		for key, want := range spotChecks {
 			operationID, target := storageParameterKey(t, key)

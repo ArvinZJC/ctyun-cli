@@ -6,6 +6,7 @@
 package plugincheck
 
 import (
+	"cmp"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -23,6 +24,8 @@ import (
 type openAPIPluginExpectation struct {
 	name          string
 	version       string
+	channel       string
+	quality       string
 	displayNameEN string
 	productID     int
 	revision      string
@@ -49,7 +52,7 @@ func assertOpenAPIPluginMatchesCatalog(t *testing.T, expected openAPIPluginExpec
 		t.Fatalf("load %s plugin: %v", expected.name, err)
 	}
 	manifest := bundle.Manifest
-	if manifest.Name != expected.name || manifest.Version != expected.version || manifest.Channel != "beta" || manifest.Quality != "generated" {
+	if manifest.Name != expected.name || manifest.Version != expected.version || manifest.Channel != cmp.Or(expected.channel, "beta") || manifest.Quality != cmp.Or(expected.quality, "generated") {
 		t.Fatalf("manifest release = %s/%s/%s/%s", manifest.Name, manifest.Version, manifest.Channel, manifest.Quality)
 	}
 	if manifest.API.CtyunProductID != expected.productID || manifest.API.SourceRevision != expected.revision || manifest.API.EndpointURL != expected.endpoint {

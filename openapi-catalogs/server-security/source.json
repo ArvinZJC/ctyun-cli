@@ -659,6 +659,13 @@
             "label_en": "Offline Agent",
             "label_zh": "离线代理数量",
             "description": "离线agent数量"
+          },
+          {
+            "key": "antvirus_guard_server_count",
+            "path": "antvirusGuardServerCount",
+            "label_en": "Standard Protection Hosts",
+            "label_zh": "标准防护主机数",
+            "description": "标准防护服务器数量"
           }
         ],
         "default_columns": [
@@ -697,7 +704,7 @@
       "http_fixture": {
         "schema_version": 1,
         "status": 200,
-        "body_base64": "eyJtZXNzYWdlIjogInN1Y2Nlc3MiLCAidHJhY2VJZCI6ICIyMTExMTExMTExMTExMTExMTExMTEiLCAic3RhdHVzQ29kZSI6ICIyMDAiLCAiZXJyb3IiOiAiQ1RDU1NDTl8wMDAwMDAiLCAicmV0dXJuT2JqIjogeyJ0b3RhbFNlcnZlckNvdW50IjogMSwgInJpc2tTZXJ2ZXJDb3VudCI6IDEsICJ1bkd1YXJkU2VydmVyQ291bnQiOiAxLCAiZnJlZUd1YXJkU2VydmVyQ291bnQiOiAxLCAiZnJlZVF1b3RhQ291bnQiOiAxLCAiZW50ZXJwcmlzZVF1b3RhQ291bnQiOiAxLCAiZmxhZ1NoaXBRdW90YUNvdW50IjogMSwgImVudGVycHJpc2VTZXJ2ZXJDb3VudCI6IDEsICJmbGFnU2hpcFNlcnZlckNvdW50IjogMSwgImFjdGl2ZUFnZW50IjogMSwgIm9mZmxpbmVBZ2VudCI6IDF9fQ=="
+        "body_base64": "eyJtZXNzYWdlIjogInN1Y2Nlc3MiLCAidHJhY2VJZCI6ICIyMTExMTExMTExMTExMTExMTExMTEiLCAic3RhdHVzQ29kZSI6ICIyMDAiLCAiZXJyb3IiOiAiQ1RDU1NDTl8wMDAwMDAiLCAicmV0dXJuT2JqIjogeyJ0b3RhbFNlcnZlckNvdW50IjogMSwgInJpc2tTZXJ2ZXJDb3VudCI6IDEsICJ1bkd1YXJkU2VydmVyQ291bnQiOiAxLCAiZnJlZUd1YXJkU2VydmVyQ291bnQiOiAxLCAiZnJlZVF1b3RhQ291bnQiOiAxLCAiZW50ZXJwcmlzZVF1b3RhQ291bnQiOiAxLCAiZmxhZ1NoaXBRdW90YUNvdW50IjogMSwgImVudGVycHJpc2VTZXJ2ZXJDb3VudCI6IDEsICJmbGFnU2hpcFNlcnZlckNvdW50IjogMSwgImFudHZpcnVzR3VhcmRTZXJ2ZXJDb3VudCI6IDEsICJhY3RpdmVBZ2VudCI6IDEsICJvZmZsaW5lQWdlbnQiOiAxfX0="
       }
     },
     {
@@ -3417,6 +3424,102 @@
           },
           "cli_name": "is_high_risk_port",
           "cli_flag": "is-high-risk-port"
+        },
+        {
+          "name": "itemType",
+          "location": "body",
+          "required": false,
+          "type": "String",
+          "enum": [
+            "0",
+            "1",
+            "3",
+            "4",
+            "5"
+          ],
+          "default": "",
+          "pattern": "",
+          "description": "自启动项-自启动项类型0-自启动服务 1-其他 3-预加载动态库 4-Run注册表键 5-开机启动文件夹",
+          "descriptions": {
+            "en-GB": "Startup item type",
+            "en-US": "Startup item type",
+            "zh-CN": "自启动项类型"
+          },
+          "help_descriptions": {
+            "en-GB": "Startup item type",
+            "en-US": "Startup item type",
+            "zh-CN": "自启动项类型"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "item_type",
+          "cli_flag": "item-type",
+          "table_target": "",
+          "example": "1"
+        },
+        {
+          "name": "middlewareType",
+          "location": "body",
+          "required": false,
+          "type": "String",
+          "enum": [
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "default": "",
+          "pattern": "",
+          "description": "中间件-中间件类型,1-jar 包 2-DevOps 应用 3-消息队列 4-容器组件",
+          "descriptions": {
+            "en-GB": "Middleware type",
+            "en-US": "Middleware type",
+            "zh-CN": "中间件类型"
+          },
+          "help_descriptions": {
+            "en-GB": "Middleware type",
+            "en-US": "Middleware type",
+            "zh-CN": "中间件类型"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "middleware_type",
+          "cli_flag": "middleware-type",
+          "table_target": "",
+          "example": "1"
+        },
+        {
+          "name": "programFormatType",
+          "location": "body",
+          "required": false,
+          "type": "String",
+          "enum": [
+            "install",
+            "jar",
+            "npm",
+            "pypi",
+            "php-composer",
+            "app"
+          ],
+          "default": "",
+          "pattern": "",
+          "description": "软件类型-软件类型,install:安装软件 jar:Jar包 npm:Node.js包 pypi:Python包 php-composer:PHP包 app:运行应用",
+          "descriptions": {
+            "en-GB": "Software package format",
+            "en-US": "Software package format",
+            "zh-CN": "软件类型"
+          },
+          "help_descriptions": {
+            "en-GB": "Software package format",
+            "en-US": "Software package format",
+            "zh-CN": "软件类型"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "program_format_type",
+          "cli_flag": "program-format-type",
+          "table_target": "",
+          "example": "install"
         }
       ],
       "examples": [],
@@ -3440,7 +3543,10 @@
         "pageSize": 10,
         "framework": "test",
         "name": "test",
-        "isHighRiskPort": ""
+        "isHighRiskPort": "",
+        "itemType": "1",
+        "middlewareType": "1",
+        "programFormatType": "install"
       },
       "response": {
         "success_code": "200",
@@ -3873,6 +3979,13 @@
             "label_en": "Home Directory",
             "label_zh": "用户主目录",
             "description": "账号-用户目录如/home/user"
+          },
+          {
+            "key": "program_format",
+            "path": "programFormat",
+            "label_en": "Software Format",
+            "label_zh": "软件类型",
+            "description": "软件类型,install:安装软件 jar:Jar包 npm:Node.js包 pypi:Python包 php-composer:PHP包 app:运行应用"
           }
         ],
         "default_columns": [
@@ -3910,7 +4023,7 @@
       "http_fixture": {
         "schema_version": 1,
         "status": 200,
-        "body_base64": "eyJtZXNzYWdlIjogInN1Y2Nlc3MiLCAidHJhY2VJZCI6ICJhc2FhZGFzZDExMTExIiwgInN0YXR1c0NvZGUiOiAiMjAwIiwgImVycm9yIjogIkNUQ1NTQ05fMDAwMDAwIiwgInJldHVybk9iaiI6IHsidG90YWwiOiAxMDAsICJsaXN0IjogW3siZGlzcGxheU5hbWUiOiAidGVzdCIsICJjdXN0TmFtZSI6ICJ0ZXN0IiwgInB1YmxpY0lwIjogIjEuMS4xLjEiLCAicHJpdmF0ZUlwIjogIjEuMS4xLjEiLCAiYWdlbnRHdWlkIjogIjExMTEtMjIyMiIsICJwcm90b2NvbCI6ICJUQ1AiLCAicG9ydCI6IDMzMDgsICJvc1R5cGUiOiAiTGludXgiLCAiaXAiOiAiMS4xLjEuMSIsICJwcm9jZXNzIjogInRlc3QuZXhlIiwgInByb2Nlc3NQYXRoIjogImM6Ly90ZXN0LmV4ZSIsICJwcm9jZXNzSWQiOiAiMTIxIiwgImZhdGhlclByb2Nlc3MiOiAxMjEyLCAic3RhcnRQYXJhbSI6ICIvYmluL3Rlc3Quc2giLCAic3RhcnRUaW1lIjogIjIwMjAtMDEtMDEgMDA6MDA6MDAiLCAicnVuVXNlciI6ICJ0ZXN0IiwgInByb2dyYW1OYW1lIjogInRlc3QiLCAidmVyc2lvbiI6ICIxLjEiLCAidXBkYXRlVGltZSI6ICIyMDIwLTAxLTAxIDAwOjAwOjAwIiwgInVzZXJOYW1lIjogInRlc3QiLCAicGFzc3dvcmRGbGFnIjogMCwgInVzZXJHcm91cCI6ICJ0ZXN0IiwgImxhc3RUaW1lIjogIjIwMjAtMDEtMDEgMDA6IiwgImV4cGlyZVRpbWUiOiAiMjAyMC0wMS0wMSAwMDoiLCAibG9naW5JcCI6ICIxLjEuMS4xIiwgInNlbGZTdGFydE5hbWUiOiAidGVzdCIsICJzZWxmU3RhcnRTdGF0dXMiOiAwLCAiZmlsZU1kNSI6ICIxMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTEiLCAic3RhdHVzIjogIkxJU1RFTiIsICJzdGFydFBhdGgiOiAiYzovL3Rlc3QuZXhlIiwgImNvbmZpZ0ZpbGUiOiAiYzovL3Rlc3QuZXhlIiwgImluc3RhbGxUaW1lIjogIjIwMjAtMDEtMDEgMDAiLCAiY21kbGluZSI6ICIvYmluL3Rlc3Quc2giLCAiY3ljbGUiOiAiMCAwIDAgKiAqID8iLCAiZXhlTWQ1IjogIjExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMSIsICJ2ZXJzaW9uQ2hlY2siOiAiMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExIiwgInBwaWQiOiAiMTIxMiIsICJsYW5ndWFnZTEiOiAiamF2YSIsICJpc0FkbWluIjogInRydWUiLCAibmFtZSI6ICJ0ZXN0IiwgInNpemUiOiAxLCAicGF0aCI6ICJjOi8vdGVzdC5leGUiLCAicmVmQ291bnQiOiAxLCAiZW52VHlwZSI6IDEsICJlbnZWYWx1ZSI6ICJ0ZXN0IiwgIm1pZGRsZXdhcmVUeXBlIjogMSwgImVudlZlcnNpb24iOiAiIiwgImRvbWFpbk5hbWUiOiAiIiwgInNpdGVUeXBlIjogIiIsICJtZXJnZWRQYXRoIjogIiIsICJ3ZWJSb290IjogIiIsICJkaXJNb2QiOiAiIiwgIndlYlBhdGgiOiAiIiwgInBsdWdpbkNvdW50IjogIiIsICJsaXN0ZW5Qb3J0cyI6ICIiLCAic2hlbGwiOiAiIiwgInVpZFNpZCI6ICIiLCAiaXNIaWdoUmlza1BvcnQiOiAiIiwgIml0ZW1UeXBlIjogIiIsICJleGVBdHRyIjogIiIsICJob21lIjogIiJ9XSwgInBhZ2VOdW0iOiAxLCAicGFnZVNpemUiOiAxMH19"
+        "body_base64": "eyJtZXNzYWdlIjogInN1Y2Nlc3MiLCAidHJhY2VJZCI6ICJhc2FhZGFzZDExMTExIiwgInN0YXR1c0NvZGUiOiAiMjAwIiwgImVycm9yIjogIkNUQ1NTQ05fMDAwMDAwIiwgInJldHVybk9iaiI6IHsidG90YWwiOiAxMDAsICJsaXN0IjogW3siZGlzcGxheU5hbWUiOiAidGVzdCIsICJjdXN0TmFtZSI6ICJ0ZXN0IiwgInB1YmxpY0lwIjogIjEuMS4xLjEiLCAicHJpdmF0ZUlwIjogIjEuMS4xLjEiLCAiYWdlbnRHdWlkIjogIjExMTEtMjIyMiIsICJwcm90b2NvbCI6ICJUQ1AiLCAicG9ydCI6IDMzMDgsICJvc1R5cGUiOiAiTGludXgiLCAiaXAiOiAiMS4xLjEuMSIsICJwcm9jZXNzIjogInRlc3QuZXhlIiwgInByb2Nlc3NQYXRoIjogImM6Ly90ZXN0LmV4ZSIsICJwcm9jZXNzSWQiOiAiMTIxIiwgImZhdGhlclByb2Nlc3MiOiAxMjEyLCAic3RhcnRQYXJhbSI6ICIvYmluL3Rlc3Quc2giLCAic3RhcnRUaW1lIjogIjIwMjAtMDEtMDEgMDA6MDA6MDAiLCAicnVuVXNlciI6ICJ0ZXN0IiwgInByb2dyYW1OYW1lIjogInRlc3QiLCAicHJvZ3JhbUZvcm1hdCI6ICJpbnN0YWxsTCIsICJ2ZXJzaW9uIjogIjEuMSIsICJ1cGRhdGVUaW1lIjogIjIwMjAtMDEtMDEgMDA6MDA6MDAiLCAidXNlck5hbWUiOiAidGVzdCIsICJwYXNzd29yZEZsYWciOiAwLCAidXNlckdyb3VwIjogInRlc3QiLCAibGFzdFRpbWUiOiAiMjAyMC0wMS0wMSAwMDoiLCAiZXhwaXJlVGltZSI6ICIyMDIwLTAxLTAxIDAwOiIsICJsb2dpbklwIjogIjEuMS4xLjEiLCAic2VsZlN0YXJ0TmFtZSI6ICJ0ZXN0IiwgInNlbGZTdGFydFN0YXR1cyI6IDAsICJmaWxlTWQ1IjogIjExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMSIsICJzdGF0dXMiOiAiTElTVEVOIiwgInN0YXJ0UGF0aCI6ICJjOi8vdGVzdC5leGUiLCAiY29uZmlnRmlsZSI6ICJjOi8vdGVzdC5leGUiLCAiaW5zdGFsbFRpbWUiOiAiMjAyMC0wMS0wMSAwMCIsICJjbWRsaW5lIjogIi9iaW4vdGVzdC5zaCIsICJjeWNsZSI6ICIwIDAgMCAqICogPyIsICJleGVNZDUiOiAiMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExIiwgInZlcnNpb25DaGVjayI6ICIxMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTEiLCAicHBpZCI6ICIxMjEyIiwgImxhbmd1YWdlMSI6ICJqYXZhIiwgImlzQWRtaW4iOiAidHJ1ZSIsICJuYW1lIjogInRlc3QiLCAic2l6ZSI6IDEsICJwYXRoIjogImM6Ly90ZXN0LmV4ZSIsICJyZWZDb3VudCI6IDEsICJlbnZUeXBlIjogMSwgImVudlZhbHVlIjogInRlc3QiLCAibWlkZGxld2FyZVR5cGUiOiAxLCAiZW52VmVyc2lvbiI6ICIiLCAiZG9tYWluTmFtZSI6ICIiLCAic2l0ZVR5cGUiOiAiIiwgIm1lcmdlZFBhdGgiOiAiIiwgIndlYlJvb3QiOiAiIiwgImRpck1vZCI6ICIiLCAid2ViUGF0aCI6ICIiLCAicGx1Z2luQ291bnQiOiAiIiwgImxpc3RlblBvcnRzIjogIiIsICJzaGVsbCI6ICIiLCAidWlkU2lkIjogIiIsICJpc0hpZ2hSaXNrUG9ydCI6ICIiLCAiaXRlbVR5cGUiOiAiIiwgImV4ZUF0dHIiOiAiIiwgImhvbWUiOiAiIn1dLCAicGFnZU51bSI6IDEsICJwYWdlU2l6ZSI6IDEwfX0="
       }
     },
     {
@@ -4141,20 +4254,26 @@
           "location": "body",
           "required": false,
           "type": "Integer",
-          "description": "配额版本 1：基础版；2：企业版",
+          "description": "配额版本 1：基础版；2：企业版 3-旗舰版 4-标准版",
           "descriptions": {
-            "en-US": "Quota Version",
-            "en-GB": "Quota Version",
-            "zh-CN": "配额版本 1：基础版；2：企业版"
+            "en-GB": "Protection edition (1 basic, 2 enterprise, 3 flagship, 4 standard)",
+            "en-US": "Protection edition (1 basic, 2 enterprise, 3 flagship, 4 standard)",
+            "zh-CN": "防护版本（1 基础版，2 企业版，3 旗舰版，4 标准版）"
           },
           "help_descriptions": {
-            "en-US": "Quota Version",
-            "en-GB": "Quota Version",
-            "zh-CN": "配额版本 1：基础版；2：企业版"
+            "en-GB": "Protection edition (1 basic, 2 enterprise, 3 flagship, 4 standard)",
+            "en-US": "Protection edition (1 basic, 2 enterprise, 3 flagship, 4 standard)",
+            "zh-CN": "防护版本（1 基础版，2 企业版，3 旗舰版，4 标准版）"
           },
           "cli_name": "quota_version",
           "cli_flag": "quota-version",
-          "example": 1
+          "example": 1,
+          "enum": [
+            "1",
+            "2",
+            "3",
+            "4"
+          ]
         },
         {
           "name": "bgGroupId",
@@ -4235,6 +4354,61 @@
           "cli_name": "agent_need_upgrade",
           "cli_flag": "agent-need-upgrade",
           "example": 0
+        },
+        {
+          "name": "tagNames",
+          "location": "body",
+          "required": false,
+          "type": "Array of Strings",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "主机标签列表，传空，则不按主机标签列表查询",
+          "descriptions": {
+            "en-GB": "Host tag names",
+            "en-US": "Host tag names",
+            "zh-CN": "主机标签列表"
+          },
+          "help_descriptions": {
+            "en-GB": "Host tag names",
+            "en-US": "Host tag names",
+            "zh-CN": "主机标签列表"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "tag_names",
+          "cli_flag": "tag-names",
+          "table_target": "",
+          "example": []
+        },
+        {
+          "name": "osType",
+          "location": "body",
+          "required": false,
+          "type": "String",
+          "enum": [
+            "Linux",
+            "Windows"
+          ],
+          "default": "",
+          "pattern": "",
+          "description": "操作系统类型 Linux/Windows,不传则查询全部操作系统",
+          "descriptions": {
+            "en-GB": "Operating system",
+            "en-US": "Operating system",
+            "zh-CN": "操作系统类型"
+          },
+          "help_descriptions": {
+            "en-GB": "Operating system",
+            "en-US": "Operating system",
+            "zh-CN": "操作系统类型"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "os_type",
+          "cli_flag": "os-type",
+          "table_target": "",
+          "example": "Linux"
         }
       ],
       "examples": [],
@@ -4252,7 +4426,9 @@
         "bgGroupId": "BG1001",
         "serverStatus": 1,
         "displayName": "test",
-        "agentNeedUpgrade": 0
+        "agentNeedUpgrade": 0,
+        "tagNames": [],
+        "osType": "Linux"
       },
       "response": {
         "success_code": "200",
@@ -4496,6 +4672,20 @@
             "label_en": "Proxy Address",
             "label_zh": "代理地址",
             "description": "代理地址，安装agent时，用户可配置自己的代理服务，转发agent请求到安全卫士到后台"
+          },
+          {
+            "key": "tag_names",
+            "path": "tagNames",
+            "label_en": "Tag Names",
+            "label_zh": "主机标签",
+            "description": "主机标签列表"
+          },
+          {
+            "key": "tag_name_export",
+            "path": "tagNameExport",
+            "label_en": "Exported Tags",
+            "label_zh": "导出标签",
+            "description": "导出的主机标签名称，空格分隔"
           }
         ],
         "default_columns": [
@@ -4533,7 +4723,7 @@
       "http_fixture": {
         "schema_version": 1,
         "status": 200,
-        "body_base64": "eyJtZXNzYWdlIjogInN1Y2Nlc3MiLCAidHJhY2VJZCI6ICIyMTExMTExMTExMTExMTExMTExMTEiLCAic3RhdHVzQ29kZSI6ICIyMDAiLCAiZXJyb3IiOiAiQ1RDU1NDTl8wMDAwMDAiLCAicmV0dXJuT2JqIjogeyJ0b3RhbCI6IDEwMCwgImxpc3QiOiBbeyJhZ2VudElwIjogIjE5Mi4xNjguMS4xIiwgInB1YmxpY0lwIjogIjE5Mi4xNjguMS4xIiwgImN1c3ROYW1lIjogInRlc3QiLCAiaG9zdE5hbWUiOiAidGVzdCIsICJkaXNwbGF5TmFtZSI6ICJ0ZXN0IiwgIm9zVHlwZSI6ICJXaW5kb3dzIiwgImJnR3JvdXBOYW1lIjogIuS6i+S4mumDqHh4L+S6p+WTgee6vyIsICJhZ2VudFN0YXRlQ29kZSI6ICLlnKjnur8iLCAiYWdlbnRHdWlkIjogIjExLTExLTExLTExIiwgImhvc3RJZCI6IDEsICJ0eXBlIjogInZtIiwgImd1YXJkU3RhdHVzIjogIjEiLCAicmVnaW9uTmFtZSI6ICLljY7kuJwxIiwgInNzaFJpc2siOiAwLCAidnVsUmlzayI6IDAsICJ3cFJpc2siOiAwLCAic2NhUmlzayI6IDAsICJ2aXJ1c1Jpc2siOiAwLCAicmlza1N0YXR1cyI6ICIxIiwgInF1b3RhVmVyc2lvbiI6IDEsICJhZ2VudFN0YXRlQ29kZUNvZGUiOiAiMTIiLCAiZ3VhcmRTdGF0dXNDb2RlIjogMSwgInJpc2tTdGF0dXNDb2RlIjogMSwgIm9zVHlwZUNvZGUiOiAiV2luZG93cyIsICJiZ0dyb3VwSWQiOiAiQkcwMDAxIiwgInNlcnZlclN0YXR1cyI6ICI1IiwgImJhc2VsaW5lQ2hlY2tDb3VudCI6IDAsICJ2dWxuZXJhYmlsaXR5U2NhbkNvdW50IjogMCwgInNlY3VyaXR5QWxlcnRDb3VudCI6IDAsICJhZ2VudFZlcnNpb24iOiAiNS4xLjEiLCAibmVlZFVwZ3JhZGUiOiAidHJ1ZSIsICJ1cGdyYWRlQ29tbWFuZCI6ICJjdXJsIC1rIC1zIC1MICdodHRwOi8vMTY5LjI1NC4xNjkuMjU0OjU2NjIvZG93bmxvYWQvZVNoaWVsZC1hZ2VudC9lU2hpZWxkLWluc3RhbGwtYWdlbnQuc2gnfGJhc2giLCAibWFjQWRkciI6IFsiMTEtMTEtMTEtMTEiXSwgInByb3h5QWRkcmVzcyI6ICIxNjkuMjU0LjE2OS4yNTQifV0sICJwYWdlTnVtIjogMSwgInBhZ2VTaXplIjogMTB9fQ=="
+        "body_base64": "eyJtZXNzYWdlIjogInN1Y2Nlc3MiLCAidHJhY2VJZCI6ICIyMTExMTExMTExMTExMTExMTExMTEiLCAic3RhdHVzQ29kZSI6ICIyMDAiLCAiZXJyb3IiOiAiQ1RDU1NDTl8wMDAwMDAiLCAicmV0dXJuT2JqIjogeyJ0b3RhbCI6IDEwMCwgImxpc3QiOiBbeyJhZ2VudElwIjogIjE5Mi4xNjguMS4xIiwgInB1YmxpY0lwIjogIjE5Mi4xNjguMS4xIiwgImN1c3ROYW1lIjogInRlc3QiLCAiaG9zdE5hbWUiOiAidGVzdCIsICJkaXNwbGF5TmFtZSI6ICJ0ZXN0IiwgIm9zVHlwZSI6ICJXaW5kb3dzIiwgImJnR3JvdXBOYW1lIjogIuS6i+S4mumDqHh4L+S6p+WTgee6vyIsICJhZ2VudFN0YXRlQ29kZSI6ICLlnKjnur8iLCAiYWdlbnRHdWlkIjogIjExLTExLTExLTExIiwgImhvc3RJZCI6IDEsICJ0eXBlIjogInZtIiwgImd1YXJkU3RhdHVzIjogIjEiLCAicmVnaW9uTmFtZSI6ICLljY7kuJwxIiwgInNzaFJpc2siOiAwLCAidnVsUmlzayI6IDAsICJ3cFJpc2siOiAwLCAic2NhUmlzayI6IDAsICJ2aXJ1c1Jpc2siOiAwLCAicmlza1N0YXR1cyI6ICIxIiwgInF1b3RhVmVyc2lvbiI6IDEsICJhZ2VudFN0YXRlQ29kZUNvZGUiOiAiMTIiLCAiZ3VhcmRTdGF0dXNDb2RlIjogMSwgInJpc2tTdGF0dXNDb2RlIjogMSwgIm9zVHlwZUNvZGUiOiAiV2luZG93cyIsICJiZ0dyb3VwSWQiOiAiQkcwMDAxIiwgInNlcnZlclN0YXR1cyI6ICI1IiwgImJhc2VsaW5lQ2hlY2tDb3VudCI6IDAsICJ2dWxuZXJhYmlsaXR5U2NhbkNvdW50IjogMCwgInNlY3VyaXR5QWxlcnRDb3VudCI6IDAsICJhZ2VudFZlcnNpb24iOiAiNS4xLjEiLCAibmVlZFVwZ3JhZGUiOiAidHJ1ZSIsICJ1cGdyYWRlQ29tbWFuZCI6ICJjdXJsIC1rIC1zIC1MICdodHRwOi8vMTY5LjI1NC4xNjkuMjU0OjU2NjIvZG93bmxvYWQvZVNoaWVsZC1hZ2VudC9lU2hpZWxkLWluc3RhbGwtYWdlbnQuc2gnfGJhc2giLCAibWFjQWRkciI6IFtdLCAicHJveHlBZGRyZXNzIjogIjE2OS4yNTQuMTY5LjI1NCIsICJ0YWdOYW1lcyI6IFt7InRhZ05hbWUiOiAidGVzdC10YWciLCAidGFnQml6VHlwZSI6ICJIT1NUIiwgInRhZ1R5cGUiOiAiU1lTVCIsICJ0YWdBdHRyaWJ1dGUxIjogIlNZU1QiLCAiYml6SWQiOiAiIn1dLCAidGFnTmFtZUV4cG9ydCI6ICIifV0sICJwYWdlTnVtIjogMSwgInBhZ2VTaXplIjogMTB9fQ=="
       }
     },
     {
@@ -4663,6 +4853,13 @@
             "label_en": "Server Count",
             "label_zh": "检测服务器数量",
             "description": "检测服务器数量"
+          },
+          {
+            "key": "bg_group_list",
+            "path": "bgGroupList",
+            "label_en": "Host Group IDs",
+            "label_zh": "主机组 ID 列表",
+            "description": "检测服务器分组id列表, scope=BG_GROUP-时必填，为分组id列表"
           }
         ],
         "default_columns": [
@@ -4700,7 +4897,7 @@
       "http_fixture": {
         "schema_version": 1,
         "status": 200,
-        "body_base64": "eyJtZXNzYWdlIjogInN1Y2Nlc3MiLCAidHJhY2VJZCI6ICJhc2FhZGFzZDExMTExIiwgInN0YXR1c0NvZGUiOiAiMjAwIiwgImVycm9yIjogIkNUQ1NTQ05fMDAwMDAwIiwgInJldHVybk9iaiI6IFt7ImlkIjogMSwgIm5hbWUiOiAi562W55WlMSIsICJjaGVja2ZyZXF1ZW5jeSI6IDEsICJjaGVja3RpbWUiOiAiMDE6MDAtMDI6MDAiLCAicnVsZVN0YXR1cyI6ICJ0cnVlIiwgImRlc2NyaXB0aW9uIjogIuaPj+i/sCIsICJjcmVhdGV0aW1lIjogIjIwMjAtMDEtMDEgMDA6MDA6MDAiLCAiaXNEZWZhdWx0IjogInRydWUiLCAic2NvcGUiOiAiT1BUSU9OQUwiLCAiY2hlY2tDb3VudCI6IDEsICJzZXJ2ZXJDb3VudCI6IDF9XX0="
+        "body_base64": "eyJtZXNzYWdlIjogInN1Y2Nlc3MiLCAidHJhY2VJZCI6ICJhc2FhZGFzZDExMTExIiwgInN0YXR1c0NvZGUiOiAiMjAwIiwgImVycm9yIjogIkNUQ1NTQ05fMDAwMDAwIiwgInJldHVybk9iaiI6IFt7ImlkIjogMSwgIm5hbWUiOiAi562W55WlMSIsICJjaGVja2ZyZXF1ZW5jeSI6IDEsICJjaGVja3RpbWUiOiAiMDE6MDAtMDI6MDAiLCAicnVsZVN0YXR1cyI6ICJ0cnVlIiwgImRlc2NyaXB0aW9uIjogIuaPj+i/sCIsICJjcmVhdGV0aW1lIjogIjIwMjAtMDEtMDEgMDA6MDA6MDAiLCAiaXNEZWZhdWx0IjogInRydWUiLCAic2NvcGUiOiAiT1BUSU9OQUwiLCAiYmdHcm91cExpc3QiOiBbXSwgImNoZWNrQ291bnQiOiAxLCAic2VydmVyQ291bnQiOiAxfV19"
       }
     },
     {
@@ -10693,7 +10890,7 @@
         {
           "name": "agentGuid",
           "location": "body",
-          "required": false,
+          "required": true,
           "type": "String",
           "description": "agentGuid",
           "descriptions": {
@@ -10733,7 +10930,7 @@
         {
           "name": "tamperproofDirectoryConfigList",
           "location": "body",
-          "required": false,
+          "required": true,
           "type": "Array of Objects",
           "description": "防护服务器对应防护目录",
           "descriptions": {
@@ -10882,7 +11079,7 @@
             "guid": "111-111-111-111",
             "agentGuid": "111-111-111-111",
             "secureType": "0",
-            "fileType": ".exe|.dll|.so|.py|.sh|.pl|.php|.cgi|.jar|",
+            "fileType": ".php$|.php5$|.phtml$|.jsp$",
             "secureDirectory": "bWl2L25pYi9yc3Uv",
             "backupDirectory": "bWl2L25pYi9yc3Uv",
             "excludeDirectory": "bWl2L25pYi9yc3Uv",
@@ -14214,56 +14411,73 @@
           "example": "test"
         },
         {
-          "name": "regionId",
+          "name": "quotaVersion",
           "location": "body",
           "required": false,
-          "type": "String",
-          "description": "地域ID",
+          "type": "Integer",
+          "enum": [
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "default": "",
+          "pattern": "",
+          "description": "配额版本 1-基础版 2-企业版 3-旗舰版 4-防病毒版",
           "descriptions": {
-            "en-US": "Region ID",
-            "en-GB": "Region ID",
-            "zh-CN": "资源池 ID"
+            "en-GB": "Protection edition (1 basic, 2 enterprise, 3 flagship, 4 antivirus)",
+            "en-US": "Protection edition (1 basic, 2 enterprise, 3 flagship, 4 antivirus)",
+            "zh-CN": "防护版本（1 基础版，2 企业版，3 旗舰版，4 防病毒版）"
           },
           "help_descriptions": {
-            "en-US": "Region ID",
-            "en-GB": "Region ID",
-            "zh-CN": "资源池 ID"
+            "en-GB": "Protection edition (1 basic, 2 enterprise, 3 flagship, 4 antivirus)",
+            "en-US": "Protection edition (1 basic, 2 enterprise, 3 flagship, 4 antivirus)",
+            "zh-CN": "防护版本（1 基础版，2 企业版，3 旗舰版，4 防病毒版）"
           },
-          "cli_name": "",
-          "cli_flag": "",
-          "profile": "region",
-          "example": "9035c530814611e990660242ac110002"
+          "profile": "",
+          "argument": "",
+          "cli_name": "quota_version",
+          "cli_flag": "quota-version",
+          "table_target": "",
+          "example": 1
         },
         {
-          "name": "azName",
+          "name": "paramType",
           "location": "body",
           "required": false,
-          "type": "String",
-          "description": "AZ名称",
+          "type": "Integer",
+          "enum": [
+            "1",
+            "2"
+          ],
+          "default": "",
+          "pattern": "",
+          "description": "查询参数类型 1. 服务器名称；2.服务器ip",
           "descriptions": {
-            "en-US": "Availability Zone Name",
-            "en-GB": "Availability Zone Name",
-            "zh-CN": "AZ名称"
+            "en-GB": "Search by host name (1) or IP address (2)",
+            "en-US": "Search by host name (1) or IP address (2)",
+            "zh-CN": "查询参数类型（1 为主机名，2 为 IP 地址）"
           },
           "help_descriptions": {
-            "en-US": "Availability Zone",
-            "en-GB": "Availability Zone",
-            "zh-CN": "AZ名称"
+            "en-GB": "Search by host name (1) or IP address (2)",
+            "en-US": "Search by host name (1) or IP address (2)",
+            "zh-CN": "查询参数类型（1 为主机名，2 为 IP 地址）"
           },
-          "cli_name": "az_name",
-          "cli_flag": "az-name",
-          "example": "1"
+          "profile": "",
+          "argument": "",
+          "cli_name": "param_type",
+          "cli_flag": "param-type",
+          "table_target": "",
+          "example": 1
         }
       ],
       "examples": [],
       "request_example": {
+        "quotaVersion": 1,
         "currentPage": 1,
         "pageSize": 10,
-        "agentGuidList": [
-          "2E76B306-DCA5-4B47-86E5-99207A16F4C01",
-          "F0111FE1-A07A-1B03-3B1D-2BDD3064D149",
-          "80A48180-5C45-2AB9-EEE9-1EFE99E34D6E"
-        ]
+        "paramType": 1,
+        "param": "test-server-name"
       },
       "response": {
         "success_code": "200",
@@ -14299,20 +14513,6 @@
             "description": "服务器名称"
           },
           {
-            "key": "un_handle",
-            "path": "unHandle",
-            "label_en": "Unhandled Count",
-            "label_zh": "未处理数量",
-            "description": ""
-          },
-          {
-            "key": "host_num",
-            "path": "hostNum",
-            "label_en": "Host Count",
-            "label_zh": "主机数量",
-            "description": ""
-          },
-          {
             "key": "quota_version",
             "path": "quotaVersion",
             "label_en": "Quota Version",
@@ -14339,8 +14539,8 @@
           "public_ip",
           "agent_ip",
           "cust_name",
-          "un_handle",
-          "host_num"
+          "quota_version",
+          "quota_id"
         ],
         "http": {
           "variants": [
@@ -14369,7 +14569,7 @@
       "http_fixture": {
         "schema_version": 1,
         "status": 200,
-        "body_base64": "eyJzdGF0dXNDb2RlIjogIjIwMCIsICJlcnJvciI6ICJDVENTU0NOXzAwMDAwMCIsICJtZXNzYWdlIjogIuafpeivouaIkOWKnyEiLCAicmV0dXJuT2JqIjogeyJ0b3RhbCI6IDMsICJsaXN0IjogW3siYWdlbnRHdWlkIjogIjJFNzZCMzA2LURDQTUtNEI0Ny04NkU1LTk5MjA3QTE2RjRDMDEiLCAicHVibGljSXAiOiAiMC4wLjAuMCIsICJhZ2VudElwIjogIjE5Mi4xNjguMC4xOCIsICJjdXN0TmFtZSI6ICJ3aW4yMDEyLWF6MS0yIiwgInVuSGFuZGxlIjogMCwgImhvc3ROdW0iOiAwLCAicXVvdGFWZXJzaW9uIjogMSwgInF1b3RhSWQiOiBudWxsLCAiZXhwaXJhdGlvbkRhdGUiOiBudWxsfSwgeyJhZ2VudEd1aWQiOiAiODBBNDgxODAtNUM0NS0yQUI5LUVFRTktMUVGRTk5RTM0RDZFIiwgInB1YmxpY0lwIjogbnVsbCwgImFnZW50SXAiOiAiMTkyLjE2OC4yLjMiLCAiY3VzdE5hbWUiOiAiQ2VudE9TODEtYXoyLTEiLCAidW5IYW5kbGUiOiAwLCAiaG9zdE51bSI6IDAsICJxdW90YVZlcnNpb24iOiAxLCAicXVvdGFJZCI6IG51bGwsICJleHBpcmF0aW9uRGF0ZSI6IG51bGx9LCB7ImFnZW50R3VpZCI6ICJGMDExMUZFMS1BMDdBLTFCMDMtM0IxRC0yQkREMzA2NEQxNDkiLCAicHVibGljSXAiOiBudWxsLCAiYWdlbnRJcCI6ICIxOTIuMTY4LjAuMTciLCAiY3VzdE5hbWUiOiAiQ2VudE9TNzYtYXoxLTIiLCAidW5IYW5kbGUiOiAwLCAiaG9zdE51bSI6IDAsICJxdW90YVZlcnNpb24iOiAxLCAicXVvdGFJZCI6IG51bGwsICJleHBpcmF0aW9uRGF0ZSI6IG51bGx9XSwgInBhZ2VOdW0iOiAxLCAicGFnZVNpemUiOiAxMCwgInNpemUiOiAwLCAic3RhcnRSb3ciOiAwLCAiZW5kUm93IjogMCwgInBhZ2VzIjogMCwgInByZVBhZ2UiOiAwLCAibmV4dFBhZ2UiOiAwLCAiaXNGaXJzdFBhZ2UiOiBmYWxzZSwgImlzTGFzdFBhZ2UiOiBmYWxzZSwgImhhc1ByZXZpb3VzUGFnZSI6IGZhbHNlLCAiaGFzTmV4dFBhZ2UiOiBmYWxzZSwgIm5hdmlnYXRlUGFnZXMiOiAwLCAibmF2aWdhdGVwYWdlTnVtcyI6IG51bGwsICJuYXZpZ2F0ZUZpcnN0UGFnZSI6IDAsICJuYXZpZ2F0ZUxhc3RQYWdlIjogMH0sICJzdWNjZXNzIjogZmFsc2V9"
+        "body_base64": "eyJtZXNzYWdlIjogInN1Y2Nlc3MiLCAidHJhY2VJZCI6ICIyMTExMTExMTExMTExMTExMTExMTEiLCAic3RhdHVzQ29kZSI6ICIyMDAiLCAiZXJyb3IiOiAiQ1RDU1NDTl8wMDAwMDAiLCAicmV0dXJuT2JqIjogeyJ0b3RhbCI6IDEwMCwgImxpc3QiOiBbeyJhZ2VudEd1aWQiOiAidGVzdC1pZCIsICJwdWJsaWNJcCI6ICIxOTIuMTY4LjEuMSIsICJhZ2VudElwIjogIjE5Mi4xNjguMS4xIiwgImN1c3ROYW1lIjogInRlc3QtaG9zdC1uYW1lIiwgInF1b3RhVmVyc2lvbiI6IDEsICJxdW90YUlkIjogIjZjOGNhYWEzMjQxODQ0MWM4YzE2NGUzZjQzZDc2NzkxIiwgImV4cGlyYXRpb25EYXRlIjogIjIwMjItMDctMDQgMTA6MDA6MDAifV0sICJwYWdlTnVtIjogMSwgInBhZ2VTaXplIjogMTB9fQ=="
       }
     },
     {
@@ -15593,23 +15793,24 @@
           "location": "body",
           "required": false,
           "type": "String",
-          "description": "{ALL=ALL, OPTIONAL=OPTIONAL}",
+          "description": "{ALL=ALL, OPTIONAL=OPTIONAL, BG_GROUP=BG_GROUP}",
           "descriptions": {
-            "en-US": "Effect Scope",
-            "en-GB": "Effect Scope",
-            "zh-CN": "{ALL=ALL, OPTIONAL=OPTIONAL}"
+            "en-GB": "Scope of the allowlist entry",
+            "en-US": "Scope of the allowlist entry",
+            "zh-CN": "白名单生效范围"
           },
           "help_descriptions": {
-            "en-US": "Effect Scope",
-            "en-GB": "Effect Scope",
-            "zh-CN": "{ALL=ALL, OPTIONAL=OPTIONAL}"
+            "en-GB": "Scope of the allowlist entry",
+            "en-US": "Scope of the allowlist entry",
+            "zh-CN": "白名单生效范围"
           },
           "cli_name": "effect_scope",
           "cli_flag": "effect-scope",
           "example": "OPTIONAL",
           "enum": [
             "ALL",
-            "OPTIONAL"
+            "OPTIONAL",
+            "BG_GROUP"
           ]
         },
         {
@@ -15676,7 +15877,7 @@
         {
           "name": "eventIds",
           "location": "body",
-          "required": true,
+          "required": false,
           "type": "Array of Strings",
           "description": "告警事件id列表",
           "descriptions": {
@@ -15691,9 +15892,7 @@
           },
           "cli_name": "event_ids",
           "cli_flag": "event-ids",
-          "example": [
-            "ALT2026070315420500000778121111100060"
-          ]
+          "example": []
         }
       ],
       "examples": [],
@@ -15716,7 +15915,8 @@
               "canEdit": "true"
             }
           ]
-        }
+        },
+        "eventIds": []
       },
       "response": {
         "success_code": "200",
@@ -15783,8 +15983,7 @@
             {
               "path": "error",
               "values": [
-                "CTCSSCN_000000",
-                "0"
+                "CTCSSCN_000000"
               ]
             }
           ]
@@ -15795,7 +15994,7 @@
       "http_fixture": {
         "schema_version": 1,
         "status": 200,
-        "body_base64": "eyJtZXNzYWdlIjogInN1Y2Nlc3MiLCAidHJhY2VJZCI6ICJhc2FhZGFzZDExMTExIiwgInN0YXR1c0NvZGUiOiAiMjAwIiwgImVycm9yIjogIjAiLCAicmV0dXJuT2JqIjogIiJ9"
+        "body_base64": "eyJtZXNzYWdlIjogInN1Y2Nlc3MiLCAidHJhY2VJZCI6ICJhc2FhZGFzZDExMTExIiwgInN0YXR1c0NvZGUiOiAiMjAwIiwgImVycm9yIjogIkNUQ1NTQ05fMDAwMDAwIiwgInJldHVybk9iaiI6ICIifQ=="
       }
     },
     {
@@ -16574,48 +16773,6 @@
       "dangerous": false,
       "parameters": [
         {
-          "name": "regionid",
-          "location": "header",
-          "required": true,
-          "type": "String",
-          "description": "资源池id",
-          "descriptions": {
-            "en-US": "Region ID",
-            "en-GB": "Region ID",
-            "zh-CN": "资源池 ID"
-          },
-          "help_descriptions": {
-            "en-US": "Region ID",
-            "en-GB": "Region ID",
-            "zh-CN": "资源池 ID"
-          },
-          "cli_name": "",
-          "cli_flag": "",
-          "profile": "region",
-          "example": "100054c0416811e9a6690242ac110002"
-        },
-        {
-          "name": "urlType",
-          "location": "header",
-          "required": false,
-          "type": "String",
-          "description": "请求地址类型。CTAPI",
-          "descriptions": {
-            "en-US": "URL Type",
-            "en-GB": "URL Type",
-            "zh-CN": "请求地址类型。CTAPI"
-          },
-          "help_descriptions": {
-            "en-US": "URL Type",
-            "en-GB": "URL Type",
-            "zh-CN": "请求地址类型"
-          },
-          "cli_name": "",
-          "cli_flag": "",
-          "example": "CTAPI",
-          "constant": "CTAPI"
-        },
-        {
           "name": "Content-Type",
           "location": "header",
           "required": false,
@@ -16692,6 +16849,167 @@
             "label_en": "Total Quotas",
             "label_zh": "配额总数",
             "description": "配额总数"
+          },
+          {
+            "key": "ultimate_expiration_date",
+            "path": "ultimateExpirationDate",
+            "label_en": "Ultimate Expiration Date",
+            "label_zh": "旗舰版过期时间",
+            "description": "旗舰版过期时间"
+          },
+          {
+            "key": "ultimate_binding_count",
+            "path": "ultimateBindingCount",
+            "label_en": "Ultimate Binding Count",
+            "label_zh": "旗舰版配额使用中数量",
+            "description": "旗舰版配额使用中数量"
+          },
+          {
+            "key": "ultimate_unbinding_count",
+            "path": "ultimateUnbindingCount",
+            "label_en": "Ultimate Unbinding Count",
+            "label_zh": "旗舰版配额未绑定数量",
+            "description": "旗舰版配额未绑定数量"
+          },
+          {
+            "key": "ultimate_normal_count",
+            "path": "ultimateNormalCount",
+            "label_en": "Ultimate Normal Count",
+            "label_zh": "旗舰版配额正常状态数量[未绑定+已绑定配额数]",
+            "description": "旗舰版配额正常状态数量[未绑定+已绑定配额数]"
+          },
+          {
+            "key": "ultimate_expiration_count",
+            "path": "ultimateExpirationCount",
+            "label_en": "Ultimate Expiration Count",
+            "label_zh": "旗舰版配额已过期数量",
+            "description": "旗舰版配额已过期数量"
+          },
+          {
+            "key": "ultimate_cancel_count",
+            "path": "ultimateCancelCount",
+            "label_en": "Ultimate Cancel Count",
+            "label_zh": "旗舰版配额退订数量",
+            "description": "旗舰版配额退订数量"
+          },
+          {
+            "key": "ultimate_quota_total",
+            "path": "ultimateQuotaTotal",
+            "label_en": "Ultimate Quota Total",
+            "label_zh": "旗舰版配额总数[正常+过期+退订+冻结配额数]",
+            "description": "旗舰版配额总数[正常+过期+退订+冻结配额数]"
+          },
+          {
+            "key": "all_binding_count",
+            "path": "allBindingCount",
+            "label_en": "All Editions In Use",
+            "label_zh": "全部版本使用中数量",
+            "description": "所有配额使用中数量"
+          },
+          {
+            "key": "all_unbinding_count",
+            "path": "allUnbindingCount",
+            "label_en": "All Editions Unassigned",
+            "label_zh": "全部版本未绑定数量",
+            "description": "所有配额未绑定数量"
+          },
+          {
+            "key": "all_normal_count",
+            "path": "allNormalCount",
+            "label_en": "All Editions Active",
+            "label_zh": "全部版本正常数量",
+            "description": "所有配额正常状态数量[未绑定+已绑定配额数]"
+          },
+          {
+            "key": "all_expiration_count",
+            "path": "allExpirationCount",
+            "label_en": "All Editions Expired",
+            "label_zh": "全部版本过期数量",
+            "description": "所有已过期数量"
+          },
+          {
+            "key": "all_cancel_count",
+            "path": "allCancelCount",
+            "label_en": "All Editions Cancelled",
+            "label_zh": "全部版本退订数量",
+            "description": "所有配额退订数量"
+          },
+          {
+            "key": "all_total",
+            "path": "allTotal",
+            "label_en": "All Editions Total",
+            "label_zh": "全部版本总数",
+            "description": "配额总数[正常+过期+退订+冻结配额数]"
+          },
+          {
+            "key": "need_show_upgrade",
+            "path": "needShowUpgrade",
+            "label_en": "Show Upgrade Prompt",
+            "label_zh": "显示升级提示",
+            "description": "agent升级弹窗是否需要展示"
+          },
+          {
+            "key": "upgrade_tips",
+            "path": "upgradeTips",
+            "label_en": "Upgrade Advice",
+            "label_zh": "升级提示",
+            "description": "agent升级弹窗展示提示语"
+          },
+          {
+            "key": "upgrade_tips_url",
+            "path": "upgradeTipsUrl",
+            "label_en": "Upgrade URL",
+            "label_zh": "升级链接",
+            "description": "agent升级弹窗展示提示语跳转连接"
+          },
+          {
+            "key": "antivirus_expiration_date",
+            "path": "antivirusExpirationDate",
+            "label_en": "Antivirus Expiry Date",
+            "label_zh": "防病毒版到期时间",
+            "description": "防病毒版过期时间"
+          },
+          {
+            "key": "antivirus_binding_count",
+            "path": "antivirusBindingCount",
+            "label_en": "Antivirus In Use",
+            "label_zh": "防病毒版使用中数量",
+            "description": "防病毒版配额使用中数量"
+          },
+          {
+            "key": "antivirus_unbinding_count",
+            "path": "antivirusUnbindingCount",
+            "label_en": "Antivirus Unassigned",
+            "label_zh": "防病毒版未绑定数量",
+            "description": "防病毒版配额未绑定数量"
+          },
+          {
+            "key": "antivirus_normal_count",
+            "path": "antivirusNormalCount",
+            "label_en": "Antivirus Active",
+            "label_zh": "防病毒版正常数量",
+            "description": "防病毒版配额正常状态数量[未绑定+已绑定配额数]"
+          },
+          {
+            "key": "antivirus_expiration_count",
+            "path": "antivirusExpirationCount",
+            "label_en": "Antivirus Expired",
+            "label_zh": "防病毒版过期数量",
+            "description": "防病毒版配额已过期数量"
+          },
+          {
+            "key": "antivirus_cancel_count",
+            "path": "antivirusCancelCount",
+            "label_en": "Antivirus Cancelled",
+            "label_zh": "防病毒版退订数量",
+            "description": "防病毒版配额退订数量"
+          },
+          {
+            "key": "antivirus_quota_total",
+            "path": "antivirusQuotaTotal",
+            "label_en": "Antivirus Total",
+            "label_zh": "防病毒版配额总数",
+            "description": "防病毒版配额总数[正常+过期+退订+冻结配额数]"
           }
         ],
         "default_columns": [
@@ -16730,7 +17048,7 @@
       "http_fixture": {
         "schema_version": 1,
         "status": 200,
-        "body_base64": "eyJzdGF0dXNDb2RlIjogIjIwMCIsICJlcnJvciI6ICJDVENTU0NOXzAwMDAwMCIsICJtZXNzYWdlIjogIuafpeivouaIkOWKnyEiLCAicmV0dXJuT2JqIjogeyJleHBpcmF0aW9uRGF0ZSI6ICIyMDIyLTA3LTIxVDA2OjE4OjU4LjAwMCswMDowMCIsICJiaW5kaW5nQ291bnQiOiAxLCAidW5iaW5kaW5nQ291bnQiOiAxLCAibm9ybWFsQ291bnQiOiAyLCAiZXhwaXJhdGlvbkNvdW50IjogMSwgImNhbmNlbENvdW50IjogMSwgInF1b3RhVG90YWwiOiA1fX0="
+        "body_base64": "eyJtZXNzYWdlIjogInN1Y2Nlc3MiLCAidHJhY2VJZCI6ICJhc2FhZGFzZDExMTExIiwgInN0YXR1c0NvZGUiOiAiMjAwIiwgImVycm9yIjogIkNUQ1NTQ05fMDAwMDAwIiwgInJldHVybk9iaiI6IHsiZXhwaXJhdGlvbkRhdGUiOiAiMjAyMC0wMS0wMSAwMDowMDowMCIsICJiaW5kaW5nQ291bnQiOiAwLCAidW5iaW5kaW5nQ291bnQiOiAwLCAibm9ybWFsQ291bnQiOiAwLCAiZXhwaXJhdGlvbkNvdW50IjogMCwgImNhbmNlbENvdW50IjogMCwgInF1b3RhVG90YWwiOiAwLCAidWx0aW1hdGVFeHBpcmF0aW9uRGF0ZSI6ICIyMDIwLTAxLTAxIDAwOjAwOjAwIiwgInVsdGltYXRlQmluZGluZ0NvdW50IjogMCwgInVsdGltYXRlVW5iaW5kaW5nQ291bnQiOiAwLCAidWx0aW1hdGVOb3JtYWxDb3VudCI6IDAsICJ1bHRpbWF0ZUV4cGlyYXRpb25Db3VudCI6IDAsICJ1bHRpbWF0ZUNhbmNlbENvdW50IjogMCwgInVsdGltYXRlUXVvdGFUb3RhbCI6IDAsICJhbGxCaW5kaW5nQ291bnQiOiAwLCAiYWxsVW5iaW5kaW5nQ291bnQiOiAwLCAiYWxsTm9ybWFsQ291bnQiOiAwLCAiYWxsRXhwaXJhdGlvbkNvdW50IjogMCwgImFsbENhbmNlbENvdW50IjogMCwgImFsbFRvdGFsIjogMCwgIm5lZWRTaG93VXBncmFkZSI6ICJmYWxzZSIsICJ1cGdyYWRlVGlwcyI6ICJhZ2VudOWNh+e6p+W8ueeql+WxleekuuaPkOekuuivrSIsICJ1cGdyYWRlVGlwc1VybCI6ICJhZ2VudOWNh+e6p+W8ueeql+WxleekuuaPkOekuuivrei3s+i9rOi/nuaOpSIsICJhbnRpdmlydXNFeHBpcmF0aW9uRGF0ZSI6ICIyMDIwLTAxLTAxIDAwOjAwOjAwIiwgImFudGl2aXJ1c0JpbmRpbmdDb3VudCI6IDAsICJhbnRpdmlydXNVbmJpbmRpbmdDb3VudCI6IDAsICJhbnRpdmlydXNOb3JtYWxDb3VudCI6IDAsICJhbnRpdmlydXNFeHBpcmF0aW9uQ291bnQiOiAwLCAiYW50aXZpcnVzQ2FuY2VsQ291bnQiOiAwLCAiYW50aXZpcnVzUXVvdGFUb3RhbCI6IDB9fQ=="
       }
     },
     {
@@ -17351,6 +17669,13 @@
             "label_en": "Scope",
             "label_zh": "生效范围",
             "description": "生效范围 OPTIONAL-自选机器 ALL-所有机器"
+          },
+          {
+            "key": "bg_group_list",
+            "path": "bgGroupList",
+            "label_en": "Host Group IDs",
+            "label_zh": "主机组 ID 列表",
+            "description": "检测服务器分组id列表, scope=BG_GROUP-时必填，为分组id列表"
           }
         ],
         "default_columns": [
@@ -17389,7 +17714,7 @@
       "http_fixture": {
         "schema_version": 1,
         "status": 200,
-        "body_base64": "eyJtZXNzYWdlIjogInN1Y2Nlc3MiLCAidHJhY2VJZCI6ICJhc2FhZGFzZDExMTExIiwgInN0YXR1c0NvZGUiOiAiMjAwIiwgImVycm9yIjogIkNUQ1NTQ05fMDAwMDAwIiwgInJldHVybk9iaiI6IHsiaWQiOiAxLCAibmFtZSI6ICLnrZbnlaUxIiwgImNoZWNrZnJlcXVlbmN5IjogMSwgImNoZWNrdGltZSI6ICIwMTowMC0wMjowMCIsICJkZXNjcmlwdGlvbiI6ICLmj4/ov7AiLCAiaXNEZWZhdWx0IjogInRydWUiLCAiY3JlYXRldGltZSI6ICIyMDIwLTAxLTAxIDAwOjAwOjAwIiwgInJ1bGVTdGF0dXMiOiAidHJ1ZSIsICJob3N0Q291bnQiOiAxLCAic2NhcnVsZXNIb3N0c0R0b0xpc3QiOiBbeyJzY2FydWxlaWQiOiAxLCAiYWdlbnRndWlkIjogImd1aWQxIiwgImNyZWF0ZXRpbWUiOiAiMjAyMC0wMS0wMSAwMDowMDowMCJ9XSwgInNjYXJ1bGVzU2NhRHRvTGlzdCI6IFt7InNjYXJ1bGVpZCI6IDEsICJzY2FpZCI6IDEsICJjcmVhdGV0aW1lIjogIjIwMjAtMDEtMDEgMDA6MDA6MDAiLCAidHlwZSI6ICJDVFlVTl9TVEFOREFSRCJ9XSwgInNjb3BlIjogIk9QVElPTkFMIn19"
+        "body_base64": "eyJtZXNzYWdlIjogInN1Y2Nlc3MiLCAidHJhY2VJZCI6ICJhc2FhZGFzZDExMTExIiwgInN0YXR1c0NvZGUiOiAiMjAwIiwgImVycm9yIjogIkNUQ1NTQ05fMDAwMDAwIiwgInJldHVybk9iaiI6IHsiaWQiOiAxLCAibmFtZSI6ICLnrZbnlaUxIiwgImNoZWNrZnJlcXVlbmN5IjogMSwgImNoZWNrdGltZSI6ICIwMTowMC0wMjowMCIsICJkZXNjcmlwdGlvbiI6ICLmj4/ov7AiLCAiaXNEZWZhdWx0IjogInRydWUiLCAiY3JlYXRldGltZSI6ICIyMDIwLTAxLTAxIDAwOjAwOjAwIiwgInJ1bGVTdGF0dXMiOiAidHJ1ZSIsICJob3N0Q291bnQiOiAxLCAic2NhcnVsZXNIb3N0c0R0b0xpc3QiOiBbeyJzY2FydWxlaWQiOiAxLCAiYWdlbnRndWlkIjogImd1aWQxIiwgImNyZWF0ZXRpbWUiOiAiMjAyMC0wMS0wMSAwMDowMDowMCJ9XSwgInNjYXJ1bGVzU2NhRHRvTGlzdCI6IFt7InNjYXJ1bGVpZCI6IDEsICJzY2FpZCI6IDEsICJjcmVhdGV0aW1lIjogIjIwMjAtMDEtMDEgMDA6MDA6MDAiLCAidHlwZSI6ICJDVFlVTl9TVEFOREFSRCJ9XSwgInNjb3BlIjogIk9QVElPTkFMIiwgImJnR3JvdXBMaXN0IjogW119fQ=="
       }
     },
     {
@@ -18445,6 +18770,38 @@
           "cli_name": "agent_guid",
           "cli_flag": "agent-guid",
           "example": "test-agent-guid"
+        },
+        {
+          "name": "vulTypeCode",
+          "location": "body",
+          "required": true,
+          "type": "String",
+          "enum": [
+            "LINUX",
+            "WINDOWS",
+            "EMERGENCY_VUL",
+            "APPLICATION",
+            "WEB_CMS"
+          ],
+          "default": "",
+          "pattern": "",
+          "description": "漏洞类型 LINUX-linux漏洞，WINDOWS-windows漏洞, EMERGENCY_VUL-应急漏洞,APPLICATION-应用漏洞,WEB_CMS-webcms漏扫",
+          "descriptions": {
+            "en-GB": "Vulnerability type",
+            "en-US": "Vulnerability type",
+            "zh-CN": "漏洞类型"
+          },
+          "help_descriptions": {
+            "en-GB": "Vulnerability type",
+            "en-US": "Vulnerability type",
+            "zh-CN": "漏洞类型"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "vul_type_code",
+          "cli_flag": "vul-type-code",
+          "table_target": "",
+          "example_unavailable": true
         }
       ],
       "examples": [],
@@ -18956,20 +19313,26 @@
           "location": "body",
           "required": false,
           "type": "String",
-          "description": "配额版本 1-基础版 2-企业版 3-旗舰版",
+          "description": "配额版本 1-基础版 2-企业版 3-旗舰版 4-防病毒版",
           "descriptions": {
-            "en-US": "Quota Version",
-            "en-GB": "Quota Version",
-            "zh-CN": "配额版本 1-基础版 2-企业版 3-旗舰版"
+            "en-GB": "Protection edition (1 basic, 2 enterprise, 3 flagship, 4 antivirus)",
+            "en-US": "Protection edition (1 basic, 2 enterprise, 3 flagship, 4 antivirus)",
+            "zh-CN": "防护版本（1 基础版，2 企业版，3 旗舰版，4 防病毒版）"
           },
           "help_descriptions": {
-            "en-US": "Quota Version",
-            "en-GB": "Quota Version",
-            "zh-CN": "配额版本 1-基础版 2-企业版 3-旗舰版"
+            "en-GB": "Protection edition (1 basic, 2 enterprise, 3 flagship, 4 antivirus)",
+            "en-US": "Protection edition (1 basic, 2 enterprise, 3 flagship, 4 antivirus)",
+            "zh-CN": "防护版本（1 基础版，2 企业版，3 旗舰版，4 防病毒版）"
           },
           "cli_name": "quota_version",
           "cli_flag": "quota-version",
-          "example": "1"
+          "example": "1",
+          "enum": [
+            "1",
+            "2",
+            "3",
+            "4"
+          ]
         },
         {
           "name": "selectAgentGuids",
@@ -19128,8 +19491,7 @@
             {
               "path": "error",
               "values": [
-                "CTCSSCN_000000",
-                "0"
+                "CTCSSCN_000000"
               ]
             }
           ]
@@ -19139,7 +19501,7 @@
       "http_fixture": {
         "schema_version": 1,
         "status": 200,
-        "body_base64": "eyJtZXNzYWdlIjogInN1Y2Nlc3MiLCAidHJhY2VJZCI6ICJhc2FhZGFzZDExMTExIiwgInN0YXR1c0NvZGUiOiAiMjAwIiwgImVycm9yIjogIjAiLCAicmV0dXJuT2JqIjogeyJ0b3RhbCI6IDEwMCwgImxpc3QiOiBbeyJhZ2VudEd1aWQiOiAidGVzdC1hZ2VudEd1aWQiLCAiY3VzdE5hbWUiOiAidGVzdC1jdXN0TmFtZSIsICJwdWJsaWNJcCI6ICIxOTIuMTY4LjEuMSIsICJkaXNwbGF5TmFtZSI6ICJ0ZXN0LWRpc3BsYXlOYW1lIiwgImFnZW50SXAiOiAiMTkyLjE2OC4xLjEiLCAic3RhdHVzIjogIiIsICJvc1R5cGUiOiAiV2luZG93cyIsICJzdGF0dXNDb2RlIjogNSwgImlzQ3VycmVudEhvc3QiOiAiIn1dLCAicGFnZU51bSI6IDEsICJwYWdlU2l6ZSI6IDEwfX0="
+        "body_base64": "eyJtZXNzYWdlIjogInN1Y2Nlc3MiLCAidHJhY2VJZCI6ICJhc2FhZGFzZDExMTExIiwgInN0YXR1c0NvZGUiOiAiMjAwIiwgImVycm9yIjogIkNUQ1NTQ05fMDAwMDAwIiwgInJldHVybk9iaiI6IHsidG90YWwiOiAxMDAsICJsaXN0IjogW3siYWdlbnRHdWlkIjogInRlc3QtYWdlbnRHdWlkIiwgImN1c3ROYW1lIjogInRlc3QtY3VzdE5hbWUiLCAicHVibGljSXAiOiAiMTkyLjE2OC4xLjEiLCAiZGlzcGxheU5hbWUiOiAidGVzdC1kaXNwbGF5TmFtZSIsICJhZ2VudElwIjogIjE5Mi4xNjguMS4xIiwgInN0YXR1cyI6ICIiLCAib3NUeXBlIjogIldpbmRvd3MiLCAic3RhdHVzQ29kZSI6IDUsICJpc0N1cnJlbnRIb3N0IjogIiJ9XSwgInBhZ2VOdW0iOiAxLCAicGFnZVNpemUiOiAxMH19"
       }
     },
     {
@@ -21097,6 +21459,13 @@
             "label_en": "Vulnerability Type",
             "label_zh": "漏洞类型",
             "description": "漏洞类型 LINUX-linux漏洞，WINDOWS-windows漏洞, EMERGENCY_VUL-应急漏洞,APPLICATION-应用漏洞,WEB_CMS-webcms漏扫"
+          },
+          {
+            "key": "bg_group_list",
+            "path": "bgGroupList",
+            "label_en": "Host Group IDs",
+            "label_zh": "主机组 ID 列表",
+            "description": "检测服务器分组id列表, scope=BG_GROUP-时必填，为分组id列表"
           }
         ],
         "default_columns": [
@@ -21135,7 +21504,7 @@
       "http_fixture": {
         "schema_version": 1,
         "status": 200,
-        "body_base64": "eyJtZXNzYWdlIjogInN1Y2Nlc3MiLCAidHJhY2VJZCI6ICIyMTExMTExMTExMTExMTExMTExMTEiLCAic3RhdHVzQ29kZSI6ICIyMDAiLCAiZXJyb3IiOiAiQ1RDU1NDTl8wMDAwMDAiLCAicmV0dXJuT2JqIjogeyJzdGF0dXMiOiAxLCAiZGF5IjogMSwgImRhdGUiOiAiMDg6MDAiLCAiYWdlbnRHdWlkTGlzdCI6IFsidGVzdC1ndWlkIl0sICJzY29wZVR5cGUiOiAiQUxMIiwgInZ1bFR5cGUiOiBbIkxJTlVYIiwgIldJTkRPV1MiXX19"
+        "body_base64": "eyJtZXNzYWdlIjogInN1Y2Nlc3MiLCAidHJhY2VJZCI6ICIyMTExMTExMTExMTExMTExMTExMTEiLCAic3RhdHVzQ29kZSI6ICIyMDAiLCAiZXJyb3IiOiAiQ1RDU1NDTl8wMDAwMDAiLCAicmV0dXJuT2JqIjogeyJzdGF0dXMiOiAxLCAiZGF5IjogMSwgImRhdGUiOiAiMDg6MDAiLCAiYWdlbnRHdWlkTGlzdCI6IFtdLCAiYmdHcm91cExpc3QiOiBbXSwgInNjb3BlVHlwZSI6ICJBTEwiLCAidnVsVHlwZSI6IFsiTElOVVgiLCAiV0lORE9XUyJdfX0="
       }
     },
     {
@@ -23384,47 +23753,155 @@
           "cli_flag": "",
           "example": "application/json",
           "constant": "application/json"
+        },
+        {
+          "name": "currentPage",
+          "location": "body",
+          "required": true,
+          "type": "Integer",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "当前页",
+          "descriptions": {
+            "en-GB": "Page number",
+            "en-US": "Page number",
+            "zh-CN": "页码"
+          },
+          "help_descriptions": {
+            "en-GB": "Page number",
+            "en-US": "Page number",
+            "zh-CN": "页码"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "current_page",
+          "cli_flag": "current-page",
+          "table_target": "",
+          "example": 1
+        },
+        {
+          "name": "pageSize",
+          "location": "body",
+          "required": true,
+          "type": "Integer",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "每页数量",
+          "descriptions": {
+            "en-GB": "Results per page",
+            "en-US": "Results per page",
+            "zh-CN": "每页结果数"
+          },
+          "help_descriptions": {
+            "en-GB": "Results per page",
+            "en-US": "Results per page",
+            "zh-CN": "每页结果数"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "page_size",
+          "cli_flag": "page-size",
+          "table_target": "",
+          "example": 10
+        },
+        {
+          "name": "paramType",
+          "location": "body",
+          "required": false,
+          "type": "Integer",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "查询参数类型 1-服务器名称 2-服务器ip 5-agentGuid 13-文件md5",
+          "descriptions": {
+            "en-GB": "Search field (1 host name, 2 IP address, 5 agent ID, 13 file MD5)",
+            "en-US": "Search field (1 host name, 2 IP address, 5 agent ID, 13 file MD5)",
+            "zh-CN": "查询参数类型（1 主机名，2 IP 地址，5 客户端 ID，13 文件 MD5）"
+          },
+          "help_descriptions": {
+            "en-GB": "Search field (1 host name, 2 IP address, 5 agent ID, 13 file MD5)",
+            "en-US": "Search field (1 host name, 2 IP address, 5 agent ID, 13 file MD5)",
+            "zh-CN": "查询参数类型（1 主机名，2 IP 地址，5 客户端 ID，13 文件 MD5）"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "param_type",
+          "cli_flag": "param-type",
+          "table_target": "",
+          "example": 1
+        },
+        {
+          "name": "param",
+          "location": "body",
+          "required": false,
+          "type": "String",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "查询参数",
+          "descriptions": {
+            "en-GB": "Search value",
+            "en-US": "Search value",
+            "zh-CN": "查询值"
+          },
+          "help_descriptions": {
+            "en-GB": "Search value",
+            "en-US": "Search value",
+            "zh-CN": "查询值"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "param",
+          "cli_flag": "param",
+          "table_target": "",
+          "example": "test"
+        },
+        {
+          "name": "taskId",
+          "location": "body",
+          "required": true,
+          "type": "String",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "任务id",
+          "descriptions": {
+            "en-GB": "Scan task ID",
+            "en-US": "Scan task ID",
+            "zh-CN": "扫描任务 ID"
+          },
+          "help_descriptions": {
+            "en-GB": "Scan task ID",
+            "en-US": "Scan task ID",
+            "zh-CN": "扫描任务 ID"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "task_id",
+          "cli_flag": "task-id",
+          "table_target": "",
+          "example": "1asasadada"
         }
       ],
       "examples": [],
-      "request_example": {},
+      "request_example": {
+        "currentPage": 1,
+        "pageSize": 10,
+        "paramType": 1,
+        "param": "test",
+        "taskId": "1asasadada"
+      },
       "response": {
         "success_code": "200",
-        "result_path": "returnObj",
-        "row_path": "returnObj",
+        "result_path": "returnObj.list",
+        "row_path": "returnObj.list",
         "columns": [
-          {
-            "key": "task_id",
-            "path": "taskId",
-            "label_en": "Task ID",
-            "label_zh": "任务ID",
-            "description": "任务id"
-          },
-          {
-            "key": "task_type",
-            "path": "taskType",
-            "label_en": "Task Type",
-            "label_zh": "任务类型",
-            "description": "任务类型 1-定时扫描 其他立即扫描"
-          },
-          {
-            "key": "check_model",
-            "path": "checkModel",
-            "label_en": "Check Model",
-            "label_zh": "检测模式",
-            "description": "检测模式，1：快速检测，2：全盘扫描，3：自定义扫描，"
-          },
-          {
-            "key": "path",
-            "path": "path",
-            "label_en": "Scan Path",
-            "label_zh": "扫描路径",
-            "description": "检测路径 checkModel=3时使用，多个路径逗号分割，字符串反转后进行base64编码,如/abc,/def，变成 fed/,cba/后，用base64编码"
-          },
           {
             "key": "create_time",
             "path": "createTime",
-            "label_en": "Create Time",
+            "label_en": "Start Time",
             "label_zh": "开始时间",
             "description": "开始时间"
           },
@@ -23436,34 +23913,61 @@
             "description": "结束时间"
           },
           {
-            "key": "risk_file",
-            "path": "riskFile",
-            "label_en": "Risk File",
-            "label_zh": "风险文件数",
-            "description": "风险文件数"
+            "key": "agent_guid",
+            "path": "agentGuid",
+            "label_en": "Agent ID",
+            "label_zh": "客户端 ID",
+            "description": "agentGuid"
           },
           {
-            "key": "risk_host",
-            "path": "riskHost",
-            "label_en": "Risk Host",
-            "label_zh": "风险主机数",
-            "description": "风险主机数"
+            "key": "public_ip",
+            "path": "publicIp",
+            "label_en": "Public IP",
+            "label_zh": "公网 IP",
+            "description": "公网IP"
           },
           {
-            "key": "check_host",
-            "path": "checkHost",
-            "label_en": "Check Host",
-            "label_zh": "检测主机数",
-            "description": "检测主机数"
+            "key": "agent_ip",
+            "path": "agentIp",
+            "label_en": "Private IP",
+            "label_zh": "私网 IP",
+            "description": "私网IP"
+          },
+          {
+            "key": "cust_name",
+            "path": "custName",
+            "label_en": "Host Name",
+            "label_zh": "主机名称",
+            "description": "主机名"
+          },
+          {
+            "key": "display_name",
+            "path": "displayName",
+            "label_en": "Instance Name",
+            "label_zh": "实例名称",
+            "description": "实例名称"
+          },
+          {
+            "key": "os_type",
+            "path": "osType",
+            "label_en": "Operating System",
+            "label_zh": "操作系统",
+            "description": "操作系统 Linux/Windows"
+          },
+          {
+            "key": "status",
+            "path": "status",
+            "label_en": "Scan Status",
+            "label_zh": "扫描状态",
+            "description": "任务状态 1-扫描成功 0-扫描失败"
+          },
+          {
+            "key": "count",
+            "path": "count",
+            "label_en": "Risk Count",
+            "label_zh": "风险数量",
+            "description": "风险数量"
           }
-        ],
-        "default_columns": [
-          "task_id",
-          "task_type",
-          "check_model",
-          "path",
-          "create_time",
-          "finish_time"
         ],
         "http": {
           "variants": [
@@ -23487,13 +23991,19 @@
             }
           ]
         },
-        "layout": "vertical"
+        "default_columns": [
+          "agent_guid",
+          "cust_name",
+          "public_ip",
+          "status",
+          "count"
+        ]
       },
       "example_response": null,
       "http_fixture": {
         "schema_version": 1,
         "status": 200,
-        "body_base64": "eyJtZXNzYWdlIjogInN1Y2Nlc3MiLCAidHJhY2VJZCI6ICIyMTExMTExMTExMTExMTExMTExMTEiLCAic3RhdHVzQ29kZSI6ICIyMDAiLCAiZXJyb3IiOiAiQ1RDU1NDTl8wMDAwMDAiLCAicmV0dXJuT2JqIjogeyJ0YXNrSWQiOiAiMWFzYXNhZGFkYSIsICJ0YXNrVHlwZSI6IDEsICJjaGVja01vZGVsIjogMSwgInBhdGgiOiAiLyIsICJjcmVhdGVUaW1lIjogIjIwMjItMDYtMTAgMTA6MTA6MTAiLCAiZmluaXNoVGltZSI6ICIyMDIyLTA2LTEwIDEwOjEwOjEwIiwgInJpc2tGaWxlIjogMSwgInJpc2tIb3N0IjogMSwgImNoZWNrSG9zdCI6IDF9fQ=="
+        "body_base64": "eyJtZXNzYWdlIjogInN1Y2Nlc3MiLCAidHJhY2VJZCI6ICIyMTExMTExMTExMTExMTExMTExMTEiLCAic3RhdHVzQ29kZSI6ICIyMDAiLCAiZXJyb3IiOiAiQ1RDU1NDTl8wMDAwMDAiLCAicmV0dXJuT2JqIjogeyJ0b3RhbCI6IDEwMCwgImxpc3QiOiBbeyJjcmVhdGVUaW1lIjogIjIwMjItMDYtMTAgMTA6MTA6MTAiLCAiZmluaXNoVGltZSI6ICIyMDIyLTA2LTEwIDEwOjEwOjEwIiwgImFnZW50R3VpZCI6ICJ0ZXN0LWFnZW50LWd1aWQiLCAicHVibGljSXAiOiAiMTkyLjE2OC4xLjEiLCAiYWdlbnRJcCI6ICIxOTIuMTY4LjEuMSIsICJjdXN0TmFtZSI6ICJ0ZXN0LWN1c3QtbmFtZSIsICJkaXNwbGF5TmFtZSI6ICJ0ZXN0LWRpc3BsYXktbmFtZSIsICJvc1R5cGUiOiAiV2luZG93cyIsICJzdGF0dXMiOiAwLCAiY291bnQiOiAwfV0sICJwYWdlTnVtIjogMSwgInBhZ2VTaXplIjogMTB9fQ=="
       }
     },
     {
@@ -27244,6 +27754,20 @@
             "label_en": "Proxy Address",
             "label_zh": "代理地址",
             "description": "代理地址，安装agent时，用户可配置自己的代理服务，转发agent请求到安全卫士到后台"
+          },
+          {
+            "key": "tag_names",
+            "path": "tagNames",
+            "label_en": "Tag Names",
+            "label_zh": "主机标签",
+            "description": "主机标签列表"
+          },
+          {
+            "key": "type",
+            "path": "type",
+            "label_en": "Device Type",
+            "label_zh": "设备类型",
+            "description": "设备类型，vm-虚拟机，pm-物理机"
           }
         ],
         "default_columns": [
@@ -27282,7 +27806,7 @@
       "http_fixture": {
         "schema_version": 1,
         "status": 200,
-        "body_base64": "eyJtZXNzYWdlIjogInN1Y2Nlc3MiLCAidHJhY2VJZCI6ICIyMTExMTExMTExMTExMTExMTExMTEiLCAic3RhdHVzQ29kZSI6ICIyMDAiLCAiZXJyb3IiOiAiQ1RDU1NDTl8wMDAwMDAiLCAicmV0dXJuT2JqIjogeyJjdXN0TmFtZSI6ICJ0ZXN0IiwgImhvc3ROYW1lIjogInRlc3QiLCAiZGlzcGxheU5hbWUiOiAidGVzdCIsICJhZ2VudEd1aWQiOiAidGVzdCIsICJhek5hbWUiOiAidGVzdCIsICJwdWJsaWNJcCI6ICIiLCAiaXBBZGRyZXNzIjogIjE5Mi4xNjguMS4xIiwgInJlZ2lvbk5hbWUiOiAidGVzdCIsICJzdGF0ZU5hbWUiOiAi6Ziy5oqk5LitIiwgImd1YXJkU3RhdHVzIjogeyJjb2RlIjogMSwgIm1zZyI6ICLpmLLmiqTkuK0iLCAidmFsdWUiOiAi6Ziy5oqk5LitIn0sICJjcmVhdGVEYXRlIjogIjIwMjAtMDEtMDEgMDA6MDA6MDAiLCAiZXhwaXJlRGF0ZSI6ICIyMDIwLTAxLTAxIDAwOjAwOjAwIiwgImJnR3JvdXBOYW1lIjogIuS6i+S4mumDqC/kuqflk4Hnur8iLCAib3NUeXBlIjogIkxpbnV4IiwgIm9zVHlwZUNvZGUiOiAiTGludXgiLCAiYWdlbnRJbmZvIjogeyJpbnN0YWxsUGF0aCI6ICIvdmFyL2N0Y3NzIiwgInVzZXIiOiAiY3Rjc3MiLCAiY2hvd24iOiAiNzU1IiwgImNvbmZQYXRoIjogIi92YXIvY3Rjc3MvZXRjL2N0Y3NzLnltbCIsICJsb2dQYXRoIjogIi92YXIvY3Rjc3MvbG9ncy9jdGNzcy1hZ2VudGQubG9nIiwgInByb2Nlc3NOYW1lcyI6IFsiY3Rjc3MtYWdlbnRkIiwgImVTaGllbGQtbW9kdWxlcyJdfSwgInN0YXJ0VGltZSI6ICIyMDIwLTAxLTAxIDAwOjAwOjAwIiwgInNlcnZlckdyb3VwIjogInRlc3QiLCAic2FmZUdyb3VwIjogInRlc3QiLCAicmVnaXN0cmF0aW9uVGltZSI6ICIyMDIwLTAxLTAxIDAwOjAwOjAwIiwgImV4cGlyZVRpbWUiOiAiMjAyMC0wMS0wMSAwMDowMDowMCIsICJub3RTdXBwb3J0VnVsRml4UmVhc29uIjogIuS4jeaUr+aMgea8j+a0nuS/ruWkjeeahOWOn+WboCIsICJub3RTdXBwb3J0VnVsRml4Q29kZSI6IDAsICJzdXBwb3J0VnVsRml4IjogMCwgImNvbnRhaW5lck5hbWUiOiAidGVzdCIsICJkaXNrTnVtIjogMCwgIm5ldE51bSI6IDAsICJ2cGNOYW1lIjogInRlc3QiLCAic2VyaWFsTnVtYmVyIjogInRlc3QiLCAibWVtVG90YWwiOiAiMCIsICJzeXN0ZW1Mb2FkIjogMCwgInVzYWdlUmF0ZSI6ICIwLjM2IiwgInByb2R1Y3ROYW1lIjogInRlc3QiLCAiY3B1SW5mb0xpc3QiOiBbeyJtb2RlbE5hbWUiOiAiSW50ZWwgWGVvbiBQcm9jZXNzb3IgKEljZWxha2UpIiwgInZlbmRvcklkIjogIkdlbnVpbmVJbnRlbCIsICJjb3JlcyI6IDQsICJtSHoiOiAiMjYwMCJ9XSwgImRpc2tJbmZvTGlzdCI6IFt7ImRpc2tOYW1lIjogIi9kZXYvc2RhMSIsICJtb3VudFBvaW50IjogIi8iLCAiZmlsZVN5c3RlbVR5cGUiOiAiZXh0NCIsICJ0b3RhbCI6ICIxMDAiLCAidXNlZCI6ICI1MCIsICJ1c2FnZSI6ICI1MCJ9XSwgIm5ldEluZm9MaXN0IjogW3sibmFtZSI6ICJldGgwIiwgIm5ldE1hc2siOiAiMjU1LjI1NS4yNTUuMCIsICJpcHY0IjogIjE5Mi4xNjguMS4xIiwgImlwdjYiOiAiZmU4MDo6YTAwOjI3ZmY6ZmVhNTpjMGM1IiwgImhhcmR3YXJlQWRkciI6ICIwMDowNTphNTpjMDpjNTowYSIsICJnYXRlV2F5IjogIjE5Mi4xNjguMS4xIiwgImJyb2FkY2FzdGFkZHIiOiAiMTkyLjE2OC4xLjI1NSIsICJmbGFnIjogInVwIn1dLCAib3NOYW1lVmVyc2lvbiI6ICJjZW50b3MgNy42IiwgImFnZW50VmVyc2lvbiI6ICJ2NC4xMS4xIiwgInByb3h5QWRkcmVzcyI6ICIxNjkuMjU0LjE2OS4yNTQifX0="
+        "body_base64": "eyJtZXNzYWdlIjogInN1Y2Nlc3MiLCAidHJhY2VJZCI6ICIyMTExMTExMTExMTExMTExMTExMTEiLCAic3RhdHVzQ29kZSI6ICIyMDAiLCAiZXJyb3IiOiAiQ1RDU1NDTl8wMDAwMDAiLCAicmV0dXJuT2JqIjogeyJjdXN0TmFtZSI6ICJ0ZXN0IiwgImhvc3ROYW1lIjogInRlc3QiLCAiZGlzcGxheU5hbWUiOiAidGVzdCIsICJhZ2VudEd1aWQiOiAidGVzdCIsICJhek5hbWUiOiAidGVzdCIsICJwdWJsaWNJcCI6ICIiLCAiaXBBZGRyZXNzIjogIjE5Mi4xNjguMS4xIiwgInJlZ2lvbk5hbWUiOiAidGVzdCIsICJzdGF0ZU5hbWUiOiAi6Ziy5oqk5LitIiwgImd1YXJkU3RhdHVzIjogeyJjb2RlIjogMSwgIm1zZyI6ICLpmLLmiqTkuK0iLCAidmFsdWUiOiAi6Ziy5oqk5LitIn0sICJjcmVhdGVEYXRlIjogIjIwMjAtMDEtMDEgMDA6MDA6MDAiLCAiZXhwaXJlRGF0ZSI6ICIyMDIwLTAxLTAxIDAwOjAwOjAwIiwgImJnR3JvdXBOYW1lIjogIuS6i+S4mumDqC/kuqflk4Hnur8iLCAib3NUeXBlIjogIkxpbnV4IiwgIm9zVHlwZUNvZGUiOiAiTGludXgiLCAiYWdlbnRJbmZvIjogeyJpbnN0YWxsUGF0aCI6ICIvdmFyL2N0Y3NzIiwgInVzZXIiOiAiY3Rjc3MiLCAiY2hvd24iOiAiNzU1IiwgImNvbmZQYXRoIjogIi92YXIvY3Rjc3MvZXRjL2N0Y3NzLnltbCIsICJsb2dQYXRoIjogIi92YXIvY3Rjc3MvbG9ncy9jdGNzcy1hZ2VudGQubG9nIiwgInByb2Nlc3NOYW1lcyI6IFsiY3Rjc3MtYWdlbnRkIiwgImVTaGllbGQtbW9kdWxlcyJdfSwgInN0YXJ0VGltZSI6ICIyMDIwLTAxLTAxIDAwOjAwOjAwIiwgInNlcnZlckdyb3VwIjogInRlc3QiLCAic2FmZUdyb3VwIjogInRlc3QiLCAicmVnaXN0cmF0aW9uVGltZSI6ICIyMDIwLTAxLTAxIDAwOjAwOjAwIiwgImV4cGlyZVRpbWUiOiAiMjAyMC0wMS0wMSAwMDowMDowMCIsICJub3RTdXBwb3J0VnVsRml4UmVhc29uIjogIuS4jeaUr+aMgea8j+a0nuS/ruWkjeeahOWOn+WboCIsICJub3RTdXBwb3J0VnVsRml4Q29kZSI6IDAsICJzdXBwb3J0VnVsRml4IjogMCwgImNvbnRhaW5lck5hbWUiOiAidGVzdCIsICJkaXNrTnVtIjogMCwgIm5ldE51bSI6IDAsICJ2cGNOYW1lIjogInRlc3QiLCAic2VyaWFsTnVtYmVyIjogInRlc3QiLCAibWVtVG90YWwiOiAiMCIsICJzeXN0ZW1Mb2FkIjogMCwgInVzYWdlUmF0ZSI6ICIwLjM2IiwgInByb2R1Y3ROYW1lIjogInRlc3QiLCAidHlwZSI6ICJ2bSIsICJjcHVJbmZvTGlzdCI6IFt7Im1vZGVsTmFtZSI6ICJJbnRlbCBYZW9uIFByb2Nlc3NvciAoSWNlbGFrZSkiLCAidmVuZG9ySWQiOiAiR2VudWluZUludGVsIiwgImNvcmVzIjogNCwgIm1IeiI6ICIyNjAwIn1dLCAiZGlza0luZm9MaXN0IjogW3siZGlza05hbWUiOiAiL2Rldi9zZGExIiwgIm1vdW50UG9pbnQiOiAiLyIsICJmaWxlU3lzdGVtVHlwZSI6ICJleHQ0IiwgInRvdGFsIjogIjEwMCIsICJ1c2VkIjogIjUwIiwgInVzYWdlIjogIjUwIn1dLCAibmV0SW5mb0xpc3QiOiBbeyJuYW1lIjogImV0aDAiLCAibmV0TWFzayI6ICIyNTUuMjU1LjI1NS4wIiwgImlwdjQiOiAiMTkyLjE2OC4xLjEiLCAiaXB2NiI6ICJmZTgwOjphMDA6MjdmZjpmZWE1OmMwYzUiLCAiaGFyZHdhcmVBZGRyIjogIjAwOjA1OmE1OmMwOmM1OjBhIiwgImdhdGVXYXkiOiAiMTkyLjE2OC4xLjEiLCAiYnJvYWRjYXN0YWRkciI6ICIxOTIuMTY4LjEuMjU1IiwgImZsYWciOiAidXAifV0sICJvc05hbWVWZXJzaW9uIjogImNlbnRvcyA3LjYiLCAiYWdlbnRWZXJzaW9uIjogInY0LjExLjEiLCAicHJveHlBZGRyZXNzIjogIjE2OS4yNTQuMTY5LjI1NCIsICJ0YWdOYW1lcyI6IFt7InRhZ05hbWUiOiAidGVzdC10YWciLCAidGFnQml6VHlwZSI6ICJIT1NUIiwgInRhZ1R5cGUiOiAiU1lTVCIsICJ0YWdBdHRyaWJ1dGUxIjogIlNZU1QiLCAiYml6SWQiOiAiIn1dfX0="
       }
     },
     {
@@ -30124,20 +30648,26 @@
           "location": "body",
           "required": false,
           "type": "Integer",
-          "description": "配额版本 1：基础版；2：企业版",
+          "description": "配额版本 1：基础版；2：企业版 3-旗舰版 4-标准版",
           "descriptions": {
-            "en-US": "Quota Version",
-            "en-GB": "Quota Version",
-            "zh-CN": "配额版本 1：基础版；2：企业版"
+            "en-GB": "Protection edition (1 basic, 2 enterprise, 3 flagship, 4 standard)",
+            "en-US": "Protection edition (1 basic, 2 enterprise, 3 flagship, 4 standard)",
+            "zh-CN": "防护版本（1 基础版，2 企业版，3 旗舰版，4 标准版）"
           },
           "help_descriptions": {
-            "en-US": "Quota Version",
-            "en-GB": "Quota Version",
-            "zh-CN": "配额版本 1：基础版；2：企业版"
+            "en-GB": "Protection edition (1 basic, 2 enterprise, 3 flagship, 4 standard)",
+            "en-US": "Protection edition (1 basic, 2 enterprise, 3 flagship, 4 standard)",
+            "zh-CN": "防护版本（1 基础版，2 企业版，3 旗舰版，4 标准版）"
           },
           "cli_name": "quota_version",
           "cli_flag": "quota-version",
-          "example": 1
+          "example": 1,
+          "enum": [
+            "1",
+            "2",
+            "3",
+            "4"
+          ]
         },
         {
           "name": "bgGroupId",
@@ -30218,6 +30748,61 @@
           "cli_name": "agent_need_upgrade",
           "cli_flag": "agent-need-upgrade",
           "example": 0
+        },
+        {
+          "name": "tagNames",
+          "location": "body",
+          "required": false,
+          "type": "Array of Strings",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "主机标签列表，传空，则不按主机标签列表查询",
+          "descriptions": {
+            "en-GB": "Host tag names",
+            "en-US": "Host tag names",
+            "zh-CN": "主机标签列表"
+          },
+          "help_descriptions": {
+            "en-GB": "Host tag names",
+            "en-US": "Host tag names",
+            "zh-CN": "主机标签列表"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "tag_names",
+          "cli_flag": "tag-names",
+          "table_target": "",
+          "example": []
+        },
+        {
+          "name": "osType",
+          "location": "body",
+          "required": false,
+          "type": "String",
+          "enum": [
+            "Linux",
+            "Windows"
+          ],
+          "default": "",
+          "pattern": "",
+          "description": "操作系统类型 Linux/Windows,不传则查询全部操作系统",
+          "descriptions": {
+            "en-GB": "Operating system",
+            "en-US": "Operating system",
+            "zh-CN": "操作系统类型"
+          },
+          "help_descriptions": {
+            "en-GB": "Operating system",
+            "en-US": "Operating system",
+            "zh-CN": "操作系统类型"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "os_type",
+          "cli_flag": "os-type",
+          "table_target": "",
+          "example": "Linux"
         }
       ],
       "examples": [],
@@ -30235,7 +30820,9 @@
         "bgGroupId": "BG1001",
         "serverStatus": 1,
         "displayName": "test",
-        "agentNeedUpgrade": 0
+        "agentNeedUpgrade": 0,
+        "tagNames": [],
+        "osType": "Linux"
       },
       "response": {
         "success_code": "200",
@@ -30479,6 +31066,20 @@
             "label_en": "Proxy Address",
             "label_zh": "代理地址",
             "description": "代理地址，安装agent时，用户可配置自己的代理服务，转发agent请求到安全卫士到后台"
+          },
+          {
+            "key": "tag_names",
+            "path": "tagNames",
+            "label_en": "Tag Names",
+            "label_zh": "主机标签",
+            "description": "主机标签列表"
+          },
+          {
+            "key": "tag_name_export",
+            "path": "tagNameExport",
+            "label_en": "Exported Tags",
+            "label_zh": "导出标签",
+            "description": "导出的主机标签名称，空格分隔"
           }
         ],
         "default_columns": [
@@ -30516,7 +31117,7 @@
       "http_fixture": {
         "schema_version": 1,
         "status": 200,
-        "body_base64": "eyJtZXNzYWdlIjogInN1Y2Nlc3MiLCAidHJhY2VJZCI6ICIyMTExMTExMTExMTExMTExMTExMTEiLCAic3RhdHVzQ29kZSI6ICIyMDAiLCAiZXJyb3IiOiAiQ1RDU1NDTl8wMDAwMDAiLCAicmV0dXJuT2JqIjogeyJ0b3RhbCI6IDEwMCwgImxpc3QiOiBbeyJhZ2VudElwIjogIjE5Mi4xNjguMS4xIiwgInB1YmxpY0lwIjogIjE5Mi4xNjguMS4xIiwgImN1c3ROYW1lIjogInRlc3QiLCAiaG9zdE5hbWUiOiAidGVzdCIsICJkaXNwbGF5TmFtZSI6ICJ0ZXN0IiwgIm9zVHlwZSI6ICJXaW5kb3dzIiwgImJnR3JvdXBOYW1lIjogIuS6i+S4mumDqHh4L+S6p+WTgee6vyIsICJhZ2VudFN0YXRlQ29kZSI6ICLlnKjnur8iLCAiYWdlbnRHdWlkIjogIjExLTExLTExLTExIiwgImhvc3RJZCI6IDEsICJ0eXBlIjogInZtIiwgImd1YXJkU3RhdHVzIjogIjEiLCAicmVnaW9uTmFtZSI6ICLljY7kuJwxIiwgInNzaFJpc2siOiAwLCAidnVsUmlzayI6IDAsICJ3cFJpc2siOiAwLCAic2NhUmlzayI6IDAsICJ2aXJ1c1Jpc2siOiAwLCAicmlza1N0YXR1cyI6ICIxIiwgInF1b3RhVmVyc2lvbiI6IDEsICJhZ2VudFN0YXRlQ29kZUNvZGUiOiAiMTIiLCAiZ3VhcmRTdGF0dXNDb2RlIjogMSwgInJpc2tTdGF0dXNDb2RlIjogMSwgIm9zVHlwZUNvZGUiOiAiV2luZG93cyIsICJiZ0dyb3VwSWQiOiAiQkcwMDAxIiwgInNlcnZlclN0YXR1cyI6ICI1IiwgImJhc2VsaW5lQ2hlY2tDb3VudCI6IDAsICJ2dWxuZXJhYmlsaXR5U2NhbkNvdW50IjogMCwgInNlY3VyaXR5QWxlcnRDb3VudCI6IDAsICJhZ2VudFZlcnNpb24iOiAiNS4xLjEiLCAibmVlZFVwZ3JhZGUiOiAidHJ1ZSIsICJ1cGdyYWRlQ29tbWFuZCI6ICJjdXJsIC1rIC1zIC1MICdodHRwOi8vMTY5LjI1NC4xNjkuMjU0OjU2NjIvZG93bmxvYWQvZVNoaWVsZC1hZ2VudC9lU2hpZWxkLWluc3RhbGwtYWdlbnQuc2gnfGJhc2giLCAibWFjQWRkciI6IFsiMTEtMTEtMTEtMTEiXSwgInByb3h5QWRkcmVzcyI6ICIxNjkuMjU0LjE2OS4yNTQifV0sICJwYWdlTnVtIjogMSwgInBhZ2VTaXplIjogMTB9fQ=="
+        "body_base64": "eyJtZXNzYWdlIjogInN1Y2Nlc3MiLCAidHJhY2VJZCI6ICIyMTExMTExMTExMTExMTExMTExMTEiLCAic3RhdHVzQ29kZSI6ICIyMDAiLCAiZXJyb3IiOiAiQ1RDU1NDTl8wMDAwMDAiLCAicmV0dXJuT2JqIjogeyJ0b3RhbCI6IDEwMCwgImxpc3QiOiBbeyJhZ2VudElwIjogIjE5Mi4xNjguMS4xIiwgInB1YmxpY0lwIjogIjE5Mi4xNjguMS4xIiwgImN1c3ROYW1lIjogInRlc3QiLCAiaG9zdE5hbWUiOiAidGVzdCIsICJkaXNwbGF5TmFtZSI6ICJ0ZXN0IiwgIm9zVHlwZSI6ICJXaW5kb3dzIiwgImJnR3JvdXBOYW1lIjogIuS6i+S4mumDqHh4L+S6p+WTgee6vyIsICJhZ2VudFN0YXRlQ29kZSI6ICLlnKjnur8iLCAiYWdlbnRHdWlkIjogIjExLTExLTExLTExIiwgImhvc3RJZCI6IDEsICJ0eXBlIjogInZtIiwgImd1YXJkU3RhdHVzIjogIjEiLCAicmVnaW9uTmFtZSI6ICLljY7kuJwxIiwgInNzaFJpc2siOiAwLCAidnVsUmlzayI6IDAsICJ3cFJpc2siOiAwLCAic2NhUmlzayI6IDAsICJ2aXJ1c1Jpc2siOiAwLCAicmlza1N0YXR1cyI6ICIxIiwgInF1b3RhVmVyc2lvbiI6IDEsICJhZ2VudFN0YXRlQ29kZUNvZGUiOiAiMTIiLCAiZ3VhcmRTdGF0dXNDb2RlIjogMSwgInJpc2tTdGF0dXNDb2RlIjogMSwgIm9zVHlwZUNvZGUiOiAiV2luZG93cyIsICJiZ0dyb3VwSWQiOiAiQkcwMDAxIiwgInNlcnZlclN0YXR1cyI6ICI1IiwgImJhc2VsaW5lQ2hlY2tDb3VudCI6IDAsICJ2dWxuZXJhYmlsaXR5U2NhbkNvdW50IjogMCwgInNlY3VyaXR5QWxlcnRDb3VudCI6IDAsICJhZ2VudFZlcnNpb24iOiAiNS4xLjEiLCAibmVlZFVwZ3JhZGUiOiAidHJ1ZSIsICJ1cGdyYWRlQ29tbWFuZCI6ICJjdXJsIC1rIC1zIC1MICdodHRwOi8vMTY5LjI1NC4xNjkuMjU0OjU2NjIvZG93bmxvYWQvZVNoaWVsZC1hZ2VudC9lU2hpZWxkLWluc3RhbGwtYWdlbnQuc2gnfGJhc2giLCAibWFjQWRkciI6IFtdLCAicHJveHlBZGRyZXNzIjogIjE2OS4yNTQuMTY5LjI1NCIsICJ0YWdOYW1lcyI6IFt7InRhZ05hbWUiOiAidGVzdC10YWciLCAidGFnQml6VHlwZSI6ICJIT1NUIiwgInRhZ1R5cGUiOiAiU1lTVCIsICJ0YWdBdHRyaWJ1dGUxIjogIlNZU1QiLCAiYml6SWQiOiAiIn1dLCAidGFnTmFtZUV4cG9ydCI6ICIifV0sICJwYWdlTnVtIjogMSwgInBhZ2VTaXplIjogMTB9fQ=="
       }
     },
     {
@@ -31497,7 +32098,7 @@
       "http_fixture": {
         "schema_version": 1,
         "status": 200,
-        "body_base64": "eyJzdGF0dXNDb2RlIjogIjIwMCIsICJlcnJvciI6ICJDVENTU0NOXzAwMDAwMCIsICJtZXNzYWdlIjogIuafpeivouaIkOWKnyEiLCAicmV0dXJuT2JqIjogbnVsbH0="
+        "body_base64": "eyJtZXNzYWdlIjogInN1Y2Nlc3MiLCAidHJhY2VJZCI6ICIyMTExMTExMTExMTExMTExMTExMTEiLCAic3RhdHVzQ29kZSI6ICIyMDAiLCAiZXJyb3IiOiAiQ1RDU1NDTl8wMDAwMDAiLCAicmV0dXJuT2JqIjogIiJ9"
       }
     },
     {
@@ -31615,7 +32216,7 @@
       "http_fixture": {
         "schema_version": 1,
         "status": 200,
-        "body_base64": "eyJzdGF0dXNDb2RlIjogIjIwMCIsICJlcnJvciI6ICJDVENTU0NOXzAwMDAwMCIsICJtZXNzYWdlIjogIuafpeivouaIkOWKnyEiLCAicmV0dXJuT2JqIjogMn0="
+        "body_base64": "eyJtZXNzYWdlIjogInN1Y2Nlc3MiLCAidHJhY2VJZCI6ICIyMTExMTExMTExMTExMTExMTExMTEiLCAic3RhdHVzQ29kZSI6ICIyMDAiLCAiZXJyb3IiOiAiQ1RDU1NDTl8wMDAwMDAiLCAicmV0dXJuT2JqIjogIiJ9"
       }
     },
     {
@@ -31811,20 +32412,38 @@
           "location": "body",
           "required": false,
           "type": "String",
-          "description": "导出类型 HOSTS-主机资产 VIRUS-病毒查杀 TAMPERPROOF-网页防篡改 SCA-基线扫描 WEAKPW-弱口令 ASSERT_FINGERPRINT-资产指纹 ASSERT_HISTORY-资产变动历史 VUL_HOSTS-含漏洞的服务器列表导出 INSTRUSION-告警中心 ANNOUNCEMENT_LIST-漏洞公告导出 NET_ACCESS_CONTROL_RULE-网络访问控制规则",
+          "description": "导出类型 HOSTS-主机资产 VIRUS-病毒查杀 TAMPERPROOF-网页防篡改 SCA-基线扫描 WEAKPW-弱口令 ASSERT_FINGERPRINT-资产指纹 ASSERT_HISTORY-资产变动历史 VUL_HOSTS-含漏洞的服务器列表导出 INSTRUSION-告警中心 ANNOUNCEMENT_LIST-漏洞公告导出 NET_ACCESS_CONTROL_RULE-网络访问控制规则 RASP_EVENT-RASP事件 RASP_PROCESS-RASP应用进程 RASP_ACCESSED_PROCESS-RASP已接入应用进程 SYSTEM_QUOTA-服务器安全卫士配额 TAMPERPROOF_QUOTA-网页防篡改配额",
           "descriptions": {
-            "en-US": "Export Type",
-            "en-GB": "Export Type",
-            "zh-CN": "导出类型 HOSTS-主机资产 VIRUS-病毒查杀 TAMPERPROOF-网页防篡改 SCA-基线扫描 WEAKPW-弱口令 ASSERT_FINGERPRINT-资产指纹 ASSERT_HISTORY-资产变动历史 VUL_HOSTS-含漏洞的服务器列表导出 INSTRUSION-告警中心 ANNOUNCEMENT_LIST-漏洞公告导出 NET_ACCESS_CONTROL_RULE-网络访问控制规则"
+            "en-GB": "Export category",
+            "en-US": "Export category",
+            "zh-CN": "导出类型"
           },
           "help_descriptions": {
-            "en-US": "Export Type",
-            "en-GB": "Export Type",
-            "zh-CN": "导出类型 HOSTS-主机资产 VIRUS-病毒查杀 TAMPERPROOF-网页防篡改 SCA-基线扫描 WEAKPW-弱口令 ASSERT_FINGERPRINT-资产指纹 ASSERT_HISTORY-资产变动历史 VUL_HOSTS-含漏洞的服务器列表导出 INSTRUSION-告警中心 ANNOUNCEMENT_LIST-漏洞公告导出 NET_ACCESS_CONTROL_RULE-网络访问控制规则"
+            "en-GB": "Export category",
+            "en-US": "Export category",
+            "zh-CN": "导出类型"
           },
           "cli_name": "export_type",
           "cli_flag": "export-type",
-          "example": "HOSTS"
+          "example": "HOSTS",
+          "enum": [
+            "HOSTS",
+            "VIRUS",
+            "TAMPERPROOF",
+            "SCA",
+            "WEAKPW",
+            "ASSERT_FINGERPRINT",
+            "ASSERT_HISTORY",
+            "VUL_HOSTS",
+            "INSTRUSION",
+            "ANNOUNCEMENT_LIST",
+            "NET_ACCESS_CONTROL_RULE",
+            "RASP_EVENT",
+            "RASP_PROCESS",
+            "RASP_ACCESSED_PROCESS",
+            "SYSTEM_QUOTA",
+            "TAMPERPROOF_QUOTA"
+          ]
         },
         {
           "name": "param",
@@ -31980,20 +32599,36 @@
           "location": "body",
           "required": false,
           "type": "String",
-          "description": "导出类型 HOSTS-主机资产 VIRUS-病毒查杀 TAMPERPROOF-网页防篡改 SCA-基线扫描 WEAKPW-弱口令 ASSERT_FINGERPRINT-资产指纹 ASSERT_HISTORY-资产变动历史 VUL_HOSTS-含漏洞的服务器列表导出 INSTRUSION-告警中心 ANNOUNCEMENT_LIST-漏洞公告导出 NET_ACCESS_CONTROL_RULE-网络访问控制规则 exportTaskId和exportType不能同时为空",
+          "description": "导出类型 HOSTS-主机资产 VIRUS-病毒查杀 TAMPERPROOF-网页防篡改 SCA-基线扫描 WEAKPW-弱口令 ASSERT_FINGERPRINT-资产指纹 ASSERT_HISTORY-资产变动历史 VUL_HOSTS-含漏洞的服务器列表导出 INSTRUSION-告警中心 ANNOUNCEMENT_LIST-漏洞公告导出 NET_ACCESS_CONTROL_RULE-网络访问控制规则 RASP_EVENT-RASP事件 RASP_PROCESS-RASP应用进程 RASP_ACCESSED_PROCESS-RASP已接入应用进程 exportTaskId和exportType不能同时为空",
           "descriptions": {
-            "en-US": "Export Type",
-            "en-GB": "Export Type",
-            "zh-CN": "导出类型 HOSTS-主机资产 VIRUS-病毒查杀 TAMPERPROOF-网页防篡改 SCA-基线扫描 WEAKPW-弱口令 ASSERT_FINGERPRINT-资产指纹 ASSERT_HISTORY-资产变动历史 VUL_HOSTS-含漏洞的服务器列表导出 INSTRUSION-告警中心 ANNOUNCEMENT_LIST-漏洞公告导出 NET_ACCESS_CONTROL_RULE-网络访问控制规则 exportTaskId和exportType不能同时为空"
+            "en-GB": "Export category (required without --export-task-id)",
+            "en-US": "Export category (required without --export-task-id)",
+            "zh-CN": "导出类型（未指定 --export-task-id 时必填）"
           },
           "help_descriptions": {
-            "en-US": "Export Type",
-            "en-GB": "Export Type",
-            "zh-CN": "导出类型 HOSTS-主机资产 VIRUS-病毒查杀 TAMPERPROOF-网页防篡改 SCA-基线扫描 WEAKPW-弱口令 ASSERT_FINGERPRINT-资产指纹 ASSERT_HISTORY-资产变动历史 VUL_HOSTS-含漏洞的服务器列表导出 INSTRUSION-告警中心 ANNOUNCEMENT_LIST-漏洞公告导出 NET_ACCESS_CONTROL_RULE-网络访问控制规则 exportTaskId和exportType不能同时为空"
+            "en-GB": "Export category (required without --export-task-id)",
+            "en-US": "Export category (required without --export-task-id)",
+            "zh-CN": "导出类型（未指定 --export-task-id 时必填）"
           },
           "cli_name": "export_type",
           "cli_flag": "export-type",
-          "example": "HOSTS"
+          "example": "HOSTS",
+          "enum": [
+            "HOSTS",
+            "VIRUS",
+            "TAMPERPROOF",
+            "SCA",
+            "WEAKPW",
+            "ASSERT_FINGERPRINT",
+            "ASSERT_HISTORY",
+            "VUL_HOSTS",
+            "INSTRUSION",
+            "ANNOUNCEMENT_LIST",
+            "NET_ACCESS_CONTROL_RULE",
+            "RASP_EVENT",
+            "RASP_PROCESS",
+            "RASP_ACCESSED_PROCESS"
+          ]
         },
         {
           "name": "exportTaskId",
@@ -32099,6 +32734,273 @@
         "status": 200,
         "body_base64": "eyJtZXNzYWdlIjogInN1Y2Nlc3MiLCAidHJhY2VJZCI6ICJhc2FhZGFzZDExMTExIiwgInN0YXR1c0NvZGUiOiAiMjAwIiwgImVycm9yIjogIkNUQ1NTQ05fMDAwMDAwIiwgInJldHVybk9iaiI6IHsiZXhwb3J0VGFza0lkIjogIlNERVQyMDI1MTExMzE1NDYzOTAwMDAwMDAwMDAwOTkzNjkxMSIsICJkb3dubG9hZFVybCI6ICJodHRwOi8vMTkyLjE2OC4xLjEvZG93bmxvYWQv5Z+657q/5qOA5rWLXzIwMjUtMTEtMTMuY3N2IiwgInN0YXR1cyI6ICJDT01QTEVURUQiLCAiZmlsZU5hbWUiOiAi5Z+657q/5qOA5rWLXzIwMjUtMTEtMTMuY3N2IiwgInNob3dTdGF0dXMiOiAiRElTUExBWSJ9fQ=="
       }
+    },
+    {
+      "id": "server-security.antivirus.scan.start",
+      "api_id": "6867",
+      "title": "执行病毒查杀立即检测任务",
+      "description": {
+        "en-GB": "Start an antivirus scan on protected hosts with a paid quota",
+        "en-US": "Start an antivirus scan on protected hosts with a paid quota",
+        "zh-CN": "对已购买配额并开启防护的主机发起病毒查杀"
+      },
+      "category": "antivirus",
+      "command_path": [
+        "antivirus",
+        "scan",
+        "start"
+      ],
+      "method": "POST",
+      "path": "/v1/virus/now",
+      "content_type": "application/json",
+      "docs_url": "https://eop.ctyun.cn/ebp/ctapiDocument/search?sid=10&vid=98&data=104&api=6867&isNormal=1",
+      "retryable": false,
+      "examples": [],
+      "parameters": [
+        {
+          "name": "Content-Type",
+          "location": "header",
+          "required": false,
+          "type": "String",
+          "description": "Content-Type",
+          "descriptions": {
+            "en-US": "Content Type",
+            "en-GB": "Content Type",
+            "zh-CN": "Content-Type"
+          },
+          "help_descriptions": {
+            "en-US": "Content Type",
+            "en-GB": "Content Type",
+            "zh-CN": "Content-Type"
+          },
+          "cli_name": "",
+          "cli_flag": "",
+          "example": "application/json",
+          "constant": "application/json"
+        },
+        {
+          "name": "agentGuidList",
+          "location": "body",
+          "required": false,
+          "type": "Array of Strings",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "agentGuid列表",
+          "descriptions": {
+            "en-GB": "Agent IDs for selected hosts",
+            "en-US": "Agent IDs for selected hosts",
+            "zh-CN": "指定主机的客户端 ID 列表"
+          },
+          "help_descriptions": {
+            "en-GB": "Agent IDs for selected hosts",
+            "en-US": "Agent IDs for selected hosts",
+            "zh-CN": "指定主机的客户端 ID 列表"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "agent_guid_list",
+          "cli_flag": "agent-guid-list",
+          "table_target": "",
+          "example": [
+            "agentGuid1",
+            "agentGuid2"
+          ]
+        },
+        {
+          "name": "checkModel",
+          "location": "body",
+          "required": true,
+          "type": "Integer",
+          "enum": [
+            "1",
+            "2",
+            "3"
+          ],
+          "default": "",
+          "pattern": "",
+          "description": "检测模式，1：快速检测，2：全盘扫描，3：自定义扫描，",
+          "descriptions": {
+            "en-GB": "Scan mode (1 quick, 2 full, 3 custom)",
+            "en-US": "Scan mode (1 quick, 2 full, 3 custom)",
+            "zh-CN": "扫描模式（1 快速，2 全盘，3 自定义）"
+          },
+          "help_descriptions": {
+            "en-GB": "Scan mode (1 quick, 2 full, 3 custom)",
+            "en-US": "Scan mode (1 quick, 2 full, 3 custom)",
+            "zh-CN": "扫描模式（1 快速，2 全盘，3 自定义）"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "check_model",
+          "cli_flag": "check-model",
+          "table_target": "",
+          "example": 1
+        },
+        {
+          "name": "path",
+          "location": "body",
+          "required": false,
+          "type": "String",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "扫描路径 checkModel=3时使用，多个路径逗号分割，字符串反转后进行base64编码,如/abc,/def，变成 fed/,cba/后，用base64编码",
+          "descriptions": {
+            "en-GB": "For custom scans, reverse the comma-separated paths and encode the result in Base64",
+            "en-US": "For custom scans, reverse the comma-separated paths and encode the result in Base64",
+            "zh-CN": "自定义扫描时，将逗号分隔的路径字符串反转后进行 Base64 编码"
+          },
+          "help_descriptions": {
+            "en-GB": "For custom scans, reverse the comma-separated paths and encode the result in Base64",
+            "en-US": "For custom scans, reverse the comma-separated paths and encode the result in Base64",
+            "zh-CN": "自定义扫描时，将逗号分隔的路径字符串反转后进行 Base64 编码"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "path",
+          "cli_flag": "path",
+          "table_target": "",
+          "example": "bWl2L25pYi9yc3Uv"
+        },
+        {
+          "name": "nowEnableScope",
+          "location": "body",
+          "required": true,
+          "type": "String",
+          "enum": [
+            "OPTIONAL",
+            "ALL"
+          ],
+          "default": "",
+          "pattern": "",
+          "description": "一键扫描的作用范围 OPTIONAL-自选主机 ALL-所有主机",
+          "descriptions": {
+            "en-GB": "Scan selected hosts or all hosts",
+            "en-US": "Scan selected hosts or all hosts",
+            "zh-CN": "扫描指定主机或所有主机"
+          },
+          "help_descriptions": {
+            "en-GB": "Scan selected hosts or all hosts",
+            "en-US": "Scan selected hosts or all hosts",
+            "zh-CN": "扫描指定主机或所有主机"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "now_enable_scope",
+          "cli_flag": "now-enable-scope",
+          "table_target": "",
+          "example": "ALL"
+        }
+      ],
+      "response": {
+        "success_code": "200",
+        "result_path": "$",
+        "row_path": "$",
+        "columns": [
+          {
+            "key": "message",
+            "path": "message",
+            "label_en": "Message",
+            "label_zh": "消息",
+            "description": "返回信息"
+          },
+          {
+            "key": "trace_id",
+            "path": "traceId",
+            "label_en": "Trace ID",
+            "label_zh": "跟踪 ID",
+            "description": "traceId"
+          },
+          {
+            "key": "status_code",
+            "path": "statusCode",
+            "label_en": "Status Code",
+            "label_zh": "状态码",
+            "description": "状态码 200-成功"
+          },
+          {
+            "key": "error",
+            "path": "error",
+            "label_en": "Error",
+            "label_zh": "错误",
+            "description": "返回码 CTCSSCN_000000：成功 CTCSSCN_000001：失败 CTCSSCN_000003：用户未签署协议，安全卫士系统无法正常使用 CTCSSCN_000004：鉴权错误 CTCSSCN_000005：用户没有付费版配额，功能不可用"
+          },
+          {
+            "key": "return_obj",
+            "path": "returnObj",
+            "label_en": "Result",
+            "label_zh": "结果",
+            "description": "返回对象"
+          }
+        ],
+        "default_columns": [
+          "message",
+          "trace_id",
+          "status_code",
+          "error",
+          "return_obj"
+        ],
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "200"
+              ]
+            },
+            {
+              "path": "error",
+              "values": [
+                "CTCSSCN_000000"
+              ]
+            }
+          ]
+        },
+        "layout": "vertical"
+      },
+      "dangerous": true,
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "eyJtZXNzYWdlIjogInN1Y2Nlc3MiLCAidHJhY2VJZCI6ICIyMTExMTExMTExMTExMTExMTExMTEiLCAic3RhdHVzQ29kZSI6ICIyMDAiLCAiZXJyb3IiOiAiQ1RDU1NDTl8wMDAwMDAiLCAicmV0dXJuT2JqIjogIiJ9"
+      },
+      "request_example": {
+        "agentGuidList": [
+          "agentGuid1",
+          "agentGuid2"
+        ],
+        "checkModel": 1,
+        "path": "bWl2L25pYi9yc3Uv",
+        "nowEnableScope": "ALL"
+      },
+      "conditional_requirements": [
+        {
+          "when": {
+            "parameter": "check_model",
+            "equals": "3"
+          },
+          "required": [
+            "path"
+          ]
+        },
+        {
+          "when": {
+            "parameter": "now_enable_scope",
+            "equals": "OPTIONAL"
+          },
+          "required": [
+            "agent_guid_list"
+          ]
+        }
+      ]
     }
   ],
   "waiters": {

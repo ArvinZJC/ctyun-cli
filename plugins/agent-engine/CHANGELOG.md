@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-beta.2 - 2026-12-16
+
+### Added
+
+- Add `ctyun agent-engine sandbox metric list` with a sandbox ID, time range and sampling interval.
+
 ## 0.1.0-beta.1 - 2026-10-10
 
 ### Added

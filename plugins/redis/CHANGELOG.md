@@ -1,6 +1,14 @@
 # Changelog
 
+## 0.1.0-beta.3 - 2026-12-16
+
+### Removed
+
+- Remove `--include-failure` from `ctyun redis instance statistics show`. The published API no longer lists this filter.
+
 ## 0.1.0-beta.2 - 2026-11-24
+
+### Changed
 
 - Use node names for the updated node operation and refresh audit download help and flavor result fields.
 

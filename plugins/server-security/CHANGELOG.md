@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.0-beta.3 - 2026-12-16
+
+### Added
+
+- Start an antivirus scan after confirmation and retrieve paginated scan details by task ID.
+
+### Changed
+
+- Update filters and result fields for assets, hosts, quotas, alarms and exports.
+- Require the agent ID and protected directory settings when saving web protection settings. Require `--vul-type-code` when querying affected hosts.
+
+### Fixed
+
+- Tighten the success checks for alarm handling and allowlist host queries.
+
 ## 0.1.0-beta.2 - 2026-11-26
 
 ### Fixed

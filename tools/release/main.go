@@ -558,9 +558,23 @@ func mergeRegistryIndex(outDir string, current registry.Index) (registry.Index, 
 	}); err != nil {
 		return registry.Index{}, err
 	}
+	// A delayed preview build may arrive after its stable release. Use the
+	// highest merged stable version, leaving unrelated plugins untouched.
+	stable := make(map[string]string, len(current.Plugins))
 	for _, artifact := range current.Plugins {
 		existing = upsertRegistryArtifact(existing, artifact)
+		stable[artifact.Name] = ""
 	}
+	for _, entry := range existing.Plugins {
+		latest, touched := stable[entry.Name]
+		if touched && entry.Channel == "stable" && (latest == "" || coreversion.CompareSemanticVersions(entry.Version, latest) > 0) {
+			stable[entry.Name] = entry.Version
+		}
+	}
+	existing.Plugins = slices.DeleteFunc(existing.Plugins, func(entry registry.Artifact) bool {
+		version := stable[entry.Name]
+		return version != "" && entry.Channel != "stable" && coreversion.CompareSemanticVersions(entry.Version, version) < 0
+	})
 	return existing, nil
 }
 
