@@ -1,6 +1,14 @@
 # Changelog
 
+## 0.1.0-beta.4 - 2026-12-16
+
+### Fixed
+
+- Restore missing category headings in the changelog.
+
 ## 0.1.0-beta.3 - 2026-11-24
+
+### Changed
 
 - Refresh file-system and permission command inputs and captured response examples.
 

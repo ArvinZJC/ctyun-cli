@@ -1,6 +1,14 @@
 # Changelog
 
+## 0.1.0-beta.6 - 2026-12-16
+
+### Fixed
+
+- Restore missing category headings in the changelog.
+
 ## 0.1.0-beta.5 - 2026-11-24
+
+### Added
 
 - Add enterprise-project filtering and project IDs to image listing and refresh instance input descriptions.
 
@@ -34,6 +42,8 @@
 - Required core range `>=0.3.1 <1.0.0` → `>=0.4.0 <1.0.0` because typed request-body options rely on non-string JSON serialization introduced in core 0.4.0.
 
 ## 0.1.0-beta.1 - 2026-07-17
+
+### Added
 
 - Added the initial generated Dedicated Physical Server plugin with all 62 first-class-node APIs from the selected public portal revision.
 - Added physical-server, flavour, stock, image, RAID, volume, interface, security-group, monitoring, metadata, billing, operating-system, private-image, and disk-type commands with profile-region overrides and confirmations for state-changing operations.

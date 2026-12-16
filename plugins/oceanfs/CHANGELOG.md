@@ -1,6 +1,14 @@
 # Changelog
 
+## 0.1.0-beta.4 - 2026-12-16
+
+### Fixed
+
+- Restore missing category headings in the changelog.
+
 ## 0.1.0-beta.3 - 2026-11-24
+
+### Added
 
 - Add subdirectory quota management, a bounded wait for quota activation and file-system tag update and lookup commands.
 

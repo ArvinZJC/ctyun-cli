@@ -1,6 +1,14 @@
 # Changelog
 
+## 0.1.0-beta.5 - 2026-12-16
+
+### Fixed
+
+- Restore missing category headings in the changelog.
+
 ## 0.1.0-beta.4 - 2026-11-24
+
+### Fixed
 
 - Send the disaster recovery server detail identifiers as query parameters and read records from the top-level returnObj array.
 
@@ -22,6 +30,8 @@
 - Required core range `>=0.3.1 <1.0.0` → `>=0.4.0 <1.0.0` because typed request-body options rely on non-string JSON serialization introduced in core 0.4.0.
 
 ## 0.1.0-beta.1 - 2026-07-17
+
+### Added
 
 - Added the initial generated Cloud Disaster Recovery plugin with all 31 first-class-node APIs published by the selected upstream documentation version.
 - Covered service activation, protection groups, protected cloud servers, replication and reverse replication, drills, failover, recovery points, tasks, network monitoring, and client lifecycle operations.
