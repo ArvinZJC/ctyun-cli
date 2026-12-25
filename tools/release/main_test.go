@@ -268,7 +268,7 @@ func TestBashInstallerSelection(t *testing.T) {
 	// Expose only the bootstrap tools. Extra JSON parsers on a developer machine
 	// must not mask an undeclared installer dependency.
 	bin := t.TempDir()
-	for _, name := range strings.Fields("bash uname tr mktemp rm awk mkdir tar gzip cp chmod mv sed curl wget sha256sum shasum") {
+	for name := range strings.FieldsSeq("bash uname tr mktemp rm awk mkdir tar gzip cp chmod mv sed curl wget sha256sum shasum") {
 		if path, err := exec.LookPath(name); err == nil {
 			if err := os.Symlink(path, filepath.Join(bin, name)); err != nil {
 				t.Fatal(err)
