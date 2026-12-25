@@ -8,7 +8,7 @@ A fresh `ctyun` installation includes the core commands. You can browse and inst
 
 Look up the product's command prefix and channel in the [product catalogue](catalogue.md). For example, Region is on `stable`, while HPKV is on `beta`. To see what is published on the selected mirror, run `ctyun plugin list --available --channel all`. To see what this user already has installed, run `ctyun plugin list`. Installed bundles normally live in `~/.ctyun/plugins`.
 
-If you installed a preview of `ecs`, `ecpc`, `evs` or `zos`, update each plugin separately, for example with `ctyun plugin update ecs`. The default channel selects the stable release.
+If an installed preview has moved to `stable` in the [catalogue](catalogue.md), update that plugin without specifying a channel. For example, run `ctyun plugin update vpc` to move VPC from beta to stable.
 
 ## Install, repair or update a plugin
 

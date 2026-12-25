@@ -20,6 +20,16 @@ import (
 // now documents JSON bodies for POSTs and query parameters for GETs.
 func TestRefreshedAPIRequestLocations(t *testing.T) {
 	for _, tc := range []struct{ product, operation, location, field, binding string }{
+		{"cm", "cm.event.list", "body", "resGroupID", "$param.res_group_id"},
+		{"dps", "v4.dps.instance.delete-with-resources", "body", "deleteSecondaryNet", "$param.delete_secondary_net"},
+		{"kms", "kms.certificate.import", "body", "encCertificate", "$param.enc_certificate"},
+		{"kms", "kms.certificate.import", "body", "certEncPrivateKey", "$param.cert_enc_private_key"},
+		{"kms", "kms.certificate.import", "body", "rootCertificateId", "$param.root_certificate_id"},
+		{"kms", "kms.certificate.pkcs12.import", "body", "rootCertificateId", "$param.root_certificate_id"},
+		{"kms", "kms.usb-key.certificate.import", "body", "rootCertificateId", "$param.root_certificate_id"},
+		{"waf", "waf.domain.list", "query", "epIdList", "$param.ep_id_list"},
+		{"edge-security-acceleration", "edge-security-acceleration.legacy.domain.config.update", "body", "cert_name_gm", "$param.cert_name_gm"},
+		{"edge-security-acceleration", "edge-security-acceleration.legacy.domain.config.update", "body", "quic", "$param.quic"},
 		{"ims", "v4.ims.image.deactivate", "body", "imageID", "$arg.image_id"},
 		{"ims", "v4.ims.image.reactivate", "body", "imageID", "$arg.image_id"},
 		{"ims", "v4.ims.import-task.delete", "body", "taskID", "$arg.task_id"},
@@ -177,6 +187,12 @@ func TestRefreshedPluginCompletion(t *testing.T) {
 		{[]string{"ecs", "instance", "convert-to-ondemand", "--conversion-type", ""}, "2"},
 		{[]string{"ecpc", "settings", "two-factor-auth", "update", "--two-factor-auth-type", ""}, "VirtualMfa"},
 		{[]string{"evs", "volume", "label", "update", "--action", ""}, "UNBIND"},
+		{[]string{"evs", "volume", "list", "--disk-type", "X-"}, "X-Entry"},
+		{[]string{"region", "demand", "check", "--ebs-type", "XSSD"}, "XSSD-2"},
+		{[]string{"dps", "instance", "rebuild", "--username", ""}, "ecs-user"},
+		{[]string{"cm", "alarm-rule", "status", "update", "--status", ""}, "0"},
+		{[]string{"emr", "cluster", "resize", "--contract", ""}, "false"},
+		{[]string{"waf", "domain", "list", "--ep"}, "--ep-id-list"},
 		{[]string{"acs", "instance", ""}, "reset-password"},
 		{[]string{"acs", "instance", "show", "test-instance", "--wait", ""}, "acs.instance.running"},
 	} {
@@ -226,5 +242,84 @@ func TestDecemberRequestBindings(t *testing.T) {
 	metrics := loadStorageReviewContext(t, "agent-engine").bundle.APIs.Operations["agent-engine.sandbox.metric.list"]
 	if metrics.Headers["regionId"] != "$profile.region" || metrics.Query["sandboxId"] != "$param.sandbox_id" || len(metrics.Query) != 4 {
 		t.Fatalf("metric headers = %v, query = %v", metrics.Headers, metrics.Query)
+	}
+}
+
+// TestUpdatedRequiredInputs checks local validation even when confirmation is skipped.
+func TestUpdatedRequiredInputs(t *testing.T) {
+	for _, tc := range []struct {
+		args    []string
+		missing string
+	}{
+		{[]string{"emr", "cluster", "resize", "--cluster-id", "c", "--node-group-name", "core", "--count", "1"}, "--contract"},
+		{[]string{"emr", "cluster", "unsubscribe", "--cluster-id", "c"}, "--contract"},
+		{[]string{"cae", "application", "scaling", "set", "--app-id", "a"}, "--replicas"},
+		{[]string{"cm", "alarm-rule", "status", "update", "--region", "r", "--alarm-rule-id-list", `["r"]`}, "--status"},
+		{[]string{"edge-security-acceleration", "legacy", "domain", "config", "update", "--domain", "example.org", "--product-code", "020", "--origin", `[{}]`, "--https-status", "on"}, "--cert-name-gm"},
+	} {
+		var stderr bytes.Buffer
+		args := append([]string{"--yes", "--lang", "en-GB"}, tc.args...)
+		err := cli.Run(cli.Config{Args: append(args, "--offline"), PluginRoot: t.TempDir(), Stdout: io.Discard, Stderr: &stderr})
+		if err == nil || !strings.Contains(err.Error()+stderr.String(), tc.missing) {
+			t.Errorf("%v: expected %s, got %v %s", tc.args, tc.missing, err, stderr.String())
+		}
+	}
+}
+
+// TestEMRContractOnWire protects the independent consent input and its different
+// representations on the two order endpoints.
+func TestEMRContractOnWire(t *testing.T) {
+	for _, tc := range []struct {
+		args   []string
+		method string
+	}{
+		{[]string{"resize", "--node-group-name", "core", "--count", "1", "--contract", "false"}, "POST"},
+		{[]string{"unsubscribe", "--contract", "true"}, "GET"},
+	} {
+		calls := 0
+		transport := nativeWireTransport(func(r *http.Request) (*http.Response, error) {
+			calls++
+			if r.Method != tc.method {
+				t.Errorf("unexpected method %s", r.Method)
+			}
+			if tc.method == "POST" {
+				var body map[string]any
+				if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body["contract"] != false || r.URL.Query().Has("contract") {
+					t.Errorf("resize contract = %v, error %v", body, err)
+				}
+			} else if r.URL.Query().Get("contract") != "true" || r.URL.Query().Get("clusterId") != "cluster" {
+				t.Errorf("refund query = %s", r.URL.RawQuery)
+			}
+			return &http.Response{StatusCode: 200, Header: make(http.Header), Body: io.NopCloser(strings.NewReader(`{"statusCode":200,"returnObj":[]}`))}, nil
+		})
+		args := append([]string{"--yes", "--output", "json", "emr", "cluster"}, tc.args...)
+		err := cli.Run(cli.Config{Args: append(args, "--cluster-id", "cluster"), PluginRoot: t.TempDir(), HTTPTransport: transport, Env: func(k string) string {
+			if k == "CTYUN_AK" || k == "CTYUN_SK" {
+				return "test"
+			}
+			return ""
+		}, Stdout: io.Discard, Stderr: io.Discard})
+		if err != nil || calls != 1 {
+			t.Errorf("%s: calls %d, error %v", tc.method, calls, err)
+		}
+	}
+}
+
+// TestUpdatedResponseColumns verifies selectors against captured service responses.
+func TestUpdatedResponseColumns(t *testing.T) {
+	for _, tc := range []struct {
+		args  []string
+		value string
+	}{
+		{[]string{"order", "resource-uuid", "list", "ce57956bf6354827bc91ec7ade20cb11", "--cols", "resource_uuids"}, "b921e77ed2b34525a7590e1f02884856"},
+		{[]string{"dps", "instance", "list", "--region", "73f321ea-62ff-11ec-a8bc-005056898fe0", "--cols", "deletion_protection"}, "false"},
+		{[]string{"cm", "dashboard", "view", "data", "show", "--region", "region", "--view-id", "5ac245b3-dd9b-75c3-cee5-d1b674bb0d69", "--cols", "view_name"}, "我的视图"},
+	} {
+		var stdout bytes.Buffer
+		args := append([]string{"--lang", "en-GB", "--table", "plain"}, tc.args...)
+		err := cli.Run(cli.Config{Args: append(args, "--offline"), PluginRoot: t.TempDir(), Stdout: &stdout, Stderr: io.Discard})
+		if err != nil || !strings.Contains(stdout.String(), tc.value) {
+			t.Errorf("%v: got %q, %v", tc.args, stdout.String(), err)
+		}
 	}
 }

@@ -25,10 +25,10 @@ func TestEVSReviewedMetadataPreservesPublicOptionsAndLabels(t *testing.T) {
 	t.Run("finite values", func(t *testing.T) {
 		expected := map[string][]string{
 			"v4.evs.volume.create.diskMode":                  {"VBD", "ISCSI", "FCSAN"},
-			"v4.evs.volume.create.diskType":                  {"SATA", "SAS", "SSD", "FAST-SSD", "XSSD-0", "XSSD-1", "XSSD-2", "XSSD-3"},
+			"v4.evs.volume.create.diskType":                  {"SATA", "SAS", "SSD", "FAST-SSD", "X-Entry", "XSSD-0", "XSSD-1", "XSSD-2", "XSSD-3"},
 			"v4.evs.volume.create.cycleType":                 {"year", "month"},
 			"v4.evs.volume.renew.cycleType":                  {"year", "month"},
-			"v4.evs.volume.list.diskType":                    {"SATA", "SAS", "SSD", "FAST-SSD", "XSSD-0", "XSSD-1", "XSSD-2", "XSSD-3"},
+			"v4.evs.volume.list.diskType":                    {"SATA", "SAS", "SSD", "FAST-SSD", "X-Entry", "XSSD-0", "XSSD-1", "XSSD-2", "XSSD-3"},
 			"v4.evs.volume.list.diskMode":                    {"VBD", "ISCSI", "FCSAN"},
 			"v4.evs.volume.list.diskStatus":                  {"in-use", "available", "diskAttaching", "detaching", "creating", "expired", "freezing"},
 			"v4.evs.volume.list.multiAttach":                 {"true", "false"},

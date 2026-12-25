@@ -10907,19 +10907,22 @@
           "location": "body",
           "required": false,
           "type": "String",
-          "enum": null,
+          "enum": [
+            "on",
+            "off"
+          ],
           "default": "",
           "pattern": "",
           "description": "是否开启https，取值：on、off，取值为on时，cert_name为必传字段",
           "descriptions": {
             "en-GB": "Https Status",
             "en-US": "Https Status",
-            "zh-CN": "是否开启https，取值：on、off，取值为on时，cert_name为必传字段"
+            "zh-CN": "开启或关闭 HTTPS"
           },
           "help_descriptions": {
-            "en-GB": "Https Status",
-            "en-US": "Https Status",
-            "zh-CN": "是否开启https，取值：on、off，取值为on时，cert_name为必传字段"
+            "en-GB": "Enable or disable HTTPS",
+            "en-US": "Enable or disable HTTPS",
+            "zh-CN": "开启或关闭 HTTPS"
           },
           "profile": "",
           "argument": "",
@@ -10936,16 +10939,16 @@
           "enum": null,
           "default": "",
           "pattern": "",
-          "description": "证书备注名，如果证书存在，此备注名必须存在，该参数只在https_status是on的时候才会生效",
+          "description": "国际证书备注名，该参数只在https_status是on的时候才会生效；https_status=on时，cert_name_gm、cert_name至少其中一个有值",
           "descriptions": {
             "en-GB": "Cert Name",
             "en-US": "Cert Name",
-            "zh-CN": "证书备注名，如果证书存在，此备注名必须存在，该参数只在https_status是on的时候才会生效"
+            "zh-CN": "HTTPS 国际证书备注名"
           },
           "help_descriptions": {
-            "en-GB": "Cert Name",
-            "en-US": "Cert Name",
-            "zh-CN": "证书备注名，如果证书存在，此备注名必须存在，该参数只在https_status是on的时候才会生效"
+            "en-GB": "International certificate name for HTTPS",
+            "en-US": "International certificate name for HTTPS",
+            "zh-CN": "HTTPS 国际证书备注名"
           },
           "profile": "",
           "argument": "",
@@ -11545,6 +11548,59 @@
           "cli_name": "ip_set_forbid",
           "cli_flag": "ip-set-forbid",
           "table_target": ""
+        },
+        {
+          "name": "cert_name_gm",
+          "location": "body",
+          "required": false,
+          "type": "String",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "国密证书备注名，该参数只在https_status是on的时候才会生效；https_status=on时，cert_name_gm、cert_name至少其中一个有值",
+          "descriptions": {
+            "en-GB": "Chinese national standard (GM) certificate name for HTTPS",
+            "en-US": "Chinese national standard (GM) certificate name for HTTPS",
+            "zh-CN": "HTTPS 国密证书备注名"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "cert_name_gm",
+          "cli_flag": "cert-name-gm",
+          "table_target": "",
+          "example": "gm_apilog"
+        },
+        {
+          "name": "quic",
+          "location": "body",
+          "required": false,
+          "type": "Object",
+          "enum": null,
+          "default": "",
+          "pattern": "",
+          "description": "quic配置",
+          "descriptions": {
+            "en-GB": "QUIC configuration object with quic set to 0 (off) or 1 (on). Enabling QUIC requires a certificate",
+            "en-US": "QUIC configuration object with quic set to 0 (off) or 1 (on). Enabling QUIC requires a certificate",
+            "zh-CN": "QUIC 配置对象，quic 为 0 时关闭，为 1 时开启，开启时须提供证书"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "quic",
+          "cli_flag": "quic",
+          "table_target": ""
+        }
+      ],
+      "conditional_requirements": [
+        {
+          "when": {
+            "parameter": "https_status",
+            "equals": "on"
+          },
+          "any_of": [
+            "cert_name",
+            "cert_name_gm"
+          ]
         }
       ],
       "response": {

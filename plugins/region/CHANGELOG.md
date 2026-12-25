@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 - 2026-12-25
+
+### Added
+
+- Accept `SSD-genric`, `FAST-SSD` and `XSSD-0` through `XSSD-2` on demand checks. Clarify that `--flavor-id` takes precedence over `--spec-name`.
+
 ## 0.3.2 - 2026-09-23
 
 ### Changed

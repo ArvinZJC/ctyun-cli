@@ -2881,14 +2881,18 @@
           "flag": "https-status",
           "target": "https_status",
           "required": false,
-          "description": "Https Status"
+          "allowed_values": [
+            "on",
+            "off"
+          ],
+          "description": "Enable or disable HTTPS"
         },
         {
           "name": "cert_name",
           "flag": "cert-name",
           "target": "cert_name",
           "required": false,
-          "description": "Cert Name"
+          "description": "International certificate name for HTTPS"
         },
         {
           "name": "https_basic",
@@ -3068,6 +3072,33 @@
           "required": false,
           "value_type": "json",
           "description": "IP Set Forbid as a JSON object"
+        },
+        {
+          "name": "cert_name_gm",
+          "flag": "cert-name-gm",
+          "target": "cert_name_gm",
+          "required": false,
+          "description": "Chinese national standard (GM) certificate name for HTTPS"
+        },
+        {
+          "name": "quic",
+          "flag": "quic",
+          "target": "quic",
+          "required": false,
+          "value_type": "json",
+          "description": "QUIC configuration object with quic set to 0 (off) or 1 (on). Enabling QUIC requires a certificate"
+        }
+      ],
+      "conditional_requirements": [
+        {
+          "when": {
+            "parameter": "https_status",
+            "equals": "on"
+          },
+          "any_of": [
+            "cert_name",
+            "cert_name_gm"
+          ]
         }
       ],
       "fixture_response": "fixtures/edge-security-acceleration-legacy-domain-config-update.json",

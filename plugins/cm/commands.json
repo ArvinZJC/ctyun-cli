@@ -966,7 +966,13 @@
           "flag": "method",
           "target": "method",
           "required": false,
-          "description": "Method"
+          "allowed_values": [
+            "email",
+            "sms",
+            "voice",
+            "webhook"
+          ],
+          "description": "Notification method"
         },
         {
           "name": "record_status",
@@ -1004,7 +1010,7 @@
           "target": "startTime",
           "required": false,
           "value_type": "integer",
-          "description": "Start Time"
+          "description": "Start time in Unix milliseconds, 31 days ago if omitted"
         },
         {
           "name": "end_time",
@@ -1012,7 +1018,7 @@
           "target": "endTime",
           "required": false,
           "value_type": "integer",
-          "description": "End Time"
+          "description": "End time in Unix milliseconds, up to 31 days after the start, defaulting to now"
         },
         {
           "name": "page_no",
@@ -2524,6 +2530,13 @@
           "required": false,
           "value_type": "integer",
           "description": "Page Size"
+        },
+        {
+          "name": "res_group_id",
+          "flag": "res-group-id",
+          "target": "resGroupID",
+          "required": false,
+          "description": "Resource group ID for resource group events"
         }
       ],
       "fixture_response": "fixtures/cm-event-list.json",
@@ -4849,9 +4862,13 @@
           "name": "status",
           "flag": "status",
           "target": "status",
-          "required": false,
+          "required": true,
           "value_type": "integer",
-          "description": "Status"
+          "allowed_values": [
+            "0",
+            "1"
+          ],
+          "description": "Enable (0) or disable (1) the alarm rules"
         },
         {
           "name": "alarm_rule_id_list",
@@ -4865,7 +4882,7 @@
       "fixture_response": "fixtures/cm-alarm-rule-status-update.json",
       "docs_url": "https://eop.ctyun.cn/ebp/ctapiDocument/search?sid=22&vid=84&data=90&api=15768&isNormal=1",
       "examples": [
-        "ctyun cm alarm-rule status update --alarm-rule-id-list '[\"f79fe6a8-284f-5cd8-9031-812b06821b9c\",\"eec4a76a-35ba-57b8-91c6-c4fd923351d6\"]'"
+        "ctyun cm alarm-rule status update --status 1 --alarm-rule-id-list '[\"f79fe6a8-284f-5cd8-9031-812b06821b9c\",\"eec4a76a-35ba-57b8-91c6-c4fd923351d6\"]'"
       ],
       "dangerous": {
         "confirm": "yes",
@@ -5740,7 +5757,7 @@
           "flag": "task-name",
           "target": "taskName",
           "required": true,
-          "description": "Task Name"
+          "description": "Site monitoring task name of 2–40 characters"
         },
         {
           "name": "protocol",
@@ -6095,7 +6112,7 @@
           "target": "startTime",
           "required": false,
           "value_type": "integer",
-          "description": "Start Time"
+          "description": "Start timestamp, supplied with --end-time for a period of up to 90 days"
         },
         {
           "name": "end_time",
@@ -6103,7 +6120,7 @@
           "target": "endTime",
           "required": false,
           "value_type": "integer",
-          "description": "End Time"
+          "description": "End timestamp, supplied with --start-time for a period of up to 90 days"
         },
         {
           "name": "fun",
@@ -9388,7 +9405,7 @@
           "flag": "res-group-id",
           "target": "resGroupID",
           "required": false,
-          "description": "Resource group ID for a group-scoped rule. Supply either this ID or the matching resources."
+          "description": "Resource group ID, mutually exclusive with --resources"
         },
         {
           "name": "resources",
@@ -9396,7 +9413,7 @@
           "target": "resources",
           "required": false,
           "value_type": "object_array",
-          "description": "Resources"
+          "description": "Resources to monitor when no resource group is specified"
         },
         {
           "name": "project_id",
@@ -9681,7 +9698,7 @@
           "flag": "res-group-id",
           "target": "resGroupID",
           "required": false,
-          "description": "Resource group ID for a group-scoped rule. Supply either this ID or the matching resources."
+          "description": "Resource group ID, mutually exclusive with --resources"
         },
         {
           "name": "resources",
@@ -9689,7 +9706,7 @@
           "target": "resources",
           "required": false,
           "value_type": "object_array",
-          "description": "Resources"
+          "description": "Resources to monitor when no resource group is specified"
         },
         {
           "name": "project_id",

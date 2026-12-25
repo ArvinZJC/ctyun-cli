@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-beta.2 - 2026-12-25
+
+### Added
+
+- Group domains by enterprise project with a comma-separated list of IDs in `--ep-id-list`.
+
 ## 0.1.0-beta.1 - 2026-10-10
 
 ### Added

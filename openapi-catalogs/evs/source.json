@@ -138,16 +138,16 @@
           ],
           "default": "false",
           "pattern": "",
-          "description": "是否加密盘，取值范围：\n●true：是\n●false：否\n默认值：false\n共享盘、ISCSI模式磁盘、极速型SSD类型盘、XSSD系列盘不支持加密。",
+          "description": "是否加密盘，取值范围： ●true：是 ●false：否 默认值：false 共享盘、ISCSI模式磁盘、极速型SSD类型盘、XSSD系列盘不支持加密。",
           "descriptions": {
             "en-GB": "Is Encrypt",
             "en-US": "Is Encrypt",
-            "zh-CN": "是否加密盘，取值范围：\n●true：是\n●false：否\n默认值：false\n共享盘、ISCSI模式磁盘、极速型SSD类型盘、XSSD系列盘不支持加密。"
+            "zh-CN": "默认不加密，共享盘、ISCSI 模式磁盘、极速型 SSD 和 X 系列云硬盘不支持加密"
           },
           "help_descriptions": {
-            "en-GB": "Whether the volume is encrypted; default is false. Shared, ISCSI, FAST-SSD, and XSSD volumes cannot be encrypted.",
-            "en-US": "Whether the volume is encrypted; default is false. Shared, ISCSI, FAST-SSD, and XSSD volumes cannot be encrypted.",
-            "zh-CN": "是否加密盘，取值范围：\n●true：是\n●false：否\n默认值：false\n共享盘、ISCSI模式磁盘、极速型SSD类型盘、XSSD系列盘不支持加密。"
+            "en-GB": "Encryption is off by default and unavailable for shared, ISCSI, FAST-SSD and X-series volumes",
+            "en-US": "Encryption is off by default and unavailable for shared, ISCSI, FAST-SSD and X-series volumes",
+            "zh-CN": "默认不加密，共享盘、ISCSI 模式磁盘、极速型 SSD 和 X 系列云硬盘不支持加密"
           },
           "profile": "",
           "argument": "",
@@ -248,6 +248,7 @@
             "SAS",
             "SSD",
             "FAST-SSD",
+            "X-Entry",
             "XSSD-0",
             "XSSD-1",
             "XSSD-2",
@@ -255,16 +256,16 @@
           ],
           "default": "",
           "pattern": "",
-          "description": "云硬盘类型及相关限制：\n●SATA：普通IO\n●SAS：高IO，只有该类型支持FCSAN模式\n●SSD：超高IO\n●FAST-SSD：极速型SSD，不支持ISCSI模式\n●XSSD-0、XSSD-1、XSSD-2、XSSD-3：X系列云硬盘，不支持加密，不支持ISCSI模式或FCSAN模式",
+          "description": "云硬盘类型及相关限制： ●SATA：普通IO ●SAS：高IO，只有该类型支持FCSAN模式 ●SSD：超高IO ●FAST-SSD：极速型SSD，不支持ISCSI模式 ●X-Entry、XSSD-0、XSSD-1、XSSD-2、XSSD-3：X系列云硬盘，不支持加密，不支持ISCSI模式或FCSAN模式",
           "descriptions": {
             "en-GB": "Disk Type",
             "en-US": "Disk Type",
-            "zh-CN": "云硬盘类型及相关限制：\n●SATA：普通IO\n●SAS：高IO，只有该类型支持FCSAN模式\n●SSD：超高IO\n●FAST-SSD：极速型SSD，不支持ISCSI模式\n●XSSD-0、XSSD-1、XSSD-2、XSSD-3：X系列云硬盘，不支持加密，不支持ISCSI模式或FCSAN模式"
+            "zh-CN": "仅 SAS 支持 FCSAN，极速型 SSD 和 X 系列不支持 ISCSI，X 系列也不支持加密"
           },
           "help_descriptions": {
-            "en-GB": "Volume type: SATA, SAS, SSD, FAST-SSD, or XSSD-0 through XSSD-3. SAS alone supports FCSAN; FAST-SSD and XSSD do not support ISCSI, and XSSD does not support encryption.",
-            "en-US": "Volume type: SATA, SAS, SSD, FAST-SSD, or XSSD-0 through XSSD-3. SAS alone supports FCSAN; FAST-SSD and XSSD do not support ISCSI, and XSSD does not support encryption.",
-            "zh-CN": "云硬盘类型及相关限制：\n●SATA：普通IO\n●SAS：高IO，只有该类型支持FCSAN模式\n●SSD：超高IO\n●FAST-SSD：极速型SSD，不支持ISCSI模式\n●XSSD-0、XSSD-1、XSSD-2、XSSD-3：X系列云硬盘，不支持加密，不支持ISCSI模式或FCSAN模式"
+            "en-GB": "Only SAS supports FCSAN. FAST-SSD and X-series volumes exclude ISCSI. X-series volumes also exclude encryption",
+            "en-US": "Only SAS supports FCSAN. FAST-SSD and X-series volumes exclude ISCSI. X-series volumes also exclude encryption",
+            "zh-CN": "仅 SAS 支持 FCSAN，极速型 SSD 和 X 系列不支持 ISCSI，X 系列也不支持加密"
           },
           "profile": "",
           "argument": "",
@@ -307,16 +308,16 @@
           "enum": null,
           "default": "",
           "pattern": "",
-          "description": "云硬盘大小，单位GB。数据盘的取值范围：\n●超高IO/高IO/极速型SSD/普通IO：10GB~32768GB\n●XSSD-0：10GB-65536GB\n●XSSD-1：20GB-65536GB\n●XSSD-2：512GB-65536GB\n●XSSD-3：1024GB-65536GB",
+          "description": "云硬盘大小，单位GB。数据盘的取值范围： ●超高IO/高IO/极速型SSD/普通IO：10GB~32768GB ●X-Entry：10GB-65536GB ●XSSD-0：10GB-65536GB ●XSSD-1：20GB-65536GB ●XSSD-2：512GB-65536GB ●XSSD-3：1024GB-65536GB",
           "descriptions": {
             "en-GB": "Disk Size",
             "en-US": "Disk Size",
-            "zh-CN": "云硬盘大小，单位GB。数据盘的取值范围：\n●超高IO/高IO/极速型SSD/普通IO：10GB~32768GB\n●XSSD-0：10GB-65536GB\n●XSSD-1：20GB-65536GB\n●XSSD-2：512GB-65536GB\n●XSSD-3：1024GB-65536GB"
+            "zh-CN": "数据盘容量（GB），普通 IO、高 IO、超高 IO 和极速型 SSD 为 10–32768，X 系列上限为 65536，X-Entry 和 XSSD-0 下限为 10，XSSD-1、XSSD-2、XSSD-3 下限依次为 20、512、1024"
           },
           "help_descriptions": {
-            "en-GB": "Data-volume capacity in GB: 10-32768 for SATA, SAS, SSD, and FAST-SSD; XSSD tier minima vary from 10 to 1024 GB and support up to 65536 GB.",
-            "en-US": "Data-volume capacity in GB: 10-32768 for SATA, SAS, SSD, and FAST-SSD; XSSD tier minima vary from 10 to 1024 GB and support up to 65536 GB.",
-            "zh-CN": "云硬盘大小，单位GB。数据盘的取值范围：\n●超高IO/高IO/极速型SSD/普通IO：10GB~32768GB\n●XSSD-0：10GB-65536GB\n●XSSD-1：20GB-65536GB\n●XSSD-2：512GB-65536GB\n●XSSD-3：1024GB-65536GB"
+            "en-GB": "Data volume size in GB, 10–32768 for standard types and up to 65536 for X-series volumes. Minimum sizes are 10 for X-Entry and XSSD-0, 20 for XSSD-1, 512 for XSSD-2 and 1024 for XSSD-3",
+            "en-US": "Data volume size in GB, 10–32768 for standard types and up to 65536 for X-series volumes. Minimum sizes are 10 for X-Entry and XSSD-0, 20 for XSSD-1, 512 for XSSD-2 and 1024 for XSSD-3",
+            "zh-CN": "数据盘容量（GB），普通 IO、高 IO、超高 IO 和极速型 SSD 为 10–32768，X 系列上限为 65536，X-Entry 和 XSSD-0 下限为 10，XSSD-1、XSSD-2、XSSD-3 下限依次为 20、512、1024"
           },
           "profile": "",
           "argument": "",
@@ -1070,16 +1071,16 @@
           "enum": null,
           "default": "",
           "pattern": "",
-          "description": "变配后的云硬盘大小，数据盘的取值范围为：\n●超高IO/高IO/极速型SSD/普通IO：10GB~32768GB\n●XSSD-0：10GB-65536GB\n●XSSD-1：20GB-65536GB\n●XSSD-2：512GB-65536GB\n●XSSD-3：1024GB-65536GB\n系统盘的取值范围为：\n●超高IO/高IO/极速型SSD/普通IO：40GB~2048GB\n●XSSD-0：40GB-2048GB\n●XSSD-1：40GB-2048GB\n●XSSD-2：512GB-2048GB\n●XSSD-3：1024GB-2048GB",
+          "description": "变配后的云硬盘大小，数据盘的取值范围为： ●超高IO/高IO/极速型SSD/普通IO：10GB~32768GB ●X-Entry：10GB-65536GB ●XSSD-0：10GB-65536GB ●XSSD-1：20GB-65536GB ●XSSD-2：512GB-65536GB ●XSSD-3：1024GB-65536GB 系统盘的取值范围为： ●超高IO/高IO/极速型SSD/普通IO：40GB~2048GB ●X-Entry：40GB-2048GB ●XSSD-0：40GB-2048GB ●XSSD-1：40GB-2048GB ●XSSD-2：512GB-2048GB ●XSSD-3：1024GB-2048GB",
           "descriptions": {
             "en-GB": "Disk Size",
             "en-US": "Disk Size",
-            "zh-CN": "变配后的云硬盘大小，数据盘的取值范围为：\n●超高IO/高IO/极速型SSD/普通IO：10GB~32768GB\n●XSSD-0：10GB-65536GB\n●XSSD-1：20GB-65536GB\n●XSSD-2：512GB-65536GB\n●XSSD-3：1024GB-65536GB\n系统盘的取值范围为：\n●超高IO/高IO/极速型SSD/普通IO：40GB~2048GB\n●XSSD-0：40GB-2048GB\n●XSSD-1：40GB-2048GB\n●XSSD-2：512GB-2048GB\n●XSSD-3：1024GB-2048GB"
+            "zh-CN": "数据盘容量（GB），普通 IO、高 IO、超高 IO 和极速型 SSD 为 10–32768，X 系列上限为 65536，X-Entry 和 XSSD-0 下限为 10，XSSD-1、XSSD-2、XSSD-3 下限依次为 20、512、1024。仅支持扩容，系统盘为 40–2048 GB，XSSD-2 和 XSSD-3 的下限仍为 512 和 1024 GB"
           },
           "help_descriptions": {
-            "en-GB": "Target volume capacity in GB. Capacity can grow only; supported data-volume and system-volume ranges depend on the storage type.",
-            "en-US": "Target volume capacity in GB. Capacity can grow only; supported data-volume and system-volume ranges depend on the storage type.",
-            "zh-CN": "变配后的云硬盘大小，数据盘的取值范围为：\n●超高IO/高IO/极速型SSD/普通IO：10GB~32768GB\n●XSSD-0：10GB-65536GB\n●XSSD-1：20GB-65536GB\n●XSSD-2：512GB-65536GB\n●XSSD-3：1024GB-65536GB\n系统盘的取值范围为：\n●超高IO/高IO/极速型SSD/普通IO：40GB~2048GB\n●XSSD-0：40GB-2048GB\n●XSSD-1：40GB-2048GB\n●XSSD-2：512GB-2048GB\n●XSSD-3：1024GB-2048GB"
+            "en-GB": "Data volume size in GB, 10–32768 for standard types and up to 65536 for X-series volumes. Minimum sizes are 10 for X-Entry and XSSD-0, 20 for XSSD-1, 512 for XSSD-2 and 1024 for XSSD-3. Resize upwards only. System volumes use 40–2048 GB with the same higher minima for XSSD-2 and XSSD-3",
+            "en-US": "Data volume size in GB, 10–32768 for standard types and up to 65536 for X-series volumes. Minimum sizes are 10 for X-Entry and XSSD-0, 20 for XSSD-1, 512 for XSSD-2 and 1024 for XSSD-3. Resize upwards only. System volumes use 40–2048 GB with the same higher minima for XSSD-2 and XSSD-3",
+            "zh-CN": "数据盘容量（GB），普通 IO、高 IO、超高 IO 和极速型 SSD 为 10–32768，X 系列上限为 65536，X-Entry 和 XSSD-0 下限为 10，XSSD-1、XSSD-2、XSSD-3 下限依次为 20、512、1024。仅支持扩容，系统盘为 40–2048 GB，XSSD-2 和 XSSD-3 的下限仍为 512 和 1024 GB"
           },
           "profile": "",
           "argument": "",
@@ -1570,9 +1571,9 @@
             "path": "diskType",
             "label_en": "Disk Type",
             "label_zh": "磁盘规格类型",
-            "description": "磁盘规格类型，取值为：\n●SATA：普通IO。\n●SAS：高IO。\n●SSD：超高IO。\n●FAST-SSD：极速型SSD。\n●XSSD-0、XSSD-1、XSSD-2、XSSD-3：X系列云硬盘。",
+            "description": "磁盘规格类型，取值为：\n●SATA：普通IO。\n●SAS：高IO。\n●SSD：超高IO。\n●FAST-SSD：极速型SSD。\n●X-Entry、XSSD-0、XSSD-1、XSSD-2、XSSD-3：X系列云硬盘。",
             "descriptions": {
-              "zh-CN": "磁盘规格类型，取值为：\n●SATA：普通IO。\n●SAS：高IO。\n●SSD：超高IO。\n●FAST-SSD：极速型SSD。\n●XSSD-0、XSSD-1、XSSD-2、XSSD-3：X系列云硬盘。"
+              "zh-CN": "磁盘规格类型，取值为：\n●SATA：普通IO。\n●SAS：高IO。\n●SSD：超高IO。\n●FAST-SSD：极速型SSD。\n●X-Entry、XSSD-0、XSSD-1、XSSD-2、XSSD-3：X系列云硬盘。"
             }
           },
           {
@@ -2082,9 +2083,9 @@
             "path": "diskType",
             "label_en": "Disk Type",
             "label_zh": "磁盘规格类型",
-            "description": "磁盘规格类型，取值为：\n●SATA：普通IO。\n●SAS：高IO。\n●SSD：超高IO。\n●FAST-SSD：极速型SSD。\n●XSSD-0、XSSD-1、XSSD-2、XSSD-3：X系列云硬盘。",
+            "description": "磁盘规格类型，取值为：\n●SATA：普通IO。\n●SAS：高IO。\n●SSD：超高IO。\n●FAST-SSD：极速型SSD。\n●X-Entry、XSSD-0、XSSD-1、XSSD-2、XSSD-3：X系列云硬盘。",
             "descriptions": {
-              "zh-CN": "磁盘规格类型，取值为：\n●SATA：普通IO。\n●SAS：高IO。\n●SSD：超高IO。\n●FAST-SSD：极速型SSD。\n●XSSD-0、XSSD-1、XSSD-2、XSSD-3：X系列云硬盘。"
+              "zh-CN": "磁盘规格类型，取值为：\n●SATA：普通IO。\n●SAS：高IO。\n●SSD：超高IO。\n●FAST-SSD：极速型SSD。\n●X-Entry、XSSD-0、XSSD-1、XSSD-2、XSSD-3：X系列云硬盘。"
             }
           },
           {
@@ -2683,6 +2684,7 @@
             "SAS",
             "SSD",
             "FAST-SSD",
+            "X-Entry",
             "XSSD-0",
             "XSSD-1",
             "XSSD-2",
@@ -2690,16 +2692,16 @@
           ],
           "default": "",
           "pattern": "",
-          "description": "云硬盘类型。取值为：<br>●SATA：普通IO。<br>●SAS：高IO。<br>●SSD：超高IO。<br>●FAST-SSD：极速型SSD、<br>●XSSD-0、XSSD-1、XSSD-2、XSSD-3：X系列云硬盘。",
+          "description": "云硬盘类型。取值为： ●SATA：普通IO。 ●SAS：高IO。 ●SSD：超高IO。 ●FAST-SSD：极速型SSD。 ●X-Entry、XSSD-0、XSSD-1、XSSD-2、XSSD-3：X系列云硬盘。",
           "descriptions": {
             "en-GB": "Disk Type",
             "en-US": "Disk Type",
-            "zh-CN": "云硬盘类型。取值为：<br>●SATA：普通IO。<br>●SAS：高IO。<br>●SSD：超高IO。<br>●FAST-SSD：极速型SSD、<br>●XSSD-0、XSSD-1、XSSD-2、XSSD-3：X系列云硬盘。"
+            "zh-CN": "要筛选的云硬盘类型"
           },
           "help_descriptions": {
-            "en-GB": "Volume type filter: SATA, SAS, SSD, FAST-SSD, or XSSD-0 through XSSD-3.",
-            "en-US": "Volume type filter: SATA, SAS, SSD, FAST-SSD, or XSSD-0 through XSSD-3.",
-            "zh-CN": "云硬盘类型。取值为：\n●SATA：普通IO。\n●SAS：高IO。\n●SSD：超高IO。\n●FAST-SSD：极速型SSD、\n●XSSD-0、XSSD-1、XSSD-2、XSSD-3：X系列云硬盘。"
+            "en-GB": "Volume type to match",
+            "en-US": "Volume type to match",
+            "zh-CN": "要筛选的云硬盘类型"
           },
           "profile": "",
           "argument": "",
@@ -3317,9 +3319,9 @@
             "path": "diskType",
             "label_en": "Disk Type",
             "label_zh": "磁盘规格类型",
-            "description": "磁盘规格类型，取值为：\n●SATA：普通IO。\n●SAS：高IO。\n●SSD：超高IO。\n●FAST-SSD：极速型SSD。\n●XSSD-0、XSSD-1、XSSD-2、XSSD-3：X系列云硬盘。",
+            "description": "磁盘规格类型，取值为：\n●SATA：普通IO。\n●SAS：高IO。\n●SSD：超高IO。\n●FAST-SSD：极速型SSD。\n●X-Entry、XSSD-0、XSSD-1、XSSD-2、XSSD-3：X系列云硬盘。",
             "descriptions": {
-              "zh-CN": "磁盘规格类型，取值为：\n●SATA：普通IO。\n●SAS：高IO。\n●SSD：超高IO。\n●FAST-SSD：极速型SSD。\n●XSSD-0、XSSD-1、XSSD-2、XSSD-3：X系列云硬盘。"
+              "zh-CN": "磁盘规格类型，取值为：\n●SATA：普通IO。\n●SAS：高IO。\n●SSD：超高IO。\n●FAST-SSD：极速型SSD。\n●X-Entry、XSSD-0、XSSD-1、XSSD-2、XSSD-3：X系列云硬盘。"
             }
           },
           {
@@ -6047,16 +6049,16 @@
           "enum": null,
           "default": "",
           "pattern": "",
-          "description": "磁盘大小，单位GB。数据盘的取值范围为：\n●超高IO/高IO/极速型SSD/普通IO：10GB~32768GB\n●XSSD-0：10GB-65536GB\n●XSSD-1：20GB-65536GB\n●XSSD-2：512GB-65536GB\n●XSSD-3：1024GB-65536GB",
+          "description": "磁盘大小，单位GB。数据盘的取值范围为： ●超高IO/高IO/极速型SSD/普通IO：10GB~32768GB ●X-Entry：10GB-65536GB ●XSSD-0：10GB-65536GB ●XSSD-1：20GB-65536GB ●XSSD-2：512GB-65536GB ●XSSD-3：1024GB-65536GB",
           "descriptions": {
             "en-GB": "Disk Size",
             "en-US": "Disk Size",
-            "zh-CN": "磁盘大小，单位GB。数据盘的取值范围为：\n●超高IO/高IO/极速型SSD/普通IO：10GB~32768GB\n●XSSD-0：10GB-65536GB\n●XSSD-1：20GB-65536GB\n●XSSD-2：512GB-65536GB\n●XSSD-3：1024GB-65536GB"
+            "zh-CN": "数据盘容量（GB），普通 IO、高 IO、超高 IO 和极速型 SSD 为 10–32768，X 系列上限为 65536，X-Entry 和 XSSD-0 下限为 10，XSSD-1、XSSD-2、XSSD-3 下限依次为 20、512、1024"
           },
           "help_descriptions": {
-            "en-GB": "Data-volume capacity in GB; supported ranges depend on the storage type and XSSD tier.",
-            "en-US": "Data-volume capacity in GB; supported ranges depend on the storage type and XSSD tier.",
-            "zh-CN": "磁盘大小，单位GB。数据盘的取值范围为：\n●超高IO/高IO/极速型SSD/普通IO：10GB~32768GB\n●XSSD-0：10GB-65536GB\n●XSSD-1：20GB-65536GB\n●XSSD-2：512GB-65536GB\n●XSSD-3：1024GB-65536GB"
+            "en-GB": "Data volume size in GB, 10–32768 for standard types and up to 65536 for X-series volumes. Minimum sizes are 10 for X-Entry and XSSD-0, 20 for XSSD-1, 512 for XSSD-2 and 1024 for XSSD-3",
+            "en-US": "Data volume size in GB, 10–32768 for standard types and up to 65536 for X-series volumes. Minimum sizes are 10 for X-Entry and XSSD-0, 20 for XSSD-1, 512 for XSSD-2 and 1024 for XSSD-3",
+            "zh-CN": "数据盘容量（GB），普通 IO、高 IO、超高 IO 和极速型 SSD 为 10–32768，X 系列上限为 65536，X-Entry 和 XSSD-0 下限为 10，XSSD-1、XSSD-2、XSSD-3 下限依次为 20、512、1024"
           },
           "profile": "",
           "argument": "",
@@ -8643,9 +8645,9 @@
             "path": "diskType",
             "label_en": "Disk Type",
             "label_zh": "云硬盘规格类型",
-            "description": "云硬盘规格类型，取值为：<br />●SATA：普通IO。<br />●SAS：高IO。<br />●SSD：超高IO。<br />●FAST-SSD：极速型SSD。<br />●XSSD-0、XSSD-1、XSSD-2、XSSD-3：X系列云硬盘。",
+            "description": "云硬盘规格类型，取值为：<br />●SATA：普通IO。<br />●SAS：高IO。<br />●SSD：超高IO。<br />●FAST-SSD：极速型SSD。<br />●X-Entry、XSSD-0、XSSD-1、XSSD-2、XSSD-3：X系列云硬盘。",
             "descriptions": {
-              "zh-CN": "云硬盘规格类型，取值为：<br />●SATA：普通IO。<br />●SAS：高IO。<br />●SSD：超高IO。<br />●FAST-SSD：极速型SSD。<br />●XSSD-0、XSSD-1、XSSD-2、XSSD-3：X系列云硬盘。"
+              "zh-CN": "云硬盘规格类型，取值为：<br />●SATA：普通IO。<br />●SAS：高IO。<br />●SSD：超高IO。<br />●FAST-SSD：极速型SSD。<br />●X-Entry、XSSD-0、XSSD-1、XSSD-2、XSSD-3：X系列云硬盘。"
             }
           },
           {

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-beta.2 - 2026-12-25
+
+### Changed
+
+- Require an explicit `--contract` choice when resizing a cluster or cancelling its subscription. Send the choice as a JSON boolean for resizing and as a query string for cancellation.
+
 ## 0.1.0-beta.1 - 2026-10-10
 
 ### Added

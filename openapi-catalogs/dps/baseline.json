@@ -2491,6 +2491,30 @@
           "cli_flag": "key-name",
           "table_target": "",
           "example": "my-keyname"
+        },
+        {
+          "name": "username",
+          "location": "body",
+          "required": false,
+          "type": "String",
+          "enum": [
+            "root",
+            "ecs-user"
+          ],
+          "default": "root",
+          "pattern": "",
+          "description": "用户名,仅支持当操作系统为非Windows指定密码/密钥对登录的用户，默认为root用户 取值范围： root（系统超级用户） ecs-user（系统普通用户）",
+          "descriptions": {
+            "en-GB": "Non-Windows login user",
+            "en-US": "Non-Windows login user",
+            "zh-CN": "非 Windows 系统的登录用户"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "username",
+          "cli_flag": "username",
+          "table_target": "",
+          "example": "ecs-user"
         }
       ],
       "response": {
@@ -2682,6 +2706,30 @@
           "cli_flag": "new-password",
           "table_target": "",
           "example": "********"
+        },
+        {
+          "name": "username",
+          "location": "body",
+          "required": false,
+          "type": "String",
+          "enum": [
+            "root",
+            "ecs-user"
+          ],
+          "default": "root",
+          "pattern": "",
+          "description": "用户名,仅支持当操作系统为非Windows指定密码/密钥对登录的用户，修改ecs-user密码前需要先确保创建/重装实例时设置了ecs-user用户;默认为root用户 取值范围： root（系统超级用户） ecs-user（系统普通用户）",
+          "descriptions": {
+            "en-GB": "Non-Windows login user. The account must have been set up during creation or rebuild",
+            "en-US": "Non-Windows login user. The account must have been set up during creation or rebuild",
+            "zh-CN": "非 Windows 系统的登录用户，修改 ecs-user 的密码前须已在创建或重装时设置该用户"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "username",
+          "cli_flag": "username",
+          "table_target": "",
+          "example": "ecs-user"
         }
       ],
       "response": {
@@ -6905,6 +6953,12 @@
             "descriptions": {
               "zh-CN": "企业项目ID"
             }
+          },
+          {
+            "key": "deletion_protection",
+            "path": "deletionProtection",
+            "label_en": "Deletion Protection",
+            "label_zh": "删除保护"
           }
         ]
       },
@@ -6957,6 +7011,7 @@
               "vpcUUID": "a64ddb73-3021-5a8d-9abd-b0a12e429690",
               "ipv4": "192.168.0.18",
               "ipv6Gateway": "fe80::f816:3eff:fe6c:2ef0",
+              "macAddress": "fa:16:3e:50:ef:07",
               "interfaceUUID": "ifg-fbf42wodxlqu8jjzsfkhipopxcul",
               "securityGroups": [
                 {
@@ -6976,6 +7031,7 @@
               "vpcUUID": "a64ddb73-3021-5a8d-9abd-b0a12e429690",
               "ipv4": "192.168.0.19",
               "ipv6Gateway": "fe80::f816:3eff:fe6c:2ef0",
+              "macAddress": "fa:16:3e:50:ef:07",
               "interfaceUUID": "ifg-8sne0jocn9shccahkwuyisfsnv9d",
               "securityGroups": [
                 {
@@ -7088,6 +7144,7 @@
           "updatedTime": "2022-09-09T08:28:08Z",
           "expiredTime": "2023-03-09T03:42:12Z",
           "onDemand": false,
+          "deletionProtection": true,
           "projectID": "0"
         }
       }
@@ -7968,6 +8025,12 @@
             "descriptions": {
               "zh-CN": "企业项目ID"
             }
+          },
+          {
+            "key": "deletion_protection",
+            "path": "deletionProtection",
+            "label_en": "Deletion Protection",
+            "label_zh": "删除保护"
           }
         ]
       },
@@ -8025,6 +8088,7 @@
                   "master": true,
                   "ipv4": "192.168.0.18",
                   "ipv6Gateway": "fe80::f816:3eff:fe6c:2ef0",
+                  "macAddress": "fa:16:3e:50:ef:07",
                   "interfaceUUID": "ifg-fbf42wodxlqu8jjzsfkhipopxcul",
                   "securityGroups": [
                     {
@@ -8044,6 +8108,7 @@
                   "master": false,
                   "ipv4": "192.168.0.19",
                   "ipv6Gateway": "fe80::f816:3eff:fe6c:2ef0",
+                  "macAddress": "fa:16:3e:50:ef:07",
                   "interfaceUUID": "ifg-8sne0jocn9shccahkwuyisfsnv9d",
                   "securityGroups": [
                     {
@@ -8146,6 +8211,7 @@
               "updatedTime": "2022-09-09T08:28:08Z",
               "expiredTime": "2023-03-09T03:42:12Z",
               "onDemand": false,
+              "deletionProtection": false,
               "projectID": "0"
             }
           ]
@@ -8821,6 +8887,30 @@
           "cli_flag": "description",
           "table_target": "",
           "example": "instance-description"
+        },
+        {
+          "name": "username",
+          "location": "body",
+          "required": false,
+          "type": "String",
+          "enum": [
+            "root",
+            "ecs-user"
+          ],
+          "default": "root",
+          "pattern": "",
+          "description": "用户名,仅支持当操作系统为非Windows指定密码/密钥对登录的用户，默认为root用户 取值范围： root（系统超级用户） ecs-user（系统普通用户）",
+          "descriptions": {
+            "en-GB": "Non-Windows login user",
+            "en-US": "Non-Windows login user",
+            "zh-CN": "非 Windows 系统的登录用户"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "username",
+          "cli_flag": "username",
+          "table_target": "",
+          "example": "ecs-user"
         }
       ],
       "response": {
@@ -8893,6 +8983,7 @@
       }
     },
     {
+      "fixture_unavailable": "The portal documents returnObj.metadata but provides no response example. The empty map is a field example only.",
       "id": "v4.dps.metadata.list",
       "api_id": "9884",
       "title": "物理机元数据查询",
@@ -8998,16 +9089,28 @@
         }
       ],
       "response": {
-        "success_code": "0",
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "800"
+              ]
+            }
+          ]
+        },
+        "success_code": "",
         "result_path": "$",
         "row_path": "$",
         "layout": "vertical",
         "default_columns": [
-          "status_code",
-          "error_code",
-          "error",
-          "message",
-          "description"
+          "metadata"
         ],
         "job_id_path": "",
         "columns": [
@@ -9070,11 +9173,17 @@
             "descriptions": {
               "zh-CN": "返回参数，参考表returnObj"
             }
+          },
+          {
+            "key": "metadata",
+            "path": "returnObj.metadata",
+            "label_en": "Metadata",
+            "label_zh": "元数据"
           }
         ]
       },
       "dangerous": false,
-      "example_response": {}
+      "example_response": null
     },
     {
       "id": "v4.dps.metadata.create",
@@ -11743,6 +11852,30 @@
           "cli_flag": "key-name",
           "table_target": "",
           "example": "my-keyname"
+        },
+        {
+          "name": "username",
+          "location": "body",
+          "required": false,
+          "type": "String",
+          "enum": [
+            "root",
+            "ecs-user"
+          ],
+          "default": "root",
+          "pattern": "",
+          "description": "用户名,仅支持当操作系统为非Windows指定密码/密钥对登录的用户，默认为root用户 取值范围： root（系统超级用户） ecs-user（系统普通用户）",
+          "descriptions": {
+            "en-GB": "Non-Windows login user",
+            "en-US": "Non-Windows login user",
+            "zh-CN": "非 Windows 系统的登录用户"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "username",
+          "cli_flag": "username",
+          "table_target": "",
+          "example": "ecs-user"
         }
       ],
       "response": {
@@ -11934,6 +12067,30 @@
           "cli_flag": "new-password",
           "table_target": "",
           "example": "********"
+        },
+        {
+          "name": "username",
+          "location": "body",
+          "required": false,
+          "type": "String",
+          "enum": [
+            "root",
+            "ecs-user"
+          ],
+          "default": "root",
+          "pattern": "",
+          "description": "用户名,仅支持当操作系统为非Windows指定密码/密钥对登录的用户，修改ecs-user密码前需要先确保创建/重装实例时设置了ecs-user用户;默认为root用户 取值范围： root（系统超级用户） ecs-user（系统普通用户）",
+          "descriptions": {
+            "en-GB": "Non-Windows login user. The account must have been set up during creation or rebuild",
+            "en-US": "Non-Windows login user. The account must have been set up during creation or rebuild",
+            "zh-CN": "非 Windows 系统的登录用户，修改 ecs-user 的密码前须已在创建或重装时设置该用户"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "username",
+          "cli_flag": "username",
+          "table_target": "",
+          "example": "ecs-user"
         }
       ],
       "response": {
@@ -12880,6 +13037,30 @@
           "cli_flag": "client-token",
           "table_target": "",
           "example": "4cf2962d-e92c-4c00-9181-cfbb2218636c"
+        },
+        {
+          "name": "username",
+          "location": "body",
+          "required": false,
+          "type": "String",
+          "enum": [
+            "root",
+            "ecs-user"
+          ],
+          "default": "root",
+          "pattern": "",
+          "description": "用户名,仅支持当操作系统为非Windows指定密码/密钥对登录的用户，默认为root用户 取值范围： root（系统超级用户） ecs-user（系统普通用户）",
+          "descriptions": {
+            "en-GB": "Non-Windows login user",
+            "en-US": "Non-Windows login user",
+            "zh-CN": "非 Windows 系统的登录用户"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "username",
+          "cli_flag": "username",
+          "table_target": "",
+          "example": "ecs-user"
         }
       ],
       "response": {
@@ -13118,6 +13299,27 @@
           "cli_flag": "client-token",
           "table_target": "",
           "example": "ea1b9004-f450-11ec-8d4f-00155de3fd73"
+        },
+        {
+          "name": "deleteSecondaryNet",
+          "location": "body",
+          "required": false,
+          "type": "Boolean",
+          "enum": null,
+          "default": "true",
+          "pattern": "",
+          "description": "是否同步删除非同订单的辅助网卡，true（删除），false（不删除），默认值true。 注：该参数仅在弹性裸金属物理机时生效；标准裸金属物理机不支持取消，默认同步删除非同订单的辅助网卡。",
+          "descriptions": {
+            "en-GB": "Delete secondary network interfaces from other orders. Only elastic bare metal instances allow opting out",
+            "en-US": "Delete secondary network interfaces from other orders. Only elastic bare metal instances allow opting out",
+            "zh-CN": "同步删除其他订单的辅助网卡，仅弹性裸金属实例可取消"
+          },
+          "profile": "",
+          "argument": "",
+          "cli_name": "delete_secondary_net",
+          "cli_flag": "delete-secondary-net",
+          "table_target": "",
+          "example": true
         }
       ],
       "response": {

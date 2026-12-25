@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-beta.4 - 2026-12-25
+
+### Fixed
+
+- Require `--replicas` when scaling an application manually.
+
 ## 0.1.0-beta.3 - 2026-12-16
 
 ### Fixed

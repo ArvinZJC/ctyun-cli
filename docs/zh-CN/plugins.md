@@ -8,7 +8,7 @@
 
 在[产品插件目录](catalogue.md)中查找产品对应的命令前缀和发布通道。例如，资源池插件使用 `stable`，HPKV 插件使用 `beta`。运行 `ctyun plugin list --available --channel all` 可查看所选镜像已发布的插件，运行 `ctyun plugin list` 可查看当前用户已经安装的插件。默认安装目录为 `~/.ctyun/plugins`。
 
-如果已安装 `ecs`、`ecpc`、`evs` 或 `zos` 的预发布版，请逐个更新插件，例如运行 `ctyun plugin update ecs`。默认通道会选择稳定版。
+如果已安装的预发布插件在[产品插件目录](catalogue.md)中已转为 `stable`，请单独更新该插件，省略通道选项。例如，运行 `ctyun plugin update vpc` 可将 VPC 从测试版更新至稳定版。
 
 ## 安装、修复或更新插件
 

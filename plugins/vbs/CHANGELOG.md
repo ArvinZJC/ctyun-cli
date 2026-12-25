@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0 - 2026-12-25
+
+### Changed
+
+- Move from the beta channel to stable with reviewed plugin metadata.
+
 ## 0.1.0-beta.2 - 2026-09-23
 
 ### Added

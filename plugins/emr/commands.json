@@ -182,12 +182,23 @@
           "target": "clusterId",
           "required": true,
           "description": "Cluster ID"
+        },
+        {
+          "name": "contract",
+          "flag": "contract",
+          "target": "contract",
+          "required": true,
+          "allowed_values": [
+            "true",
+            "false"
+          ],
+          "description": "Whether to accept the CTyun agreement. The operation requires explicit acceptance"
         }
       ],
       "fixture_response": "fixtures/emr-cluster-unsubscribe.json",
       "docs_url": "https://eop.ctyun.cn/ebp/ctapiDocument/search?sid=99&vid=273&data=194&api=17891&isNormal=1",
       "examples": [
-        "ctyun emr cluster unsubscribe --cluster-id 00c3a04292996955752f073c995a1cc6"
+        "ctyun emr cluster unsubscribe --cluster-id 00c3a04292996955752f073c995a1cc6 --contract true"
       ],
       "dangerous": {
         "confirm": "yes",
@@ -257,12 +268,24 @@
           "required": false,
           "value_type": "object_array",
           "description": "Component Role List as a JSON array"
+        },
+        {
+          "name": "contract",
+          "flag": "contract",
+          "target": "contract",
+          "required": true,
+          "value_type": "boolean",
+          "allowed_values": [
+            "true",
+            "false"
+          ],
+          "description": "Whether to accept the CTyun agreement. The operation requires explicit acceptance"
         }
       ],
       "fixture_response": "fixtures/emr-cluster-resize.json",
       "docs_url": "https://eop.ctyun.cn/ebp/ctapiDocument/search?sid=99&vid=273&data=194&api=17890&isNormal=1",
       "examples": [
-        "ctyun emr cluster resize --cluster-id 22cbc1c6c69e5abe863e43a091cd02b7 --node-group-name core-1 --count 1"
+        "ctyun emr cluster resize --cluster-id 22cbc1c6c69e5abe863e43a091cd02b7 --node-group-name core-1 --count 1 --contract false"
       ],
       "dangerous": {
         "confirm": "yes",

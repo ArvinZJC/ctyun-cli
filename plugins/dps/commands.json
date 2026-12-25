@@ -478,6 +478,18 @@
           "target": "keyName",
           "required": false,
           "description": "Key Name"
+        },
+        {
+          "name": "username",
+          "flag": "username",
+          "target": "username",
+          "required": false,
+          "allowed_values": [
+            "root",
+            "ecs-user"
+          ],
+          "default": "root",
+          "description": "Non-Windows login user"
         }
       ],
       "fixture_response": "fixtures/dps-instance-rebuild.json",
@@ -527,6 +539,18 @@
           "target": "newPassword",
           "required": true,
           "description": "New Password"
+        },
+        {
+          "name": "username",
+          "flag": "username",
+          "target": "username",
+          "required": false,
+          "allowed_values": [
+            "root",
+            "ecs-user"
+          ],
+          "default": "root",
+          "description": "Non-Windows login user. The account must have been set up during creation or rebuild"
         }
       ],
       "fixture_response": "fixtures/dps-instance-change-password.json",
@@ -1831,6 +1855,18 @@
           "target": "description",
           "required": false,
           "description": "Description"
+        },
+        {
+          "name": "username",
+          "flag": "username",
+          "target": "username",
+          "required": false,
+          "allowed_values": [
+            "root",
+            "ecs-user"
+          ],
+          "default": "root",
+          "description": "Non-Windows login user"
         }
       ],
       "fixture_response": "fixtures/dps-instance-create.json",
@@ -1882,7 +1918,7 @@
           "description": "Metadata Key"
         }
       ],
-      "fixture_response": "fixtures/dps-metadata-list.json",
+      "fixture_response": "",
       "docs_url": "https://eop.ctyun.cn/ebp/ctapiDocument/search?sid=16&api=9884&data=97&isNormal=1&vid=91",
       "examples": [
         "ctyun dps metadata list --az-name az1 --instance-uuid ss-9d4u1yd1jr0a3xeu59fq9svecxql"
@@ -2618,6 +2654,18 @@
           "target": "keyName",
           "required": false,
           "description": "Key Name"
+        },
+        {
+          "name": "username",
+          "flag": "username",
+          "target": "username",
+          "required": false,
+          "allowed_values": [
+            "root",
+            "ecs-user"
+          ],
+          "default": "root",
+          "description": "Non-Windows login user"
         }
       ],
       "fixture_response": "fixtures/dps-instance-batch-rebuild.json",
@@ -2667,6 +2715,18 @@
           "target": "newPassword",
           "required": true,
           "description": "New Password"
+        },
+        {
+          "name": "username",
+          "flag": "username",
+          "target": "username",
+          "required": false,
+          "allowed_values": [
+            "root",
+            "ecs-user"
+          ],
+          "default": "root",
+          "description": "Non-Windows login user. The account must have been set up during creation or rebuild"
         }
       ],
       "fixture_response": "fixtures/dps-instance-batch-change-password.json",
@@ -2962,6 +3022,18 @@
           "target": "clientToken",
           "required": true,
           "description": "Client Token"
+        },
+        {
+          "name": "username",
+          "flag": "username",
+          "target": "username",
+          "required": false,
+          "allowed_values": [
+            "root",
+            "ecs-user"
+          ],
+          "default": "root",
+          "description": "Non-Windows login user"
         }
       ],
       "fixture_response": "fixtures/dps-instance-create-same-configuration.json",
@@ -3035,6 +3107,15 @@
           "target": "clientToken",
           "required": true,
           "description": "Client Token"
+        },
+        {
+          "name": "delete_secondary_net",
+          "flag": "delete-secondary-net",
+          "target": "deleteSecondaryNet",
+          "required": false,
+          "value_type": "boolean",
+          "default": "true",
+          "description": "Delete secondary network interfaces from other orders. Only elastic bare metal instances allow opting out"
         }
       ],
       "fixture_response": "fixtures/dps-instance-delete-with-resources.json",

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0 - 2026-12-25
+
+### Added
+
+- Accept `X-Entry` for volume creation and filtering. Document its capacity limits for creation, resizing and restoration from snapshots, and its encryption and attachment restrictions.
+
 ## 0.1.0 - 2026-12-16
 
 ### Added
