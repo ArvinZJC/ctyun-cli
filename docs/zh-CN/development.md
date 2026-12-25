@@ -7,7 +7,7 @@
 从仓库根目录运行以下命令。它需要 Go 和项目依赖，使用资源池插件随附的响应样本。输出应包含保定这一行，地域编号为 `cn-baoding-1`。
 
 ```sh
-go run ./cmd/ctyun region list --name 保定 --cols region_name,region_code --offline
+go run ./cmd/ctyun region list --offline --name 保定 --cols region_name,region_code
 ```
 
 | 要修改的行为 | 从哪里开始 | 重点验证 |
@@ -61,7 +61,9 @@ go run ./cmd/ctyun region list --offline
 go run ./cmd/ctyun region list --fixture
 ```
 
-`--offline` 和 `--fixture` 都启用插件内置示例数据，不访问真实天翼云接口，可用于核对命令用法、样例响应和表格输出。它们是仅供开发版使用的产品命令长选项，必须放在完整产品命令路径之后，不是全局选项，也没有短选项。发布版不会识别或暴露这些开发选项。
+开发版可用 `--offline` 或 `--fixture` 读取插件内置的响应样本，不访问真实天翼云接口。这两个选项只有长选项形式，必须放在完整的产品命令路径之后。发布版不会识别或显示这两个选项。
+
+在脚本中，建议将离线选项紧跟在命令路径和位置参数之后，放在需要传值的选项之前。例如，执行 `region list --name --offline` 时，解析器会把 `--offline` 当作资源池名称，因而可能发出真实请求。使用 `region list --offline --name "$name"` 即可确保名称为空时查询仍在离线模式下执行。
 
 需要查看实际请求时，使用有权查询资源池的凭据运行 `go run ./cmd/ctyun --debug region list`。HTTP 调试信息写入标准错误。离线模式读取本地响应样本，不会产生 HTTP 调试记录。
 

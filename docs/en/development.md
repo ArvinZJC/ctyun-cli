@@ -7,7 +7,7 @@
 Start at the repository root. This example runs a complete product command against the captured Region response. It needs Go and the project dependencies. The output should contain the row for 保定, with region code `cn-baoding-1`.
 
 ```sh
-go run ./cmd/ctyun region list --name 保定 --cols region_name,region_code --offline
+go run ./cmd/ctyun region list --offline --name 保定 --cols region_name,region_code
 ```
 
 | If your change affects… | Start here | What to verify |
@@ -61,7 +61,9 @@ go run ./cmd/ctyun region list --offline
 go run ./cmd/ctyun region list --fixture
 ```
 
-`--offline` and `--fixture` both enable bundled plugin fixtures and do not call live CTyun APIs. They are long-only product-command options for development builds, must follow the complete product command path, and are not global options. Release builds neither recognise nor expose these development options.
+In development builds, use `--offline` or `--fixture` to read a bundled response without calling CTyun. Both are long-only options that must follow the complete product command path. Release builds neither recognise nor expose them.
+
+In scripts, put the fixture switch immediately after the command path and any positional arguments, before options that take values. For example, in `region list --name --offline`, the parser takes `--offline` as the name and can send a live request. Use `region list --offline --name "$name"` to keep the query offline even if the name is empty.
 
 To inspect a live request, run `go run ./cmd/ctyun --debug region list` with credentials authorised for that query. HTTP diagnostics go to stderr. Fixture runs read a local response and generate no HTTP trace.
 
