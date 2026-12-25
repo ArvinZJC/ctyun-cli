@@ -198,11 +198,16 @@
           "enum": null,
           "default": "",
           "pattern": "",
-          "description": "订购周期大小，当onDemand为false时为必填",
+          "description": "订购周期大小，订购周期类型为MONTH时范围[1,60]，订购周期类型为YEAR时范围[1,5]，当onDemand为false时为必填",
           "descriptions": {
             "en-GB": "Number of billing cycles for a subscription order",
             "en-US": "Number of billing cycles for a subscription order",
             "zh-CN": "包周期订单的订购周期数"
+          },
+          "help_descriptions": {
+            "en-GB": "Subscription term of 1–60 months or 1–5 years",
+            "en-US": "Subscription term of 1–60 months or 1–5 years",
+            "zh-CN": "订购周期为 1–60 个月或 1–5 年"
           },
           "profile": "",
           "argument": "",
@@ -287,11 +292,16 @@
           "enum": null,
           "default": "",
           "pattern": "",
-          "description": "云主机系统盘大小，当resourceType为VM时必填",
+          "description": "云主机系统盘大小，范围[40,2048]，当resourceType为VM时必填",
           "descriptions": {
             "en-GB": "ECS system disk size in GiB",
             "en-US": "ECS system disk size in GiB",
-            "zh-CN": "云主机系统盘大小（GiB）"
+            "zh-CN": "云主机系统盘大小（40–2048 GiB）"
+          },
+          "help_descriptions": {
+            "en-GB": "ECS system disk size of 40–2048 GiB",
+            "en-US": "ECS system disk size of 40–2048 GiB",
+            "zh-CN": "云主机系统盘大小（40–2048 GiB）"
           },
           "profile": "",
           "argument": "",
@@ -334,11 +344,16 @@
           "enum": null,
           "default": "",
           "pattern": "",
-          "description": "带宽大小",
+          "description": "带宽大小，范围[1,2000]，当resourceType为IP时必填；当resourceType为VM时，如果成套订购弹性公网IP时需要该字段",
           "descriptions": {
             "en-GB": "Bandwidth in Mbit/s",
             "en-US": "Bandwidth in Mbit/s",
             "zh-CN": "带宽大小（Mbit/s）"
+          },
+          "help_descriptions": {
+            "en-GB": "Bandwidth of 1–2000 Mbit/s",
+            "en-US": "Bandwidth of 1–2000 Mbit/s",
+            "zh-CN": "带宽（1–2000 Mbit/s）"
           },
           "profile": "",
           "argument": "",
@@ -381,11 +396,16 @@
           "enum": null,
           "default": "",
           "pattern": "",
-          "description": "磁盘大小，当resourceType为EBS时必填",
+          "description": "磁盘大小，范围[5,2000]，当resourceType为EBS时必填",
           "descriptions": {
             "en-GB": "EBS disk size in GiB",
             "en-US": "EBS disk size in GiB",
             "zh-CN": "云硬盘大小（GiB）"
+          },
+          "help_descriptions": {
+            "en-GB": "EBS disk size of 5–2000 GiB",
+            "en-US": "EBS disk size of 5–2000 GiB",
+            "zh-CN": "云硬盘大小（5–2000 GiB）"
           },
           "profile": "",
           "argument": "",
@@ -453,11 +473,16 @@
           "enum": null,
           "default": "",
           "pattern": "",
-          "description": "共享带宽大小，当resourceType为IP_POOL时必填",
+          "description": "共享带宽大小，范围[5,2000]，当resourceType为IP_POOL时必填",
           "descriptions": {
             "en-GB": "Shared bandwidth size in Mbit/s",
             "en-US": "Shared bandwidth size in Mbit/s",
-            "zh-CN": "共享带宽大小（Mbit/s）"
+            "zh-CN": "共享带宽（5–2000 Mbit/s）"
+          },
+          "help_descriptions": {
+            "en-GB": "Shared bandwidth of 5–2000 Mbit/s",
+            "en-US": "Shared bandwidth of 5–2000 Mbit/s",
+            "zh-CN": "共享带宽（5–2000 Mbit/s）"
           },
           "profile": "",
           "argument": "",
@@ -569,11 +594,16 @@
           "enum": null,
           "default": "",
           "pattern": "",
-          "description": "存储库大小，当resourceType为CBR_VM或CBR_VBS时必填",
+          "description": "存储库大小，100-1024000GB，当resourceType为CBR_VM或CBR_VBS时必填",
           "descriptions": {
             "en-GB": "Backup vault size in GiB",
             "en-US": "Backup vault size in GiB",
             "zh-CN": "备份存储库大小（GiB）"
+          },
+          "help_descriptions": {
+            "en-GB": "Backup vault size of 100–1024000 GB",
+            "en-US": "Backup vault size of 100–1024000 GB",
+            "zh-CN": "备份存储库大小（100–1024000 GB）"
           },
           "profile": "",
           "argument": "",
@@ -739,6 +769,12 @@
             "path": "subOrderPrices",
             "label_en": "Sub-order Prices",
             "label_zh": "子订单价格"
+          },
+          {
+            "key": "is_succeed",
+            "path": "isSucceed",
+            "label_en": "Success",
+            "label_zh": "是否成功"
           }
         ]
       },
@@ -960,6 +996,18 @@
             "path": "subOrderPrices",
             "label_en": "Sub-order Prices",
             "label_zh": "子订单价格"
+          },
+          {
+            "key": "is_succeed",
+            "path": "isSucceed",
+            "label_en": "Success",
+            "label_zh": "是否成功"
+          },
+          {
+            "key": "discount_price",
+            "path": "discountPrice",
+            "label_en": "Discounted Price (CNY)",
+            "label_zh": "折后价格（CNY）"
           }
         ]
       },
@@ -1128,11 +1176,16 @@
           "enum": null,
           "default": "",
           "pattern": "",
-          "description": "带宽大小，当resourceType为IP时必填",
+          "description": "带宽大小，范围[1,2000]，需大于当前带宽，当resourceType为IP时必填",
           "descriptions": {
             "en-GB": "Target bandwidth in Mbit/s",
             "en-US": "Target bandwidth in Mbit/s",
-            "zh-CN": "目标带宽大小（Mbit/s）"
+            "zh-CN": "带宽（1–2000 Mbit/s），须大于当前值"
+          },
+          "help_descriptions": {
+            "en-GB": "Bandwidth of 1–2000 Mbit/s, above the current value",
+            "en-US": "Bandwidth of 1–2000 Mbit/s, above the current value",
+            "zh-CN": "带宽（1–2000 Mbit/s），须大于当前值"
           },
           "profile": "",
           "argument": "",
@@ -1149,11 +1202,16 @@
           "enum": null,
           "default": "",
           "pattern": "",
-          "description": "磁盘大小，当resourceType为EBS时必填",
+          "description": "磁盘大小，范围[10,2000]，需大于当前大小，当resourceType为EBS时必填",
           "descriptions": {
             "en-GB": "Target EBS disk size in GiB",
             "en-US": "Target EBS disk size in GiB",
             "zh-CN": "目标云硬盘大小（GiB）"
+          },
+          "help_descriptions": {
+            "en-GB": "Target EBS disk size of 10–2000 GiB, above the current value",
+            "en-US": "Target EBS disk size of 10–2000 GiB, above the current value",
+            "zh-CN": "目标云硬盘大小（10–2000 GiB），须大于当前值"
           },
           "profile": "",
           "argument": "",
@@ -1196,11 +1254,16 @@
           "enum": null,
           "default": "",
           "pattern": "",
-          "description": "共享带宽大小，当resourceType为IP_POOL时必填",
+          "description": "共享带宽大小，范围[5,2000]，需大于当前带宽，当resourceType为IP_POOL时必填",
           "descriptions": {
             "en-GB": "Target shared bandwidth size in Mbit/s",
             "en-US": "Target shared bandwidth size in Mbit/s",
-            "zh-CN": "目标共享带宽大小（Mbit/s）"
+            "zh-CN": "共享带宽（5–2000 Mbit/s），须大于当前值"
+          },
+          "help_descriptions": {
+            "en-GB": "Shared bandwidth of 5–2000 Mbit/s, above the current value",
+            "en-US": "Shared bandwidth of 5–2000 Mbit/s, above the current value",
+            "zh-CN": "共享带宽（5–2000 Mbit/s），须大于当前值"
           },
           "profile": "",
           "argument": "",
@@ -1244,11 +1307,16 @@
           "enum": null,
           "default": "",
           "pattern": "",
-          "description": "存储库大小，当resourceType为CBR_VM或CBR_VBS时必填",
+          "description": "存储库大小，100-1024000GB，当resourceType为CBR_VM或CBR_VBS时必填",
           "descriptions": {
             "en-GB": "Target backup vault size in GiB",
             "en-US": "Target backup vault size in GiB",
-            "zh-CN": "目标备份存储库大小（GiB）"
+            "zh-CN": "备份存储库大小（100–1024000 GB）"
+          },
+          "help_descriptions": {
+            "en-GB": "Backup vault size of 100–1024000 GB",
+            "en-US": "Backup vault size of 100–1024000 GB",
+            "zh-CN": "备份存储库大小（100–1024000 GB）"
           },
           "profile": "",
           "argument": "",
@@ -1360,6 +1428,12 @@
             "path": "subOrderPrices",
             "label_en": "Sub-order Prices",
             "label_zh": "子订单价格"
+          },
+          {
+            "key": "is_succeed",
+            "path": "isSucceed",
+            "label_en": "Success",
+            "label_zh": "是否成功"
           }
         ]
       },
@@ -1470,7 +1544,7 @@
           },
           {
             "key": "resource_uuids",
-            "path": "resourceUuid",
+            "path": "resourceUUID",
             "label_en": "Resource UUIDs",
             "label_zh": "资源 UUID"
           }
@@ -1483,7 +1557,7 @@
       "example_response": {
         "returnObj": {
           "resourceType": "VM",
-          "resourceUuid": [
+          "resourceUUID": [
             "b921e77ed2b34525a7590e1f02884856",
             "56c7625e9ad94787a0943d4b4de1a48a",
             "4c42ca3c82ca454f9bfd76d3911ec5f8"
@@ -1645,11 +1719,16 @@
           "enum": null,
           "default": "",
           "pattern": "",
-          "description": "订购周期大小，当onDemand为false时为必填",
+          "description": "订购周期大小，订购周期类型为MONTH时范围[1,60]，订购周期类型为YEAR时范围[1,5]，当onDemand为false时为必填",
           "descriptions": {
             "en-GB": "Number of billing cycles for a subscription order",
             "en-US": "Number of billing cycles for a subscription order",
             "zh-CN": "包周期订单的订购周期数"
+          },
+          "help_descriptions": {
+            "en-GB": "Subscription term of 1–60 months or 1–5 years",
+            "en-US": "Subscription term of 1–60 months or 1–5 years",
+            "zh-CN": "订购周期为 1–60 个月或 1–5 年"
           },
           "profile": "",
           "argument": "",
@@ -1734,11 +1813,16 @@
           "enum": null,
           "default": "",
           "pattern": "",
-          "description": "云主机系统盘大小，当resourceType为VM时必填",
+          "description": "云主机系统盘大小，范围[40,2048]，当resourceType为VM时必填",
           "descriptions": {
             "en-GB": "ECS system disk size in GiB",
             "en-US": "ECS system disk size in GiB",
-            "zh-CN": "云主机系统盘大小（GiB）"
+            "zh-CN": "云主机系统盘大小（40–2048 GiB）"
+          },
+          "help_descriptions": {
+            "en-GB": "ECS system disk size of 40–2048 GiB",
+            "en-US": "ECS system disk size of 40–2048 GiB",
+            "zh-CN": "云主机系统盘大小（40–2048 GiB）"
           },
           "profile": "",
           "argument": "",
@@ -1781,11 +1865,16 @@
           "enum": null,
           "default": "",
           "pattern": "",
-          "description": "带宽大小",
+          "description": "带宽大小，范围[1,2000]，当resourceType为IP时必填；当resourceType为VM时，如果成套订购弹性公网IP时需要该字段",
           "descriptions": {
             "en-GB": "Bandwidth in Mbit/s",
             "en-US": "Bandwidth in Mbit/s",
             "zh-CN": "带宽大小（Mbit/s）"
+          },
+          "help_descriptions": {
+            "en-GB": "Bandwidth of 1–2000 Mbit/s",
+            "en-US": "Bandwidth of 1–2000 Mbit/s",
+            "zh-CN": "带宽（1–2000 Mbit/s）"
           },
           "profile": "",
           "argument": "",
@@ -1828,11 +1917,16 @@
           "enum": null,
           "default": "",
           "pattern": "",
-          "description": "磁盘大小，当resourceType为EBS时必填",
+          "description": "磁盘大小，范围[5,2000]，当resourceType为EBS时必填",
           "descriptions": {
             "en-GB": "EBS disk size in GiB",
             "en-US": "EBS disk size in GiB",
             "zh-CN": "云硬盘大小（GiB）"
+          },
+          "help_descriptions": {
+            "en-GB": "EBS disk size of 5–2000 GiB",
+            "en-US": "EBS disk size of 5–2000 GiB",
+            "zh-CN": "云硬盘大小（5–2000 GiB）"
           },
           "profile": "",
           "argument": "",
@@ -1900,11 +1994,16 @@
           "enum": null,
           "default": "",
           "pattern": "",
-          "description": "共享带宽大小，当resourceType为IP_POOL时必填",
+          "description": "共享带宽大小，范围[5,2000]，当resourceType为IP_POOL时必填",
           "descriptions": {
             "en-GB": "Shared bandwidth size in Mbit/s",
             "en-US": "Shared bandwidth size in Mbit/s",
-            "zh-CN": "共享带宽大小（Mbit/s）"
+            "zh-CN": "共享带宽（5–2000 Mbit/s）"
+          },
+          "help_descriptions": {
+            "en-GB": "Shared bandwidth of 5–2000 Mbit/s",
+            "en-US": "Shared bandwidth of 5–2000 Mbit/s",
+            "zh-CN": "共享带宽（5–2000 Mbit/s）"
           },
           "profile": "",
           "argument": "",
@@ -2016,11 +2115,16 @@
           "enum": null,
           "default": "",
           "pattern": "",
-          "description": "存储库大小，当resourceType为CBR_VM或CBR_VBS时必填",
+          "description": "存储库大小，100-1024000GB，当resourceType为CBR_VM或CBR_VBS时必填",
           "descriptions": {
             "en-GB": "Backup vault size in GiB",
             "en-US": "Backup vault size in GiB",
             "zh-CN": "备份存储库大小（GiB）"
+          },
+          "help_descriptions": {
+            "en-GB": "Backup vault size of 100–1024000 GB",
+            "en-US": "Backup vault size of 100–1024000 GB",
+            "zh-CN": "备份存储库大小（100–1024000 GB）"
           },
           "profile": "",
           "argument": "",
@@ -2186,6 +2290,12 @@
             "path": "subOrderPrices",
             "label_en": "Sub-order Prices",
             "label_zh": "子订单价格"
+          },
+          {
+            "key": "is_succeed",
+            "path": "isSucceed",
+            "label_en": "Success",
+            "label_zh": "是否成功"
           }
         ]
       },
@@ -2412,6 +2522,18 @@
             "path": "subOrderPrices",
             "label_en": "Sub-order Prices",
             "label_zh": "子订单价格"
+          },
+          {
+            "key": "is_succeed",
+            "path": "isSucceed",
+            "label_en": "Success",
+            "label_zh": "是否成功"
+          },
+          {
+            "key": "discount_price",
+            "path": "discountPrice",
+            "label_en": "Discounted Price (CNY)",
+            "label_zh": "折后价格（CNY）"
           }
         ]
       },
@@ -2580,11 +2702,16 @@
           "enum": null,
           "default": "",
           "pattern": "",
-          "description": "带宽大小，当resourceType为IP时必填",
+          "description": "带宽大小，范围[1,2000]，需大于当前带宽，当resourceType为IP时必填",
           "descriptions": {
             "en-GB": "Target bandwidth in Mbit/s",
             "en-US": "Target bandwidth in Mbit/s",
-            "zh-CN": "目标带宽大小（Mbit/s）"
+            "zh-CN": "带宽（1–2000 Mbit/s），须大于当前值"
+          },
+          "help_descriptions": {
+            "en-GB": "Bandwidth of 1–2000 Mbit/s, above the current value",
+            "en-US": "Bandwidth of 1–2000 Mbit/s, above the current value",
+            "zh-CN": "带宽（1–2000 Mbit/s），须大于当前值"
           },
           "profile": "",
           "argument": "",
@@ -2601,11 +2728,16 @@
           "enum": null,
           "default": "",
           "pattern": "",
-          "description": "磁盘大小，当resourceType为EBS时必填",
+          "description": "磁盘大小，范围[10,2000]，需大于当前大小，当resourceType为EBS时必填",
           "descriptions": {
             "en-GB": "Target EBS disk size in GiB",
             "en-US": "Target EBS disk size in GiB",
             "zh-CN": "目标云硬盘大小（GiB）"
+          },
+          "help_descriptions": {
+            "en-GB": "Target EBS disk size of 10–2000 GiB, above the current value",
+            "en-US": "Target EBS disk size of 10–2000 GiB, above the current value",
+            "zh-CN": "目标云硬盘大小（10–2000 GiB），须大于当前值"
           },
           "profile": "",
           "argument": "",
@@ -2648,11 +2780,16 @@
           "enum": null,
           "default": "",
           "pattern": "",
-          "description": "共享带宽大小，当resourceType为IP_POOL时必填",
+          "description": "共享带宽大小，范围[5,2000]，需大于当前带宽，当resourceType为IP_POOL时必填",
           "descriptions": {
             "en-GB": "Target shared bandwidth size in Mbit/s",
             "en-US": "Target shared bandwidth size in Mbit/s",
-            "zh-CN": "目标共享带宽大小（Mbit/s）"
+            "zh-CN": "共享带宽（5–2000 Mbit/s），须大于当前值"
+          },
+          "help_descriptions": {
+            "en-GB": "Shared bandwidth of 5–2000 Mbit/s, above the current value",
+            "en-US": "Shared bandwidth of 5–2000 Mbit/s, above the current value",
+            "zh-CN": "共享带宽（5–2000 Mbit/s），须大于当前值"
           },
           "profile": "",
           "argument": "",
@@ -2696,11 +2833,16 @@
           "enum": null,
           "default": "",
           "pattern": "",
-          "description": "存储库大小，当resourceType为CBR_VM或CBR_VBS时必填",
+          "description": "存储库大小，100-1024000GB，当resourceType为CBR_VM或CBR_VBS时必填",
           "descriptions": {
             "en-GB": "Target backup vault size in GiB",
             "en-US": "Target backup vault size in GiB",
-            "zh-CN": "目标备份存储库大小（GiB）"
+            "zh-CN": "备份存储库大小（100–1024000 GB）"
+          },
+          "help_descriptions": {
+            "en-GB": "Backup vault size of 100–1024000 GB",
+            "en-US": "Backup vault size of 100–1024000 GB",
+            "zh-CN": "备份存储库大小（100–1024000 GB）"
           },
           "profile": "",
           "argument": "",
@@ -2812,6 +2954,12 @@
             "path": "subOrderPrices",
             "label_en": "Sub-order Prices",
             "label_zh": "子订单价格"
+          },
+          {
+            "key": "is_succeed",
+            "path": "isSucceed",
+            "label_en": "Success",
+            "label_zh": "是否成功"
           }
         ]
       },

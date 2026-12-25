@@ -3825,19 +3825,24 @@
           "location": "query",
           "required": false,
           "type": "String",
-          "enum": null,
+          "enum": [
+            "email",
+            "sms",
+            "voice",
+            "webhook"
+          ],
           "default": "",
           "pattern": "",
-          "description": "本参数表示通知方式。取值范围： email：邮件。 sms：短信。 webhook",
+          "description": "本参数表示通知方式。取值范围： email：邮件。 sms：短信。 voice：语音。 webhook。 根据以上范围取值。",
           "descriptions": {
             "en-GB": "Method",
             "en-US": "Method",
-            "zh-CN": "本参数表示通知方式。取值范围： email：邮件。 sms：短信。 webhook"
+            "zh-CN": "通知方式"
           },
           "help_descriptions": {
-            "en-GB": "Method",
-            "en-US": "Method",
-            "zh-CN": "本参数表示通知方式"
+            "en-GB": "Notification method",
+            "en-US": "Notification method",
+            "zh-CN": "通知方式"
           },
           "profile": "",
           "argument": "",
@@ -3958,16 +3963,16 @@
           "enum": null,
           "default": "",
           "pattern": "",
-          "description": "创建通知起始时间，精确到毫秒",
+          "description": "创建通知起始时间，精确到毫秒，默认值：当时时间前31天的时间戳。",
           "descriptions": {
             "en-GB": "Start Time",
             "en-US": "Start Time",
-            "zh-CN": "创建通知起始时间，精确到毫秒"
+            "zh-CN": "起始时间戳（毫秒），省略时取 31 天前"
           },
           "help_descriptions": {
-            "en-GB": "Start Time",
-            "en-US": "Start Time",
-            "zh-CN": "创建通知起始时间，精确到毫秒"
+            "en-GB": "Start time in Unix milliseconds, 31 days ago if omitted",
+            "en-US": "Start time in Unix milliseconds, 31 days ago if omitted",
+            "zh-CN": "起始时间戳（毫秒），省略时取 31 天前"
           },
           "profile": "",
           "argument": "",
@@ -3984,16 +3989,16 @@
           "enum": null,
           "default": "",
           "pattern": "",
-          "description": "创建通知截止时间，精确到毫秒（截止时间与起始时间间隔不超过30天）",
+          "description": "创建通知截止时间，精确到毫秒（截止时间与起始时间间隔不超过31天），默认值：当时时间戳。",
           "descriptions": {
             "en-GB": "End Time",
             "en-US": "End Time",
-            "zh-CN": "创建通知截止时间，精确到毫秒（截止时间与起始时间间隔不超过30天）"
+            "zh-CN": "截止时间戳（毫秒），与起始时间相隔不超过 31 天，省略时取当前时间"
           },
           "help_descriptions": {
-            "en-GB": "End Time",
-            "en-US": "End Time",
-            "zh-CN": "创建通知截止时间，精确到毫秒（截止时间与起始时间间隔不超过30天）"
+            "en-GB": "End time in Unix milliseconds, up to 31 days after the start, defaulting to now",
+            "en-US": "End time in Unix milliseconds, up to 31 days after the start, defaulting to now",
+            "zh-CN": "截止时间戳（毫秒），与起始时间相隔不超过 31 天，省略时取当前时间"
           },
           "profile": "",
           "argument": "",
@@ -6717,7 +6722,7 @@
         "schema_version": 1,
         "status": 200,
         "headers": null,
-        "body_base64": "eyJzdGF0dXNDb2RlIjogODAwLCAicmV0dXJuT2JqIjogW3sicmVzb3VyY2UiOiBbeyJuYW1lIjogInZwbl9nYXRld2F5X2lkIiwgInZhbHVlIjogIjEzZjQ3ZDNiLThlMTgtNTZkYi1hOGQ3LTc1YmUxODQ5NjRmNSJ9XSwgImluZm9JRCI6ICI2NWIwOGE1ODQ4MDkxODM2YTZmMmFmZDkiLCAic2VydmljZSI6ICJpcHNlY192cG4iLCAiZGltZW5zaW9uIjogImlwc2VjX3Zwbl9nd19zdGF0cyIsICJjb25kaXRpb24iOiB7Im1ldHJpYyI6ICJ2cG5fZ3dfaW5fYnBzIiwgIm1ldHJpY0NuTmFtZSI6ICJWUE7nvZHlhbPlhaXmlrnlkJHmtYHph4/pgJ/njociLCAicGVyaW9kIjogIjVtIiwgImZ1biI6ICJhdmciLCAib3BlcmF0b3IiOiAiZXEiLCAidGhyZXNob2xkIjogIjAiLCAidW5pdCI6ICIifSwgImNyZWF0ZVRpbWUiOiAxNzA2MDY4NTY4LCAidXBkYXRlVGltZSI6IDE3MDYwNzkzNTIsICJ2YWx1ZSI6IDAsICJzdGF0dXMiOiAwLCAiYWxhcm1UeXBlIjogInNlcmllcyIsICJjb3VudCI6IDB9XSwgImVycm9yQ29kZSI6ICIiLCAibWVzc2FnZSI6ICJTdWNjZXNzIiwgIm1zZ0Rlc2MiOiAi5oiQ5YqfIn0="
+        "body_base64": "eyJzdGF0dXNDb2RlIjogODAwLCAicmV0dXJuT2JqIjogW3sicmVzb3VyY2UiOiBbeyJuYW1lIjogImluc3RhbmNlbmFtZSIsICJ2YWx1ZSI6ICJlY20tOTEzOC0wMDAyIn0sIHsibmFtZSI6ICJ1dWlkIiwgInZhbHVlIjogImY1MWRhY2FjLTE0ZjMtZjllMS0yZmYxLWNjNjM4OTgwMjY3MyJ9XSwgImluZm9JRCI6ICI2NzU3ZWIzNzQ4MDkxODU1YzhhNTNhZWIiLCAic2VydmljZSI6ICJlY3MiLCAiZGltZW5zaW9uIjogImVjcyIsICJjb25kaXRpb24iOiB7Im1ldHJpYyI6ICJjcHVfdXRpbCIsICJtZXRyaWNDbk5hbWUiOiAiQ1BV5L2/55So546HIiwgInBlcmlvZCI6ICI1bSIsICJmdW4iOiAibGFzdCIsICJvcGVyYXRvciI6ICJnZSIsICJ0aHJlc2hvbGQiOiAiNSIsICJ1bml0IjogIiUiLCAibGV2ZWwiOiAxfSwgImNyZWF0ZVRpbWUiOiAxNzA2MDY4NTY4LCAidXBkYXRlVGltZSI6IDE3MDYwNzkzNTIsICJ2YWx1ZSI6IDkyLjIxLCAiZmlyc3RWYWx1ZSI6IDk5LjA5LCAic3RhdHVzIjogMSwgImFsYXJtVHlwZSI6ICJzZXJpZXMiLCAiY291bnQiOiAyfV0sICJlcnJvckNvZGUiOiAiIiwgIm1lc3NhZ2UiOiAiU3VjY2VzcyIsICJtc2dEZXNjIjogIuaIkOWKnyIsICJkZXNjcmlwdGlvbiI6ICLmiJDlip8ifQ=="
       },
       "id": "cm.alarm.history.detail.list",
       "api_id": "14078",
@@ -6874,6 +6879,12 @@
             "label_en": "Count",
             "label_zh": "资源告警出现次数",
             "description": "资源告警出现次数"
+          },
+          {
+            "key": "first_value",
+            "path": "firstValue",
+            "label_en": "First Alarm Value",
+            "label_zh": "首次告警值"
           }
         ]
       },
@@ -7496,7 +7507,7 @@
         "schema_version": 1,
         "status": 200,
         "headers": null,
-        "body_base64": "eyJzdGF0dXNDb2RlIjogODAwLCAicmV0dXJuT2JqIjogeyJjb250YWN0R3JvdXBJRCI6ICJmZTdmMGNkYy00NjkyLTU1MTYtOGQzYS1iMDYzNTU0ODIwOTAiLCAibmFtZSI6ICJoRXRtbSIsICJkZXNjIjogIiIsICJjb250YWN0TGlzdCI6IFt7ImNvbnRhY3RJRCI6ICI2NDEyZGE2ZS03ODcwLTUxYzAtYWM5My1iOGU1NjM1YmU0MzciLCAibmFtZSI6ICJpRENoRyIsICJwaG9uZSI6ICIxODkxOTEyODkxMCIsICJlbWFpbCI6ICI4NjQzMDczNjVAcXEuY29tIiwgInBob25lQWN0aXZhdGlvbiI6IDAsICJlbWFpbEFjdGl2YXRpb24iOiAwfV0sICJ1cGRhdGVUaW1lIjogMTY5MDM1OTM3NjAwMCwgImNyZWF0ZVRpbWUiOiAxNjkwMzU5Mzc2MDAwfSwgImVycm9yQ29kZSI6ICIiLCAibWVzc2FnZSI6ICJTdWNjZXNzIiwgIm1zZ0Rlc2MiOiAi5oiQ5YqfIn0="
+        "body_base64": "eyJzdGF0dXNDb2RlIjogODAwLCAicmV0dXJuT2JqIjogeyJjb250YWN0R3JvdXBJRCI6ICJmZTdmMGNkYy00NjkyLTU1MTYtOGQzYS1iMDYzNTU0ODIwOTAiLCAibmFtZSI6ICJoRXRtbSIsICJkZXNjIjogIiIsICJjb250YWN0TGlzdCI6IFt7ImNvbnRhY3RJRCI6ICI2NDEyZGE2ZS03ODcwLTUxYzAtYWM5My1iOGU1NjM1YmU0MzciLCAibmFtZSI6ICJpRENoRyIsICJwaG9uZSI6ICIxODkqKioqMDAwMCIsICJlbWFpbCI6ICJleGFtcGxlQGN0eXVuLmNuIiwgInBob25lQWN0aXZhdGlvbiI6IDAsICJlbWFpbEFjdGl2YXRpb24iOiAwfV0sICJ1cGRhdGVUaW1lIjogMTY5MDM1OTM3NjAwMCwgImNyZWF0ZVRpbWUiOiAxNjkwMzU5Mzc2MDAwLCAibWVtYmVyQ291bnQiOiAyLCAic2NoZWR1bGVFbmFibGVkIjogdHJ1ZSwgIm9uY2FsbEFsbE1lbWJlck1vZGUiOiBmYWxzZSwgIm9uY2FsbENvbnRhY3RzIjogW3siY29udGFjdElEIjogIjY0MTJkYTZlLTc4NzAtNTFjMC1hYzkzLWI4ZTU2MzViZTQzNyIsICJuYW1lIjogIuaIkOWRmDEifV19LCAiZXJyb3JDb2RlIjogIiIsICJtZXNzYWdlIjogIlN1Y2Nlc3MiLCAibXNnRGVzYyI6ICLmiJDlip8ifQ=="
       },
       "id": "cm.contact-group.show",
       "api_id": "4701",
@@ -7617,6 +7628,30 @@
             "label_en": "Create Time",
             "label_zh": "创建时间",
             "description": "创建时间，时间戳，精确到毫秒"
+          },
+          {
+            "key": "member_count",
+            "path": "memberCount",
+            "label_en": "Member Count",
+            "label_zh": "成员数量"
+          },
+          {
+            "key": "schedule_enabled",
+            "path": "scheduleEnabled",
+            "label_en": "Scheduling Enabled",
+            "label_zh": "已启用排班"
+          },
+          {
+            "key": "oncall_all_member_mode",
+            "path": "oncallAllMemberMode",
+            "label_en": "All Members on Call",
+            "label_zh": "全员值班"
+          },
+          {
+            "key": "oncall_contacts",
+            "path": "oncallContacts",
+            "label_en": "On-call Contacts",
+            "label_zh": "当前值班人"
           }
         ]
       },
@@ -9877,6 +9912,21 @@
           "cli_flag": "page-size",
           "table_target": "",
           "example": 2
+        },
+        {
+          "name": "resGroupID",
+          "location": "body",
+          "required": false,
+          "type": "String",
+          "description": "资源分组ID，在资源分组事件时传入",
+          "descriptions": {
+            "en-GB": "Resource group ID for resource group events",
+            "en-US": "Resource group ID for resource group events",
+            "zh-CN": "资源分组事件的资源分组 ID"
+          },
+          "cli_name": "res_group_id",
+          "cli_flag": "res-group-id",
+          "example": "9cb2b330-1dd8-5ec4-9c6d-b07fe65a9aca"
         }
       ],
       "response": {
@@ -18485,21 +18535,24 @@
         {
           "name": "status",
           "location": "body",
-          "required": false,
+          "required": true,
           "type": "Integer",
-          "enum": null,
+          "enum": [
+            "0",
+            "1"
+          ],
           "default": "",
           "pattern": "",
-          "description": "本参数表示告警规则状态。取值范围： 0：启用。 1：停用。 根据以上范围取值。（默认值为0）",
+          "description": "本参数表示告警规则状态。取值范围： 0：启用。 1：停用。 根据以上范围取值。",
           "descriptions": {
             "en-GB": "Status",
             "en-US": "Status",
-            "zh-CN": "本参数表示告警黑名单状态。取值范围： 0：启用。 1：停用。 根据以上范围取值"
+            "zh-CN": "启用（0）或停用（1）告警规则"
           },
           "help_descriptions": {
-            "en-GB": "Status",
-            "en-US": "Status",
-            "zh-CN": "本参数表示告警黑名单状态"
+            "en-GB": "Enable (0) or disable (1) the alarm rules",
+            "en-US": "Enable (0) or disable (1) the alarm rules",
+            "zh-CN": "启用（0）或停用（1）告警规则"
           },
           "profile": "",
           "argument": "",
@@ -21629,16 +21682,16 @@
           "enum": null,
           "default": "",
           "pattern": "",
-          "description": "站点监控任务名称，支持中英文",
+          "description": "站点监控任务名称，2-40个字符",
           "descriptions": {
             "en-GB": "Task Name",
             "en-US": "Task Name",
-            "zh-CN": "站点监控任务名称，支持中英文"
+            "zh-CN": "站点监控任务名称，长度为 2–40 个字符"
           },
           "help_descriptions": {
-            "en-GB": "Task Name",
-            "en-US": "Task Name",
-            "zh-CN": "站点监控任务名称，支持中英文"
+            "en-GB": "Site monitoring task name of 2–40 characters",
+            "en-US": "Site monitoring task name of 2–40 characters",
+            "zh-CN": "站点监控任务名称，长度为 2–40 个字符"
           },
           "profile": "",
           "argument": "",
@@ -22515,7 +22568,7 @@
         "schema_version": 1,
         "status": 200,
         "headers": null,
-        "body_base64": "eyJzdGF0dXNDb2RlIjogODAwLCAicmV0dXJuT2JqIjogeyJ2aWV3SUQiOiAiNDRjZDMwYzktMjVjOS0xZDk4LWZhMjctYTY2M2Q1NzU0NThhIiwgIm5hbWUiOiAidmlld25hbWUiLCAic2VydmljZSI6ICJlY3MiLCAiZGltZW5zaW9uIjogImVjcyIsICJ2aWV3VHlwZSI6ICJ0aW1lU2VyaWVzIiwgIm9yZGVySW5kZXgiOiAwLCAiaXRlbU5hbWVMaXN0IjogWyJjcHVfdXRpbCJdLCAiY3JlYXRlVGltZSI6IDE3MTM5MjQ2ODUsICJ1cGRhdGVUaW1lIjogMTcxMzkyNDY4NSwgImNvbXBhcmVzIjogW10sICJyZXNvdXJjZXMiOiBbeyJyZXNvdXJjZSI6IFt7ImtleSI6ICJ1dWlkIiwgInZhbHVlIjogImU1Y2IwZmUwLTUzMTQtZWRlOC1hMTBkLTdhOWFhZGE1MDk1OCJ9XX1dLCAiZ2F1Z2VQYXR0ZXJuIjogeyJtaW5WYWwiOiAwLCAibWF4VmFsIjogMCwgInRocmVzaG9sZCI6IFswLCAwXX19LCAiZXJyb3JDb2RlIjogIiIsICJtZXNzYWdlIjogIlN1Y2Nlc3MiLCAibXNnRGVzYyI6ICLmiJDlip8iLCAiZGVzY3JpcHRpb24iOiAi5oiQ5YqfIn0="
+        "body_base64": "eyJzdGF0dXNDb2RlIjogODAwLCAicmV0dXJuT2JqIjogeyJ2aWV3SUQiOiAiNDRjZDMwYzktMjVjOS0xZDk4LWZhMjctYTY2M2Q1NzU0NThhIiwgIm5hbWUiOiAidmlld25hbWUiLCAic2VydmljZSI6ICJlY3MiLCAiZGltZW5zaW9uIjogImVjcyIsICJ2aWV3VHlwZSI6ICJ0aW1lU2VyaWVzIiwgIm9yZGVySW5kZXgiOiAwLCAiaXRlbU5hbWVMaXN0IjogWyJjcHVfdXRpbCJdLCAiY3JlYXRlVGltZSI6IDE3MTM5MjQ2ODUsICJ1cGRhdGVUaW1lIjogMTcxMzkyNDY4NSwgImNvbXBhcmVzIjogW10sICJyZXNvdXJjZXMiOiBbeyJyZXNvdXJjZSI6IFt7ImtleSI6ICJ1dWlkIiwgInZhbHVlIjogImU1Y2IwZmUwLTUzMTQtZWRlOC1hMTBkLTdhOWFhZGE1MDk1OCJ9XX1dLCAiZ2F1Z2VQYXR0ZXJuIjogeyJtaW5WYWwiOiAwLCAibWF4VmFsIjogMCwgInRocmVzaG9sZCI6IFswLCAwXX0sICJtb25pdG9yVHlwZSI6ICJyZXNvdXJjZSIsICJyZWNvbW1lbmRVbml0IjogIiUifSwgImVycm9yQ29kZSI6ICIiLCAibWVzc2FnZSI6ICJTdWNjZXNzIiwgIm1zZ0Rlc2MiOiAi5oiQ5YqfIiwgImRlc2NyaXB0aW9uIjogIuaIkOWKnyJ9"
       },
       "id": "cm.dashboard.view.show",
       "api_id": "15793",
@@ -22705,6 +22758,18 @@
             "label_en": "Gauge Pattern",
             "label_zh": "仪表盘配置",
             "description": "仪表盘配置，仅当viewType为gaugePattern时有效"
+          },
+          {
+            "key": "monitor_type",
+            "path": "monitorType",
+            "label_en": "Monitoring Type",
+            "label_zh": "监控类型"
+          },
+          {
+            "key": "recommend_unit",
+            "path": "recommendUnit",
+            "label_en": "Recommended Unit",
+            "label_zh": "推荐单位"
           }
         ]
       },
@@ -22865,7 +22930,7 @@
         "schema_version": 1,
         "status": 200,
         "headers": null,
-        "body_base64": "eyJzdGF0dXNDb2RlIjogODAwLCAicmV0dXJuT2JqIjogeyJ2aWV3SUQiOiAiNWFjMjQ1YjMtZGQ5Yi03NWMzLWNlZTUtZDFiNjc0YmIwZDY5IiwgInZpZXdUeXBlIjogInRpbWVTZXJpZXMiLCAibW9uaXRvclR5cGUiOiAicmVzb3VyY2UiLCAidmlld0RhdGEiOiB7InRpbWVTZXJpZXNEYXRhIjogW3siaXRlbU5hbWUiOiAibWVtX3V0aWwiLCAiaXRlbURlc2MiOiAi5YaF5a2Y5L2/55So546HIiwgIml0ZW1Vbml0IjogIiUiLCAiY29tcGFyZVR5cGUiOiAiMGQiLCAiaXRlbURhdGEiOiBbeyJ2YWx1ZSI6IDIwLjk3MTkyMDE4NjE4NCwgInRpbWVzdGFtcCI6IDE3MTE2NzQwOTB9LCB7InZhbHVlIjogMjAuOTU1NjEwMjM5OTc3OTk3LCAidGltZXN0YW1wIjogMTcxMTY3NDM5MH1dLCAiZGltZW5zaW9ucyI6IFt7Im5hbWUiOiAidXVpZCIsICJ2YWx1ZSI6ICI2MDYwOGQwOS00ZjZkLTUzM2EtMTNmOC03NGVjN2NkYjI2ZDQifV0sICJyZXNvdXJjZSI6IFt7ImtleSI6ICJ1dWlkIiwgInZhbHVlIjogIjYwNjA4ZDA5LTRmNmQtNTMzYS0xM2Y4LTc0ZWM3Y2RiMjZkNCJ9XX0sIHsiaXRlbU5hbWUiOiAiY3B1X3V0aWwiLCAiaXRlbURlc2MiOiAiQ1BV5L2/55So546HIiwgIml0ZW1Vbml0IjogIiUiLCAiY29tcGFyZVR5cGUiOiAiMGQiLCAiaXRlbURhdGEiOiBbeyJ2YWx1ZSI6IDEuMDQ4MDA5NDUyOTUwNSwgInRpbWVzdGFtcCI6IDE3MTE2NzQwOTB9LCB7InZhbHVlIjogMC45NzkzMTg5ODg0ODYxOTk5LCAidGltZXN0YW1wIjogMTcxMTY3NDM5MH1dLCAiZGltZW5zaW9ucyI6IFt7Im5hbWUiOiAidXVpZCIsICJ2YWx1ZSI6ICI2MDYwOGQwOS00ZjZkLTUzM2EtMTNmOC03NGVjN2NkYjI2ZDQifV0sICJyZXNvdXJjZSI6IFt7ImtleSI6ICJ1dWlkIiwgInZhbHVlIjogIjYwNjA4ZDA5LTRmNmQtNTMzYS0xM2Y4LTc0ZWM3Y2RiMjZkNCJ9XX1dLCAiYmFyQ2hhcnREYXRhIjogW10sICJnYXVnZURhdGEiOiB7fSwgInBpZUNoYXJ0RGF0YSI6IHt9LCAiZm9ybURhdGEiOiB7fX19LCAiZXJyb3JDb2RlIjogIiIsICJtZXNzYWdlIjogIlN1Y2Nlc3MiLCAibXNnRGVzYyI6ICLmiJDlip8iLCAiZGVzY3JpcHRpb24iOiAi5oiQ5YqfIn0="
+        "body_base64": "eyJzdGF0dXNDb2RlIjogODAwLCAicmV0dXJuT2JqIjogeyJ2aWV3SUQiOiAiNWFjMjQ1YjMtZGQ5Yi03NWMzLWNlZTUtZDFiNjc0YmIwZDY5IiwgInZpZXdOYW1lIjogIuaIkeeahOinhuWbviIsICJ2aWV3VHlwZSI6ICJ0aW1lU2VyaWVzIiwgIm1vbml0b3JUeXBlIjogInJlc291cmNlIiwgInZpZXdEYXRhIjogeyJ0aW1lU2VyaWVzRGF0YSI6IFt7Iml0ZW1OYW1lIjogIm1lbV91dGlsIiwgIml0ZW1EZXNjIjogIuWGheWtmOS9v+eUqOeOhyIsICJpdGVtVW5pdCI6ICIlIiwgInVuaXRSZWxhdGlvbnMiOiBbeyJ3ZWlnaHQiOiAxLCAidW5pdCI6ICIlIn1dLCAiY29tcGFyZVR5cGUiOiAiMGQiLCAiaXRlbURhdGEiOiBbeyJ2YWx1ZSI6IDIwLjk3MTkyMDE4NjE4NCwgInRpbWVzdGFtcCI6IDE3MTE2NzQwOTB9LCB7InZhbHVlIjogMjAuOTU1NjEwMjM5OTc3OTk3LCAidGltZXN0YW1wIjogMTcxMTY3NDM5MH1dLCAiZGltZW5zaW9ucyI6IFt7Im5hbWUiOiAidXVpZCIsICJ2YWx1ZSI6ICI2MDYwOGQwOS00ZjZkLTUzM2EtMTNmOC03NGVjN2NkYjI2ZDQifV0sICJyZXNvdXJjZSI6IFt7ImtleSI6ICJ1dWlkIiwgInZhbHVlIjogIjYwNjA4ZDA5LTRmNmQtNTMzYS0xM2Y4LTc0ZWM3Y2RiMjZkNCJ9XX0sIHsiaXRlbU5hbWUiOiAiY3B1X3V0aWwiLCAiaXRlbURlc2MiOiAiQ1BV5L2/55So546HIiwgIml0ZW1Vbml0IjogIiUiLCAidW5pdFJlbGF0aW9ucyI6IFt7IndlaWdodCI6IDEsICJ1bml0IjogIiUifV0sICJjb21wYXJlVHlwZSI6ICIwZCIsICJpdGVtRGF0YSI6IFt7InZhbHVlIjogMS4wNDgwMDk0NTI5NTA1LCAidGltZXN0YW1wIjogMTcxMTY3NDA5MH0sIHsidmFsdWUiOiAwLjk3OTMxODk4ODQ4NjE5OTksICJ0aW1lc3RhbXAiOiAxNzExNjc0MzkwfV0sICJkaW1lbnNpb25zIjogW3sibmFtZSI6ICJ1dWlkIiwgInZhbHVlIjogIjYwNjA4ZDA5LTRmNmQtNTMzYS0xM2Y4LTc0ZWM3Y2RiMjZkNCJ9XSwgInJlc291cmNlIjogW3sia2V5IjogInV1aWQiLCAidmFsdWUiOiAiNjA2MDhkMDktNGY2ZC01MzNhLTEzZjgtNzRlYzdjZGIyNmQ0In1dfV0sICJiYXJDaGFydERhdGEiOiBbXSwgImdhdWdlRGF0YSI6IHt9LCAicGllQ2hhcnREYXRhIjoge30sICJmb3JtRGF0YSI6IHt9fX0sICJlcnJvckNvZGUiOiAiIiwgIm1lc3NhZ2UiOiAiU3VjY2VzcyIsICJtc2dEZXNjIjogIuaIkOWKnyIsICJkZXNjcmlwdGlvbiI6ICLmiJDlip8ifQ=="
       },
       "id": "cm.dashboard.view.data.show",
       "api_id": "15792",
@@ -22949,16 +23014,16 @@
           "enum": null,
           "default": "",
           "pattern": "",
-          "description": "查询起始Unix时间戳, startTime和endTime成对使用，且时间间隔不超过31天",
+          "description": "查询起始Unix时间戳, startTime和endTime成对使用，且时间间隔不超过90天",
           "descriptions": {
             "en-GB": "Start Time",
             "en-US": "Start Time",
-            "zh-CN": "查询起始Unix时间戳, startTime和endTime成对使用，且时间间隔不超过31天"
+            "zh-CN": "起始时间戳，与 --end-time 同时指定，间隔不超过 90 天"
           },
           "help_descriptions": {
-            "en-GB": "Start Time",
-            "en-US": "Start Time",
-            "zh-CN": "查询起始Unix时间戳, startTime和endTime成对使用，且时间间隔不超过31天"
+            "en-GB": "Start timestamp, supplied with --end-time for a period of up to 90 days",
+            "en-US": "Start timestamp, supplied with --end-time for a period of up to 90 days",
+            "zh-CN": "起始时间戳，与 --end-time 同时指定，间隔不超过 90 天"
           },
           "profile": "",
           "argument": "",
@@ -22975,16 +23040,16 @@
           "enum": null,
           "default": "",
           "pattern": "",
-          "description": "查询结束Unix时间戳， startTime和endTime成对使用，且时间间隔不超过31天",
+          "description": "查询结束Unix时间戳， startTime和endTime成对使用，且时间间隔不超过90天",
           "descriptions": {
             "en-GB": "End Time",
             "en-US": "End Time",
-            "zh-CN": "查询结束Unix时间戳， startTime和endTime成对使用，且时间间隔不超过31天"
+            "zh-CN": "截止时间戳，与 --start-time 同时指定，间隔不超过 90 天"
           },
           "help_descriptions": {
-            "en-GB": "End Time",
-            "en-US": "End Time",
-            "zh-CN": "查询结束Unix时间戳， startTime和endTime成对使用，且时间间隔不超过31天"
+            "en-GB": "End timestamp, supplied with --start-time for a period of up to 90 days",
+            "en-US": "End timestamp, supplied with --start-time for a period of up to 90 days",
+            "zh-CN": "截止时间戳，与 --start-time 同时指定，间隔不超过 90 天"
           },
           "profile": "",
           "argument": "",
@@ -23102,6 +23167,12 @@
             "label_en": "View Data",
             "label_zh": "数据",
             "description": "数据"
+          },
+          {
+            "key": "view_name",
+            "path": "viewName",
+            "label_en": "View Name",
+            "label_zh": "视图名称"
           }
         ]
       },
@@ -35581,7 +35652,7 @@
           "descriptions": {
             "en-GB": "Res group ID",
             "en-US": "Res group ID",
-            "zh-CN": "资源分组ID，与resources字段互斥。 1.以资源分组为资源对象的告警规则，不需要传入resources。 2.非资源分组为资源对象的告警规则，resources为必填项。"
+            "zh-CN": "资源分组 ID，与 --resources 互斥"
           },
           "profile": "",
           "argument": "",
@@ -35590,9 +35661,9 @@
           "table_target": "",
           "example": "eec4a76a-35ba-57b8-91c6-c4fd923351d6",
           "help_descriptions": {
-            "en-GB": "Resource group ID for a group-scoped rule. Supply either this ID or the matching resources.",
-            "en-US": "Resource group ID for a group-scoped rule. Supply either this ID or the matching resources.",
-            "zh-CN": "资源分组ID，与resources字段互斥。 1.以资源分组为资源对象的告警规则，不需要传入resources。 2.非资源分组为资源对象的告警规则，resources为必填项。"
+            "en-GB": "Resource group ID, mutually exclusive with --resources",
+            "en-US": "Resource group ID, mutually exclusive with --resources",
+            "zh-CN": "资源分组 ID，与 --resources 互斥"
           }
         },
         {
@@ -35629,9 +35700,9 @@
             }
           ],
           "help_descriptions": {
-            "en-GB": "Resources",
-            "en-US": "Resources",
-            "zh-CN": "具体告警匹配资源"
+            "en-GB": "Resources to monitor when no resource group is specified",
+            "en-US": "Resources to monitor when no resource group is specified",
+            "zh-CN": "未指定资源分组时要监控的资源"
           }
         },
         {
@@ -36823,7 +36894,7 @@
           "descriptions": {
             "en-GB": "Res group ID",
             "en-US": "Res group ID",
-            "zh-CN": "资源分组ID，与resources字段互斥。 1.以资源分组为资源对象的告警规则，不需要传入resources。 2.非资源分组为资源对象的告警规则，resources为必填项。"
+            "zh-CN": "资源分组 ID，与 --resources 互斥"
           },
           "profile": "",
           "argument": "",
@@ -36832,9 +36903,9 @@
           "table_target": "",
           "example": "eec4a76a-35ba-57b8-91c6-c4fd923351d6",
           "help_descriptions": {
-            "en-GB": "Resource group ID for a group-scoped rule. Supply either this ID or the matching resources.",
-            "en-US": "Resource group ID for a group-scoped rule. Supply either this ID or the matching resources.",
-            "zh-CN": "资源分组ID，与resources字段互斥。 1.以资源分组为资源对象的告警规则，不需要传入resources。 2.非资源分组为资源对象的告警规则，resources为必填项。"
+            "en-GB": "Resource group ID, mutually exclusive with --resources",
+            "en-US": "Resource group ID, mutually exclusive with --resources",
+            "zh-CN": "资源分组 ID，与 --resources 互斥"
           }
         },
         {
@@ -36871,9 +36942,9 @@
             }
           ],
           "help_descriptions": {
-            "en-GB": "Resources",
-            "en-US": "Resources",
-            "zh-CN": "具体告警匹配资源"
+            "en-GB": "Resources to monitor when no resource group is specified",
+            "en-US": "Resources to monitor when no resource group is specified",
+            "zh-CN": "未指定资源分组时要监控的资源"
           }
         },
         {

@@ -48,7 +48,7 @@
             "false"
           ],
           "default": "false",
-          "description": "Whether the volume is encrypted; default is false. Shared, ISCSI, FAST-SSD, and XSSD volumes cannot be encrypted."
+          "description": "Encryption is off by default and unavailable for shared, ISCSI, FAST-SSD and X-series volumes"
         },
         {
           "name": "kms_uuid",
@@ -87,12 +87,13 @@
             "SAS",
             "SSD",
             "FAST-SSD",
+            "X-Entry",
             "XSSD-0",
             "XSSD-1",
             "XSSD-2",
             "XSSD-3"
           ],
-          "description": "Volume type: SATA, SAS, SSD, FAST-SSD, or XSSD-0 through XSSD-3. SAS alone supports FCSAN; FAST-SSD and XSSD do not support ISCSI, and XSSD does not support encryption."
+          "description": "Only SAS supports FCSAN. FAST-SSD and X-series volumes exclude ISCSI. X-series volumes also exclude encryption"
         },
         {
           "name": "disk_name",
@@ -107,7 +108,7 @@
           "target": "diskSize",
           "required": true,
           "value_type": "integer",
-          "description": "Data-volume capacity in GB: 10-32768 for SATA, SAS, SSD, and FAST-SSD; XSSD tier minima vary from 10 to 1024 GB and support up to 65536 GB."
+          "description": "Data volume size in GB, 10–32768 for standard types and up to 65536 for X-series volumes. Minimum sizes are 10 for X-Entry and XSSD-0, 20 for XSSD-1, 512 for XSSD-2 and 1024 for XSSD-3"
         },
         {
           "name": "on_demand",
@@ -330,7 +331,7 @@
           "target": "diskSize",
           "required": true,
           "value_type": "integer",
-          "description": "Target volume capacity in GB. Capacity can grow only; supported data-volume and system-volume ranges depend on the storage type."
+          "description": "Data volume size in GB, 10–32768 for standard types and up to 65536 for X-series volumes. Minimum sizes are 10 for X-Entry and XSSD-0, 20 for XSSD-1, 512 for XSSD-2 and 1024 for XSSD-3. Resize upwards only. System volumes use 40–2048 GB with the same higher minima for XSSD-2 and XSSD-3"
         },
         {
           "name": "disk_id",
@@ -566,12 +567,13 @@
             "SAS",
             "SSD",
             "FAST-SSD",
+            "X-Entry",
             "XSSD-0",
             "XSSD-1",
             "XSSD-2",
             "XSSD-3"
           ],
-          "description": "Volume type filter: SATA, SAS, SSD, FAST-SSD, or XSSD-0 through XSSD-3."
+          "description": "Volume type to match"
         },
         {
           "name": "disk_mode",
@@ -1382,7 +1384,7 @@
           "target": "diskSize",
           "required": true,
           "value_type": "integer",
-          "description": "Data-volume capacity in GB; supported ranges depend on the storage type and XSSD tier."
+          "description": "Data volume size in GB, 10–32768 for standard types and up to 65536 for X-series volumes. Minimum sizes are 10 for X-Entry and XSSD-0, 20 for XSSD-1, 512 for XSSD-2 and 1024 for XSSD-3"
         },
         {
           "name": "on_demand",

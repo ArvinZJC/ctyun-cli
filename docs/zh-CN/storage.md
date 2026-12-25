@@ -22,7 +22,7 @@
 
 ## 列出对象并下载文件
 
-运行 `ctyun plugin install media-storage --channel beta` 安装媒体存储插件，然后按上文设置原生端点、存储凭证和签名区域。将 `{bucket}` 换成有权读取的桶名，`{object_name}` 换成已有对象的键。值中含空格时请加引号。
+运行 `ctyun plugin install media-storage` 安装媒体存储插件，然后按上文设置原生端点、存储凭证和签名区域。将 `{bucket}` 换成有权读取的桶名，`{object_name}` 换成已有对象的键。值中含空格时请加引号。
 
 ```sh
 ctyun media-storage native object list {bucket} --max-keys 10

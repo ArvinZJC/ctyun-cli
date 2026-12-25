@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.0-beta.3 - 2026-12-25
+
+### Added
+
+- Configure QUIC and specify a GM certificate with `--quic` and `--cert-name-gm` on legacy domain updates.
+
+### Changed
+
+- Require at least one of `--cert-name` and `--cert-name-gm` when enabling HTTPS.
+
 ## 0.1.0-beta.2 - 2026-12-16
 
 ### Changed

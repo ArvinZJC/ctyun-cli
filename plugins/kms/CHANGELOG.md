@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-beta.2 - 2026-12-25
+
+### Added
+
+- Accept `--root-certificate-id` for standard, PKCS#12 and USB key imports. Support `--enc-certificate` and `--cert-enc-private-key` for SM2 encryption certificates.
+
 ## 0.1.0-beta.1 - 2026-10-10
 
 ### Added

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0 - 2026-12-25
+
+### Added
+
+- Expose the success flag on price queries and the discounted price on renewal queries. Document subscription, capacity and bandwidth limits for new orders and upgrades.
+
+### Fixed
+
+- Read resource UUIDs from `returnObj.resourceUUID` while preserving the `resource_uuids` column key.
+
 ## 0.2.1 - 2026-12-16
 
 ### Changed

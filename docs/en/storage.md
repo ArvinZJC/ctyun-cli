@@ -22,7 +22,7 @@ For native Media Storage commands, read the continuation markers with `--output 
 
 ## List objects and download one file
 
-Install the Media Storage plugin with `ctyun plugin install media-storage --channel beta`. Set the native endpoint, storage credentials and signing region described above. Replace `{bucket}` and `{object_name}` with a bucket you can read and an existing object key. Quote either value if it contains spaces.
+Install the Media Storage plugin with `ctyun plugin install media-storage`. Set the native endpoint, storage credentials and signing region described above. Replace `{bucket}` and `{object_name}` with a bucket you can read and an existing object key. Quote either value if it contains spaces.
 
 ```sh
 ctyun media-storage native object list {bucket} --max-keys 10

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.0-beta.4 - 2026-12-25
+
+### Added
+
+- Filter events by resource group with `--res-group-id`. Show the first alarm value, contact group scheduling and on-call members, and dashboard view names, monitoring types and recommended units.
+
+### Changed
+
+- Require `--status` when enabling or disabling alarm rules. Clarify resource group selection, voice notifications, site task names and the 31-day notification and 90-day dashboard query limits.
+
 ## 0.1.0-beta.3 - 2026-12-16
 
 ### Added

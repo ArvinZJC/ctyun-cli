@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.0-beta.7 - 2026-12-25
+
+### Added
+
+- Select a non-Windows login account with `--username` for creation, rebuilds and password changes. Control deletion of secondary network interfaces from other orders with `--delete-secondary-net` on elastic bare metal instances. Show deletion protection in instance details and lists.
+
+### Fixed
+
+- Read instance metadata from `returnObj.metadata` and check for status code 800. Remove the empty offline response because the published example covers only the metadata field.
+
 ## 0.1.0-beta.6 - 2026-12-16
 
 ### Fixed

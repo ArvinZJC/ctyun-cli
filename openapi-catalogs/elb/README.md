@@ -8,4 +8,4 @@ All documented root request parameters remain available, including structured ar
 
 Twelve waiters cover documented active/up states and IPv4/IPv6 health states. Array-valued show responses select exactly the requested modern identity; gateway target listing requires its scalar target identity. DOWN, INACTIVE, offline, unknown and null remain pending because the docs do not establish terminal failure. Legacy VM/group state semantics are missing; classic list filters accept CSV IDs; gateway instance, IP-listener and target-group responses have no readiness state. Those gaps do not produce speculative waiters.
 
-The bundle is beta/generated. Pipeline review, fixture decoding and local request tests establish the captured metadata contract; no live cloud requests or production interoperability claims are made.
+The [ELB plugin manifest](../../plugins/elb/plugin.json) declares the `stable` channel and `reviewed` quality. Pipeline review, fixture decoding and local request tests verify the captured metadata contract. No requests were sent to the live service, so production interoperability remains unverified.
