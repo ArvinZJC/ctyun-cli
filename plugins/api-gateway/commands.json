@@ -793,7 +793,7 @@
           "target": "jsonStr",
           "required": true,
           "value_type": "json",
-          "description": "Json Str as a JSON object"
+          "description": "JSON object for the subnet, including regionId, vpcId and vlanType. Use dotted decimal notation for netmask, for example 255.255.255.0"
         },
         {
           "name": "project_id",
@@ -837,7 +837,7 @@
           "target": "jsonStr",
           "required": true,
           "value_type": "json",
-          "description": "Json Str as a JSON object; For self-operated resources, use iptype instead of ethertype inside the rule JSON"
+          "description": "Security group rule as a JSON object. For self-operated pools, use iptype instead of ethertype"
         },
         {
           "name": "project_id",
@@ -858,7 +858,7 @@
       "fixture_response": "fixtures/api-gateway-security-group-rule-create.json",
       "docs_url": "https://eop.ctyun.cn/ebp/ctapiDocument/search?sid=81&vid=31&data=31&api=1715&isNormal=1",
       "examples": [
-        "ctyun api-gateway security-group rule create --json-str '{\"securityGroupId\":\"1\",\"protocol\":\"\",\"portRangeMin\":0,\"remoteGroupId\":\"\",\"regionId\":\"cce1f64e82d644798de685de732b0bb1\",\"ethertype\":\"1\",\"portRangeMax\":0,\"projectId\":\"1\",\"remoteIpPrefix\":\"\",\"direction\":\"1\"}'"
+        "ctyun api-gateway security-group rule create --json-str '{\"regionId\":\"cce1f64e82d644798de685de732b0bb1\",\"securityGroupId\":\"1\",\"projectId\":\"1\",\"direction\":\"egress\",\"iptype\":\"IPv4\"}'"
       ],
       "dangerous": {
         "confirm": "yes",
@@ -1580,7 +1580,7 @@
           "flag": "resource-detail-json",
           "target": "resourceDetailJson",
           "required": true,
-          "description": "resourceDetailJson containing serialized JSON"
+          "description": "JSON text for cancelling orders. Use resourceIds for a single cancellation or group the IDs under resources for a batch. Set autoApproval to choose whether approval is automatic"
         },
         {
           "name": "type",
@@ -1737,7 +1737,7 @@
           "flag": "order-detail-json",
           "target": "orderDetailJson",
           "required": true,
-          "description": "orderDetailJson containing serialized JSON"
+          "description": "JSON text for ordering additional desktop disks. List the items for each order in orders. The optional autoPay field controls automatic payment"
         }
       ],
       "fixture_response": "fixtures/api-gateway-desktop-disk-add.json",
@@ -1841,7 +1841,7 @@
           "target": "orderDetailJson",
           "required": true,
           "value_type": "json",
-          "description": "Order Detail Json as a JSON object"
+          "description": "JSON object for a new order quote. Supply customer details in customInfo and list each order with its items in orders"
         }
       ],
       "fixture_response": "fixtures/api-gateway-order-price.json",
@@ -1869,7 +1869,7 @@
           "target": "resourceDetailJson",
           "required": true,
           "value_type": "json",
-          "description": "Resource Detail Json as a JSON object"
+          "description": "JSON object for a renewal quote. List the primary resource IDs in resourceIds and set the period type and count in cycleType and cycleCount"
         }
       ],
       "fixture_response": "fixtures/api-gateway-order-renewal-price.json",
@@ -2237,7 +2237,7 @@
           "target": "orderDetailJson",
           "required": true,
           "value_type": "json",
-          "description": "orderDetailJson containing serialized JSON"
+          "description": "JSON object with a boolean autoPay field and an orders array. Each order contains an items array"
         }
       ],
       "fixture_response": "fixtures/api-gateway-order-on-demand-create.json",
@@ -2564,7 +2564,7 @@
           "flag": "order-detail-json",
           "target": "orderDetailJson",
           "required": true,
-          "description": "orderDetailJson containing serialized JSON"
+          "description": "JSON text for a new bastion host order. Supply orders and customInfo. In each itemConfig, license sets the asset count and concurrent sets the number of concurrent connections"
         }
       ],
       "fixture_response": "fixtures/api-gateway-bastion-order-create.json",
@@ -2680,7 +2680,7 @@
           "flag": "order-detail-json",
           "target": "orderDetailJson",
           "required": true,
-          "description": "orderDetailJson containing serialized JSON"
+          "description": "JSON text for activating CDN static acceleration. In orders, set billing and billing_area in each itemConfig to specify the billing method and service area"
         }
       ],
       "fixture_response": "fixtures/api-gateway-cdn-static-activate.json",
@@ -2710,7 +2710,7 @@
           "flag": "order-detail-json",
           "target": "orderDetailJson",
           "required": true,
-          "description": "orderDetailJson containing serialized JSON"
+          "description": "JSON text for a CDN data package for live streaming. In orders, set packageSize in GB and billing_area for the service area in each itemConfig"
         }
       ],
       "fixture_response": "fixtures/api-gateway-cdn-live-traffic-package-create.json",
@@ -2741,7 +2741,7 @@
           "target": "orderDetailJson",
           "required": true,
           "value_type": "json",
-          "description": "Order Detail Json as a JSON object"
+          "description": "JSON object for a CDN data package for video on demand. In orders, set packageSize in GB and billing_area for the service area in each itemConfig"
         }
       ],
       "fixture_response": "fixtures/api-gateway-cdn-vod-traffic-package-create.json",
@@ -2801,7 +2801,7 @@
           "flag": "order-detail-json",
           "target": "orderDetailJson",
           "required": true,
-          "description": "orderDetailJson containing serialized JSON"
+          "description": "JSON text for a CDN data package for static content. In orders, set packageSize in GB and billing_area for the service area in each itemConfig"
         }
       ],
       "fixture_response": "fixtures/api-gateway-cdn-static-traffic-package-create.json",
@@ -3679,7 +3679,7 @@
           "flag": "param-json",
           "target": "paramJson",
           "required": true,
-          "description": "paramJson containing serialized JSON"
+          "description": "JSON text for stopping a desktop. The API documentation gives the example {\"os-stop\":null}"
         },
         {
           "name": "custom_info",
@@ -4250,7 +4250,7 @@
           "target": "createVMInfo",
           "required": true,
           "value_type": "json",
-          "description": "Create Vm Info as a JSON object"
+          "description": "JSON object with the instance settings under server. For a system disk in a cloud storage pool, specify cluster_id and cluster_type in server.root_volume"
         },
         {
           "name": "custom_info",
@@ -4982,7 +4982,7 @@
           "flag": "param-json",
           "target": "paramJson",
           "required": true,
-          "description": "paramJson containing serialized JSON"
+          "description": "JSON text specifying the NAT gateway to create"
         },
         {
           "name": "custom_info",
@@ -5060,7 +5060,7 @@
           "flag": "param-json",
           "target": "paramJson",
           "required": true,
-          "description": "paramJson containing serialized JSON"
+          "description": "JSON text with the gateway ID (natGatewayId) and the settings to change"
         },
         {
           "name": "custom_info",
@@ -5151,7 +5151,7 @@
           "target": "paramJson",
           "required": true,
           "value_type": "json",
-          "description": "Parameter Json as a JSON object"
+          "description": "JSON object describing the SNAT rule to create"
         }
       ],
       "fixture_response": "fixtures/api-gateway-desktop-nat-snat-create.json",
@@ -5360,7 +5360,7 @@
           "target": "deleteEBLInfo",
           "required": true,
           "value_type": "json",
-          "description": "Delete Ebl Info as a JSON object"
+          "description": "JSON object identifying the pool and load balancer by regionId and elbId. The parameter table also lists projectId, publicIpId and productType"
         },
         {
           "name": "custom_info",

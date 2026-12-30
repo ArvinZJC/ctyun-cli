@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/url"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -22,11 +23,13 @@ import (
 // TestAPIGatewayFormJSONBindings verifies that form fields carry one JSON
 // document and preserve nested order items and special characters.
 func TestAPIGatewayFormJSONBindings(t *testing.T) {
+	const onDemandOrder = `{"autoPay":false,"orders":[{"items":[{"itemConfig":{"billing":"TRAFFIC"},"master":true}]}]}`
 	for _, tc := range []struct {
 		name, path, field, value string
 		args                     []string
 	}{
 		{"order creation", "/v3/order/placeNewPurchaseOrder", "orderDetailJson", `{"orders":[],"note":"a&b+中文"}`, []string{"order", "create", "--order-detail-json", `{"orders":[],"note":"a&b+中文"}`}},
+		{"on-demand order", "/v3/order/placeOnDemandNewPurchaseOrder", "orderDetailJson", onDemandOrder, []string{"order", "on-demand", "create", "--order-detail-json", onDemandOrder}},
 		{"VM price", "/v4/order/vm/queryNewPurchaseOrderPrice", "orderDetailJson", `{"orders":[{"items":[{"serviceTag":"VMS","master":true}]}]}`, []string{"vm", "order", "price", "--order-detail-json", `{"orders":[{"items":[{"serviceTag":"VMS","master":true}]}]}`}},
 		{"rule object", "/v3/createSecurityGroupRule", "jsonStr", `{"iptype":"IPv4","regionId":"self-operated-test"}`, []string{"security-group", "rule", "create", "--json-str", `{"iptype":"IPv4","regionId":"self-operated-test"}`}},
 	} {
@@ -56,7 +59,7 @@ func TestAPIGatewayFormJSONBindings(t *testing.T) {
 				if !reflect.DeepEqual(decoded, expected) {
 					t.Fatalf("decoded form field = %#v, want %#v", decoded, expected)
 				}
-				if len(values) != 1 {
+				if len(values) != 1 || len(values[tc.field]) != 1 {
 					t.Fatalf("unexpected form fields: %v", values)
 				}
 				return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": []string{"application/json"}}, Body: io.NopCloser(strings.NewReader(`{"statusCode":800,"returnObj":{"submitted":true,"isSucceed":true}}`))}, nil
@@ -67,6 +70,68 @@ func TestAPIGatewayFormJSONBindings(t *testing.T) {
 				t.Fatalf("calls=%d err=%v", calls, err)
 			}
 		})
+	}
+}
+
+// TestAPIGatewayRuleExample checks the nested fields for self-operated pools.
+// The upstream request sample uses a different field and placeholder codes.
+func TestAPIGatewayRuleExample(t *testing.T) {
+	bundle, err := plugin.LoadBundle(repoPath(t, "plugins/api-gateway"), version.Version)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, command := range bundle.Commands.Commands {
+		if command.ID != "api-gateway.security-group.rule.create" {
+			continue
+		}
+		args := commandSmokeArgs(t, command)
+		index := slices.Index(args, "--json-str")
+		if index < 0 || index+1 >= len(args) {
+			t.Fatal("rule example has no --json-str value")
+		}
+		var rule map[string]any
+		if err := json.Unmarshal([]byte(args[index+1]), &rule); err != nil {
+			t.Fatal(err)
+		}
+		if _, found := rule["ethertype"]; found || (rule["iptype"] != "IPv4" && rule["iptype"] != "IPv6") {
+			t.Error("self-operated rule example must specify IPv4 or IPv6 using iptype alone")
+		}
+		if rule["direction"] != "ingress" && rule["direction"] != "egress" {
+			t.Errorf("invalid rule direction %v", rule["direction"])
+		}
+		return
+	}
+	t.Fatal("missing security group rule creation command")
+}
+
+// TestAPIGatewayMetricJSONHeaders checks that formatted JSON fits in one
+// header without altering embedded spaces, escapes or large numeric values.
+func TestAPIGatewayMetricJSONHeaders(t *testing.T) {
+	const metrics = "{\r\n  \"dim\": \"instance_id,example\",\r\n  \"filter\": \"average\"\r\n}"
+	const context = "{\n  \"id\": 9007199254740993,\n  \"name\": \"a  b\\nc\"\n}"
+	calls := 0
+	transport := nativeWireTransport(func(r *http.Request) (*http.Response, error) {
+		calls++
+		if r.Method != http.MethodGet || r.URL.Path != "/v3/queryMetricData" || r.URL.RawQuery != "" {
+			t.Fatalf("unexpected request: %s %s", r.Method, r.URL)
+		}
+		for field, want := range map[string]string{
+			"queryMetricDataInfo": `{"dim":"instance_id,example","filter":"average"}`,
+			"customInfo":          `{"id":9007199254740993,"name":"a  b\nc"}`,
+		} {
+			if got := r.Header.Values(field); len(got) != 1 || got[0] != want {
+				t.Errorf("%s = %q, want one header containing %q", field, got, want)
+			}
+		}
+		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(`{"statusCode":800,"returnObj":[]}`))}, nil
+	})
+	err := cli.Run(cli.Config{
+		Args:   []string{"api-gateway", "metric", "query", "--query-metric-data-info", metrics, "--custom-info", context, "--output", "json"},
+		Stdout: io.Discard, Stderr: io.Discard, Config: []byte("{}"), PluginRoot: t.TempDir(), HTTPTransport: transport,
+		Env: func(k string) string { return map[string]string{"CTYUN_AK": "test-ak", "CTYUN_SK": "test-sk"}[k] },
+	})
+	if err != nil || calls != 1 {
+		t.Fatalf("requests = %d, error = %v", calls, err)
 	}
 }
 

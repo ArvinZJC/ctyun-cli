@@ -63,7 +63,12 @@ go run ./cmd/ctyun region list --fixture
 
 In development builds, use `--offline` or `--fixture` to read a bundled response without calling CTyun. Both are long-only options that must follow the complete product command path. Release builds neither recognise nor expose them.
 
-In scripts, put the fixture switch immediately after the command path and any positional arguments, before options that take values. For example, in `region list --name --offline`, the parser takes `--offline` as the name and can send a live request. Use `region list --offline --name "$name"` to keep the query offline even if the name is empty.
+Supply all required positional arguments first, then put `--offline` or `--fixture` before options that take values. The parser can consume the switch as data and send a live request if you omit an argument or option value.
+
+- In `ecs instance show --offline`, the parser treats `--offline` as the instance ID. Use `ecs instance show "$id" --offline`.
+- In `region list --name --offline`, the parser treats `--offline` as the name. Use `region list --offline --name "$name"` to keep the query offline even if the name is empty.
+
+For fixture tables, the CLI filters rows locally when a product option targets a field declared in the table. It compares JSON arrays and objects before formatting the cells. Array order matters, but object key order does not. This filtering leaves JSON output unchanged. For live requests, the service applies the product options.
 
 To inspect a live request, run `go run ./cmd/ctyun --debug region list` with credentials authorised for that query. HTTP diagnostics go to stderr. Fixture runs read a local response and generate no HTTP trace.
 
@@ -77,7 +82,9 @@ go run ./cmd/ctyun plugin reinstall hpkv --channel beta --bundled
 go run ./cmd/ctyun plugin update hpkv --channel beta --bundled
 ```
 
-Run the test suite as an unprivileged user. Several tests rely on the operating system denying writes to read-only files or directories.
+Run the test suite as an unprivileged user. Several tests rely on the operating system denying writes to read-only files or directories. On Windows, the account must also be able to create symbolic links. [Developer Mode](https://learn.microsoft.com/en-us/windows/advanced-settings/developer-mode) allows this without running the tests as an administrator.
+
+The `cmd/ctyun`, `internal/cli` and `tools/plugincheck` test suites use temporary home directories and clear inherited CLI settings. Supply any required profile or credentials in the test itself. For a command that needs a region, set it in the test profile or pass `--region` if the command supports it.
 
 ```sh
 git ls-files -co --exclude-standard '*.go' | sort -u | xargs gofmt -w

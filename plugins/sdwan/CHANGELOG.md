@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Clarify that `--edge-ids` takes a JSON array of strings when binding or unbinding a gateway. The previous Chinese help described a single string and showed an invalid array for `ctyun sdwan access-control gateway unbind`.
+
 ## 0.1.0-beta.1 - 2026-10-10
 
 ### Added

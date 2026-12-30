@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Use `--output raw` with `ctyun rds-sqlserver disk-type list` to write the response body without reformatting it.
+
+### Fixed
+
+- Recognise the documented top-level `statusCode` 200 for disk type queries. Earlier versions could reject a successful response.
+
 ## 0.1.0-beta.4 - 2026-12-16
 
 ### Fixed

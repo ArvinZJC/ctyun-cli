@@ -4179,9 +4179,9 @@
             "zh-CN": "创建子网参数信息 示例： { 'vlanType':'NOLB', 'gateway':'192.168.1.2', 'descr':'Hello World!!', 'name':'test_001', 'vpcId':'2e599600563c4a62bf39ccbf8d7108e7', 'aclId':'78a9bbdc7175474a8ec7462fa3e65984', 'netmask':'255.255.255.0' }"
           },
           "help_descriptions": {
-            "en-GB": "Json Str as a JSON object",
-            "en-US": "Json Str as a JSON object",
-            "zh-CN": "创建子网参数信息 示例： { 'vlanType':'NOLB', 'gateway':'192.168.1.2', 'descr':'Hello World!!', 'name':'test_001', 'vpcId':'2e599600563c4a62bf39ccbf8d7108e7', 'aclId':'78a9bbdc7175474a8ec7462fa3e65984', 'netmask':'255.255.255.0' }"
+            "en-GB": "JSON object for the subnet, including regionId, vpcId and vlanType. Use dotted decimal notation for netmask, for example 255.255.255.0",
+            "en-US": "JSON object for the subnet, including regionId, vpcId and vlanType. Use dotted decimal notation for netmask, for example 255.255.255.0",
+            "zh-CN": "创建子网的 JSON 对象，包括 regionId、vpcId 和 vlanType。netmask 使用点分十进制格式，例如 255.255.255.0"
           },
           "profile": "",
           "argument": "",
@@ -4300,7 +4300,9 @@
       "content_type": "application/x-www-form-urlencoded",
       "docs_url": "https://eop.ctyun.cn/ebp/ctapiDocument/search?sid=81&vid=31&data=31&api=1715&isNormal=1",
       "retryable": false,
-      "examples": [],
+      "examples": [
+        "ctyun api-gateway security-group rule create --json-str '{\"regionId\":\"cce1f64e82d644798de685de732b0bb1\",\"securityGroupId\":\"1\",\"projectId\":\"1\",\"direction\":\"egress\",\"iptype\":\"IPv4\"}'"
+      ],
       "parameters": [
         {
           "name": "ctyunUserId",
@@ -4342,9 +4344,9 @@
             "zh-CN": "请参照 jsonStr 参数详细说明 示例： { 'regionId':'', 'securityGroupId':'', 'direction':'', 'ethertype':'', 'protocol':'', 'projectId':'', 'portRangeMin':'', 'portRangeMax':'', 'remoteIpPrefix':'', 'remoteGroupId':'' }"
           },
           "help_descriptions": {
-            "en-GB": "Json Str as a JSON object; For self-operated resources, use iptype instead of ethertype inside the rule JSON",
-            "en-US": "Json Str as a JSON object; For self-operated resources, use iptype instead of ethertype inside the rule JSON",
-            "zh-CN": "请参照 jsonStr 参数详细说明 示例： { 'regionId':'', 'securityGroupId':'', 'direction':'', 'ethertype':'', 'protocol':'', 'projectId':'', 'portRangeMin':'', 'portRangeMax':'', 'remoteIpPrefix':'', 'remoteGroupId':'' }；自营资源的规则 JSON 使用 iptype，不能使用 ethertype"
+            "en-GB": "Security group rule as a JSON object. For self-operated pools, use iptype instead of ethertype",
+            "en-US": "Security group rule as a JSON object. For self-operated pools, use iptype instead of ethertype",
+            "zh-CN": "安全组规则的 JSON 对象。自研池使用 iptype 字段，不能使用 ethertype"
           },
           "profile": "",
           "argument": "",
@@ -8220,9 +8222,9 @@
             "zh-CN": "下退订订单详细信息"
           },
           "help_descriptions": {
-            "en-GB": "resourceDetailJson containing serialized JSON",
-            "en-US": "resourceDetailJson containing serialized JSON",
-            "zh-CN": "下退订订单详细信息 示例： { 'resources': [{ 'resourceIds': ['resourceId1'] }, { 'resourceIds': ['resourceId2'] }], 'autoApproval': true }，以 JSON 字符串传入"
+            "en-GB": "JSON text for cancelling orders. Use resourceIds for a single cancellation or group the IDs under resources for a batch. Set autoApproval to choose whether approval is automatic",
+            "en-US": "JSON text for cancelling orders. Use resourceIds for a single cancellation or group the IDs under resources for a batch. Set autoApproval to choose whether approval is automatic",
+            "zh-CN": "退订订单的 JSON 字符串。单独退订时在 resourceIds 中指定主资源 ID，批量退订时在 resources 中按组填写 resourceIds。用 autoApproval 指定是否自动审批"
           },
           "profile": "",
           "argument": "",
@@ -8793,9 +8795,9 @@
             "zh-CN": "主机增加磁盘订单详细信息 示例： { 'autoPay':'true', 'orders':[ { 'items':[ { 'master':'true', 'resourceId':'1ea008acdd804d9eaac716cc91db0ac6' }, { 'master':'false', 'resourceId':'c3143b8943144c949f1e648c76c1bc8c' }, { 'master':'false', 'resourceType':'WORKSPACE_EBS', 'serviceTag':'WORKSPACE', 'itemConfig':{ 'volumeType':'SATA', 'volumeName':'WORKSPACEDisk123', 'regionId':'cn-gzT', 'zoneId':'cn-gzTa', 'size':10 }, 'itemValue':10 }, { 'master':'false', 'resourceType':'WORKSPACE_EBS', 'serviceTag':'WORKSPACE', 'itemConfig':{ 'volumeType':'SATA', 'volumeName':'WORKSPACEDisk456', 'regionId':'cn-gzT', 'zoneId':'cn-gzTa', 'size':20 }, 'itemValue':20 } ] } ] }"
           },
           "help_descriptions": {
-            "en-GB": "orderDetailJson containing serialized JSON",
-            "en-US": "orderDetailJson containing serialized JSON",
-            "zh-CN": "主机增加磁盘订单详细信息 示例： { 'autoPay':'true', 'orders':[ { 'items':[ { 'master':'true', 'resourceId':'1ea008acdd804d9eaac716cc91db0ac6' }, { 'master':'false', 'resourceId':'c3143b8943144c949f1e648c76c1bc8c' }, { 'master':'false', 'resourceType':'WORKSPACE_EBS', 'serviceTag':'WORKSPACE', 'itemConfig':{ 'volumeType':'SATA', 'volumeName':'WORKSPACEDisk123', 'regionId':'cn-gzT', 'zoneId':'cn-gzTa', 'size':10 }, 'itemValue':10 }, { 'master':'false', 'resourceType':'WORKSPACE_EBS', 'serviceTag':'WORKSPACE', 'itemConfig':{ 'volumeType':'SATA', 'volumeName':'WORKSPACEDisk456', 'regionId':'cn-gzT', 'zoneId':'cn-gzTa', 'size':20 }, 'itemValue':20 } ] } ] }，以 JSON 字符串传入"
+            "en-GB": "JSON text for ordering additional desktop disks. List the items for each order in orders. The optional autoPay field controls automatic payment",
+            "en-US": "JSON text for ordering additional desktop disks. List the items for each order in orders. The optional autoPay field controls automatic payment",
+            "zh-CN": "云桌面加购磁盘的订单详情，以 JSON 字符串传入。在 orders 中为每笔订单列出 items，可用 autoPay 指定是否自动支付"
           },
           "profile": "",
           "argument": "",
@@ -9228,9 +9230,9 @@
             "zh-CN": "新购订单参数信息 示例： { 'orders':[ { 'instanceCnt':'1', 'cycleCnt':'1', 'cycleType':'3', 'items':[ { 'master':'true', 'resourceType':'BUSINESS_CPC_VMP', 'serviceTag':'BUSINESS_CPC', 'itemConfig':{ 'instanceName':'资源包名称', 'type':'exclusive', 'cpuNum':20, 'memSize':40, 'sysVolumeType':'SATA', 'sysVolumeSize':80, 'regionId':'资源池id', 'flavorType':'CPU' }, 'itemValue':1 }, { 'master':'false', 'resourceType':'BUSINESS_CPC_EBSP', 'serviceTag':'BUSINESS_CPC', 'itemConfig':{ 'volumeType':'SATA'， 'regionId':'资源池id' }, 'itemValue':200 }, { 'master':'false', 'resourceType':'BUSINESS_CPC_BWP', 'serviceTag':'BUSINESS_CPC', 'itemConfig':{ 'type':'standard', 'regionId':'资源池id' }, 'itemValue':10 } ] } ], 'customInfo':{ 'name':'xxxx', 'email':'xxxx', 'phone':'xxxxx', 'type':0, 'identity':{ 'crmBizId':'', 'accountId':'' } } }"
           },
           "help_descriptions": {
-            "en-GB": "Order Detail Json as a JSON object",
-            "en-US": "Order Detail Json as a JSON object",
-            "zh-CN": "新购订单参数信息 示例： { 'orders':[ { 'instanceCnt':'1', 'cycleCnt':'1', 'cycleType':'3', 'items':[ { 'master':'true', 'resourceType':'BUSINESS_CPC_VMP', 'serviceTag':'BUSINESS_CPC', 'itemConfig':{ 'instanceName':'资源包名称', 'type':'exclusive', 'cpuNum':20, 'memSize':40, 'sysVolumeType':'SATA', 'sysVolumeSize':80, 'regionId':'资源池id', 'flavorType':'CPU' }, 'itemValue':1 }, { 'master':'false', 'resourceType':'BUSINESS_CPC_EBSP', 'serviceTag':'BUSINESS_CPC', 'itemConfig':{ 'volumeType':'SATA'， 'regionId':'资源池id' }, 'itemValue':200 }, { 'master':'false', 'resourceType':'BUSINESS_CPC_BWP', 'serviceTag':'BUSINESS_CPC', 'itemConfig':{ 'type':'standard', 'regionId':'资源池id' }, 'itemValue':10 } ] } ], 'customInfo':{ 'name':'xxxx', 'email':'xxxx', 'phone':'xxxxx', 'type':0, 'identity':{ 'crmBizId':'', 'accountId':'' } } }"
+            "en-GB": "JSON object for a new order quote. Supply customer details in customInfo and list each order with its items in orders",
+            "en-US": "JSON object for a new order quote. Supply customer details in customInfo and list each order with its items in orders",
+            "zh-CN": "新购订单的询价参数，以 JSON 对象传入。用 orders 列出订单，每笔订单的 items 列出订购项，customInfo 提供客户信息"
           },
           "profile": "",
           "argument": "",
@@ -9364,9 +9366,9 @@
             "zh-CN": "请参照查询续订价格参数示例 示例： { 'packageType':2, 'resourceIds':[ '3581a8e94090439a84f79e51f03786e0' ], 'cycleCount':2, 'cycleType':3 }"
           },
           "help_descriptions": {
-            "en-GB": "Resource Detail Json as a JSON object",
-            "en-US": "Resource Detail Json as a JSON object",
-            "zh-CN": "请参照查询续订价格参数示例 示例： { 'packageType':2, 'resourceIds':[ '3581a8e94090439a84f79e51f03786e0' ], 'cycleCount':2, 'cycleType':3 }"
+            "en-GB": "JSON object for a renewal quote. List the primary resource IDs in resourceIds and set the period type and count in cycleType and cycleCount",
+            "en-US": "JSON object for a renewal quote. List the primary resource IDs in resourceIds and set the period type and count in cycleType and cycleCount",
+            "zh-CN": "续订询价的 JSON 对象。用 resourceIds 列出主资源 ID，用 cycleType 和 cycleCount 指定续订周期类型和数量"
           },
           "profile": "",
           "argument": "",
@@ -11003,7 +11005,10 @@
     },
     {
       "request": {
-        "encoding": "form"
+        "encoding": "form",
+        "json_fields": [
+          "orderDetailJson"
+        ]
       },
       "http_fixture": {
         "schema_version": 1,
@@ -11047,9 +11052,9 @@
             "zh-CN": "新购订单参数信息"
           },
           "help_descriptions": {
-            "en-GB": "orderDetailJson containing serialized JSON",
-            "en-US": "orderDetailJson containing serialized JSON",
-            "zh-CN": "新购下单参数 示例： { 'autoPay': 'true', 'orders': [{ 'cycleType': 101, //固定值 'instanceCnt': 1, //固定值 'cycleCnt': 0, //固定值 'items': [{ 'itemConfig': { 'year': '2020',//固定值 'billing': 'TRAFFIC' //TRAFFIC表示日流量，DAY_PEAK表示日峰值带宽 }, 'serviceTag': 'CDN',//固定值 'itemValue': 1, //固定值 'master': 'true',//固定值 'resourceType': 'Secure_ACCE'//固定值 }] }, { 'cycleType': 101, //固定值 'instanceCnt': 1, //固定值 'cycleCnt': 0, //固定值 'items': [{ 'itemConfig': { 'year': '2020', //固定值 'domain': '10', //固定值，WAF基础应用安全防护 WAF基础功能包含10个域名 'type': 'waf'//固定值 }, 'serviceTag': 'CDN', //固定值 'itemValue': 1, //固定值 'master': 'true', //固定值 'resourceType': 'Secure_ACCE_WAF' }] }, { 'cycleType': 101, 'instanceCnt': 1, 'cycleCnt': 0, 'items': [{ 'itemConfig': { 'year': '2020', 'bp_bottom': '1', //抗D服务套餐-防护带宽 'qps_bottom': '10000',//抗D服务套餐-业务QPS 'domain': '20', //抗D服务套餐-域名数量 'bp_elastic_top': '10',//弹性带宽-超出保底攻击量 'qps_elastic_top': '40000'//弹性带宽-超出保底攻击峰值 //当没有选择弹性带宽时，bp_elastic_top和qps_elastic_top为-1。 }, 'serviceTag': 'CDN', 'itemValue': 1, 'master': 'true', 'resourceType': 'Secure_ACCE_DDOS' }] }], 'customInfo': { 'phone': '13713467101', 'identity': { 'accountId': 'f4e158a63cca444c8d13b61587e67e2d', 'userId': 'e0384e7964894443b1731bf766fa69c4' }, 'type': 2, 'email': 'et001401@qq.com' } }，以 JSON 字符串传入"
+            "en-GB": "JSON object with a boolean autoPay field and an orders array. Each order contains an items array",
+            "en-US": "JSON object with a boolean autoPay field and an orders array. Each order contains an items array",
+            "zh-CN": "按需订单的 JSON 对象，包含布尔值 autoPay 和订单数组 orders。每笔订单用 items 列出订购项。CDN 安全加速的 billing 取 TRAFFIC 表示日流量，取 DAY_PEAK 表示日峰值带宽。抗 D 套餐未选择弹性带宽时，bp_elastic_top 和 qps_elastic_top 均填 -1"
           },
           "profile": "",
           "argument": "",
@@ -12957,9 +12962,9 @@
             "zh-CN": "下单请求参数 示例： { 'orders':[ { 'instanceCnt':1, 'cycleCnt':1, 'cycleType':'3', 'items':[ { 'master':'true', 'resourceType':'FML', 'serviceTag':'CTCS', 'itemValue':1, 'itemConfig':{ 'license':'20', 'concurrent':'10', 'version':'v1', 'publicIp':'公网ip' } } ] } ], 'customInfo':{ 'name':'jiuzhu_wei', 'email':'jiuzhu_wei@qq.com', 'phone':'15801239876', 'type':'2', 'identity':{ 'accountId':'0cc7e718732646598a69add986c5ac73' } } }"
           },
           "help_descriptions": {
-            "en-GB": "orderDetailJson containing serialized JSON",
-            "en-US": "orderDetailJson containing serialized JSON",
-            "zh-CN": "下单请求参数 示例： { 'orders':[ { 'instanceCnt':1, 'cycleCnt':1, 'cycleType':'3', 'items':[ { 'master':'true', 'resourceType':'FML', 'serviceTag':'CTCS', 'itemValue':1, 'itemConfig':{ 'license':'20', 'concurrent':'10', 'version':'v1', 'publicIp':'公网ip' } } ] } ], 'customInfo':{ 'name':'jiuzhu_wei', 'email':'jiuzhu_wei@qq.com', 'phone':'15801239876', 'type':'2', 'identity':{ 'accountId':'0cc7e718732646598a69add986c5ac73' } } }，以 JSON 字符串传入"
+            "en-GB": "JSON text for a new bastion host order. Supply orders and customInfo. In each itemConfig, license sets the asset count and concurrent sets the number of concurrent connections",
+            "en-US": "JSON text for a new bastion host order. Supply orders and customInfo. In each itemConfig, license sets the asset count and concurrent sets the number of concurrent connections",
+            "zh-CN": "云堡垒机的新购订单详情，以 JSON 字符串传入。用 orders 列出订单，用 customInfo 提供客户信息。订购项的 itemConfig 中，license 表示资产数，concurrent 表示并发连接数"
           },
           "profile": "",
           "argument": "",
@@ -13549,9 +13554,9 @@
             "zh-CN": "订购传参 示例： { 'orders':[ { 'items':[ { 'resourceType':'STATIC_ACCE', 'serviceTag':'CDN', 'master':'true', 'itemConfig':{ 'billing':'DAY_PEAK', 'billing_area':0 }, 'itemValue':'1' } ], 'cycleType':'5', 'instanceCnt':'1', 'cycleCnt':'1' } ], 'customInfo':{ 'phone':'13450027162', 'name':'testqq', 'email':'testqq@qq.com' } }"
           },
           "help_descriptions": {
-            "en-GB": "orderDetailJson containing serialized JSON",
-            "en-US": "orderDetailJson containing serialized JSON",
-            "zh-CN": "订购传参 示例： { 'orders':[ { 'items':[ { 'resourceType':'STATIC_ACCE', 'serviceTag':'CDN', 'master':'true', 'itemConfig':{ 'billing':'DAY_PEAK', 'billing_area':0 }, 'itemValue':'1' } ], 'cycleType':'5', 'instanceCnt':'1', 'cycleCnt':'1' } ], 'customInfo':{ 'phone':'13450027162', 'name':'testqq', 'email':'testqq@qq.com' } }，以 JSON 字符串传入"
+            "en-GB": "JSON text for activating CDN static acceleration. In orders, set billing and billing_area in each itemConfig to specify the billing method and service area",
+            "en-US": "JSON text for activating CDN static acceleration. In orders, set billing and billing_area in each itemConfig to specify the billing method and service area",
+            "zh-CN": "开通 CDN 静态加速的订单详情，以 JSON 字符串传入。在 orders 中为每个订购项配置 itemConfig，用 billing 指定计费模式，用 billing_area 指定使用范围"
           },
           "profile": "",
           "argument": "",
@@ -13684,9 +13689,9 @@
             "zh-CN": "订购传参 示例： { 'orders':[ { 'items':[ { 'resourceType':'LIVE_ACCE', 'serviceTag':'CDN', 'master':'true', 'itemConfig':{ 'packageSize':'100', 'peroid':1, 'billing_area':0 }, 'itemValue':'1' } ], 'cycleType':'200', 'instanceCnt':'1', 'cycleCnt':'1' } ], 'customInfo':{ 'phone':'13450027162', 'name':'testqq', 'email':'testqq@qq.com' } }"
           },
           "help_descriptions": {
-            "en-GB": "orderDetailJson containing serialized JSON",
-            "en-US": "orderDetailJson containing serialized JSON",
-            "zh-CN": "订购传参 示例： { 'orders':[ { 'items':[ { 'resourceType':'LIVE_ACCE', 'serviceTag':'CDN', 'master':'true', 'itemConfig':{ 'packageSize':'100', 'peroid':1, 'billing_area':0 }, 'itemValue':'1' } ], 'cycleType':'200', 'instanceCnt':'1', 'cycleCnt':'1' } ], 'customInfo':{ 'phone':'13450027162', 'name':'testqq', 'email':'testqq@qq.com' } }，以 JSON 字符串传入"
+            "en-GB": "JSON text for a CDN data package for live streaming. In orders, set packageSize in GB and billing_area for the service area in each itemConfig",
+            "en-US": "JSON text for a CDN data package for live streaming. In orders, set packageSize in GB and billing_area for the service area in each itemConfig",
+            "zh-CN": "购买 CDN 视频直播加速流量包的订单详情，以 JSON 字符串传入。在 orders 中为每个订购项配置 itemConfig，用 packageSize 指定流量包大小（GB），用 billing_area 指定使用范围"
           },
           "profile": "",
           "argument": "",
@@ -13792,9 +13797,9 @@
             "zh-CN": "订购传参 示例： { 'orders':[ { 'items':[ { 'resourceType':'VOD_ACCE', 'serviceTag':'CDN', 'master':'true', 'itemConfig':{ 'packageSize':'100', 'peroid':1, 'billing_area':0 }, 'itemValue':'1' } ], 'cycleType':'200', 'instanceCnt':'1', 'cycleCnt':'1' } ], 'customInfo':{ 'phone':'13450027162', 'name':'testqq', 'email':'testqq@qq.com' } }"
           },
           "help_descriptions": {
-            "en-GB": "Order Detail Json as a JSON object",
-            "en-US": "Order Detail Json as a JSON object",
-            "zh-CN": "订购传参 示例： { 'orders':[ { 'items':[ { 'resourceType':'VOD_ACCE', 'serviceTag':'CDN', 'master':'true', 'itemConfig':{ 'packageSize':'100', 'peroid':1, 'billing_area':0 }, 'itemValue':'1' } ], 'cycleType':'200', 'instanceCnt':'1', 'cycleCnt':'1' } ], 'customInfo':{ 'phone':'13450027162', 'name':'testqq', 'email':'testqq@qq.com' } }"
+            "en-GB": "JSON object for a CDN data package for video on demand. In orders, set packageSize in GB and billing_area for the service area in each itemConfig",
+            "en-US": "JSON object for a CDN data package for video on demand. In orders, set packageSize in GB and billing_area for the service area in each itemConfig",
+            "zh-CN": "购买 CDN 视频点播加速流量包的订单详情，以 JSON 对象传入。在 orders 中为每个订购项配置 itemConfig，用 packageSize 指定流量包大小（GB），用 billing_area 指定使用范围"
           },
           "profile": "",
           "argument": "",
@@ -14084,9 +14089,9 @@
             "zh-CN": "订购传参 示例： { 'orders':[ { 'items':[ { 'resourceType':'STATIC_ACCE', 'serviceTag':'CDN', 'master':'true', 'itemConfig':{ 'packageSize':'100', 'peroid':1, 'billing_area':0 }, 'itemValue':'1' } ], 'cycleType':'200', 'instanceCnt':'1', 'cycleCnt':'1' } ], 'customInfo':{ 'phone':'13450027162', 'name':'testqq', 'email':'testqq@qq.com' } }"
           },
           "help_descriptions": {
-            "en-GB": "orderDetailJson containing serialized JSON",
-            "en-US": "orderDetailJson containing serialized JSON",
-            "zh-CN": "订购传参 示例： { 'orders':[ { 'items':[ { 'resourceType':'STATIC_ACCE', 'serviceTag':'CDN', 'master':'true', 'itemConfig':{ 'packageSize':'100', 'peroid':1, 'billing_area':0 }, 'itemValue':'1' } ], 'cycleType':'200', 'instanceCnt':'1', 'cycleCnt':'1' } ], 'customInfo':{ 'phone':'13450027162', 'name':'testqq', 'email':'testqq@qq.com' } }，以 JSON 字符串传入"
+            "en-GB": "JSON text for a CDN data package for static content. In orders, set packageSize in GB and billing_area for the service area in each itemConfig",
+            "en-US": "JSON text for a CDN data package for static content. In orders, set packageSize in GB and billing_area for the service area in each itemConfig",
+            "zh-CN": "购买 CDN 静态加速流量包的订单详情，以 JSON 字符串传入。在 orders 中为每个订购项配置 itemConfig，用 packageSize 指定流量包大小（GB），用 billing_area 指定使用范围"
           },
           "profile": "",
           "argument": "",
@@ -15449,7 +15454,7 @@
           "help_descriptions": {
             "en-GB": "Json Str as a JSON object",
             "en-US": "Json Str as a JSON object",
-            "zh-CN": "创建子网信息 示例： { 'regionId': 'xxxx', 'zoneId': 'xxxx', 'name': 'xxxx', 'cidr': 'xxxx', 'gatewayIp': 'xxxx', 'dhcpEnable': 'xxxx', 'vpcId': 'xxxx', 'primaryDns': 'xxxx', 'secondaryDns': 'xxxx' }"
+            "zh-CN": "创建云桌面子网的参数，以 JSON 对象传入，例如 {\"regionId\":\"xxxx\",\"zoneId\":\"xxxx\",\"name\":\"xxxx\",\"cidr\":\"xxxx\",\"gatewayIp\":\"xxxx\",\"dhcpEnable\":\"xxxx\",\"vpcId\":\"xxxx\",\"primaryDns\":\"xxxx\",\"secondaryDns\":\"xxxx\"}"
           },
           "profile": "",
           "argument": "",
@@ -18023,9 +18028,9 @@
             "zh-CN": "启动的参数。固定值 ，参数值示例：{'os-stop':null}"
           },
           "help_descriptions": {
-            "en-GB": "paramJson containing serialized JSON",
-            "en-US": "paramJson containing serialized JSON",
-            "zh-CN": "启动的参数。固定值 ，参数值示例：{'os-stop':null}，以 JSON 字符串传入"
+            "en-GB": "JSON text for stopping a desktop. The API documentation gives the example {\"os-stop\":null}",
+            "en-US": "JSON text for stopping a desktop. The API documentation gives the example {\"os-stop\":null}",
+            "zh-CN": "关闭云桌面的参数，以 JSON 字符串传入。接口文档中的示例为 {\"os-stop\":null}"
           },
           "profile": "",
           "argument": "",
@@ -20575,9 +20580,9 @@
             "zh-CN": "创建云主机信息 示例： { 'server':{ 'availability_zone':'cn-gzTa', 'name':'ceshi1127', 'imageRef':'0ca3c317-dd97-4314-a083-41909fb6d886', 'osType':'Windows', 'root_volume':{ 'volumetype':'SATA'， 'cluster_id':'e4206f3f-ad00-45ba-b25b-f4197fd9d4f8',--系统盘想要挂在云存储资源池下需填这两参数 'cluster_type':'DSS' }, 'data_volumes':[ { 'volumetype':'SATA', 'size':10 } ], 'flavorRef':'c2.medium', 'vpcid':'27acbda1-3313-4c6a-995d-397458b0df1a', 'security_groups':[ { 'id':'f21704ce-6191-4d97-988b-3520ba90535a' } ], 'nics':[ { 'subnet_id':'12ae1422-c838-44ec-8688-16b1f18031ba' } ], 'publicip':{ 'eip':{ 'iptype':'5_telcom', 'bandwidth':{ 'size':1, 'sharetype':'PER' } } }, 'adminPass':'Lc123456', 'count':1, 'extendparam':{ 'regionID':'cn-gzT' } } }"
           },
           "help_descriptions": {
-            "en-GB": "Create Vm Info as a JSON object",
-            "en-US": "Create Vm Info as a JSON object",
-            "zh-CN": "创建云主机信息 示例： { 'server':{ 'availability_zone':'cn-gzTa', 'name':'ceshi1127', 'imageRef':'0ca3c317-dd97-4314-a083-41909fb6d886', 'osType':'Windows', 'root_volume':{ 'volumetype':'SATA'， 'cluster_id':'e4206f3f-ad00-45ba-b25b-f4197fd9d4f8',--系统盘想要挂在云存储资源池下需填这两参数 'cluster_type':'DSS' }, 'data_volumes':[ { 'volumetype':'SATA', 'size':10 } ], 'flavorRef':'c2.medium', 'vpcid':'27acbda1-3313-4c6a-995d-397458b0df1a', 'security_groups':[ { 'id':'f21704ce-6191-4d97-988b-3520ba90535a' } ], 'nics':[ { 'subnet_id':'12ae1422-c838-44ec-8688-16b1f18031ba' } ], 'publicip':{ 'eip':{ 'iptype':'5_telcom', 'bandwidth':{ 'size':1, 'sharetype':'PER' } } }, 'adminPass':'Lc123456', 'count':1, 'extendparam':{ 'regionID':'cn-gzT' } } }"
+            "en-GB": "JSON object with the instance settings under server. For a system disk in a cloud storage pool, specify cluster_id and cluster_type in server.root_volume",
+            "en-US": "JSON object with the instance settings under server. For a system disk in a cloud storage pool, specify cluster_id and cluster_type in server.root_volume",
+            "zh-CN": "创建云主机的 JSON 对象，在 server 中指定实例配置。系统盘使用云存储资源池时，需在 server.root_volume 中填写 cluster_id 和 cluster_type"
           },
           "profile": "",
           "argument": "",
@@ -22007,7 +22012,7 @@
           "help_descriptions": {
             "en-GB": "Query Metric Data Info as a JSON object",
             "en-US": "Query Metric Data Info as a JSON object",
-            "zh-CN": "查询指标项数据参数信息 示例： { 'dim':'instance_id,edf8c4cf-8cc9-433f-8d98-5c8bde796629', 'filter':'average', 'from':'1543219539000', 'to':'1543220739000', 'metricName':'cpu_util', 'namespace':'SYS.ECS', 'period':'1', 'regionId':'cn-gzT' }"
+            "zh-CN": "查询指标数据的参数，以 JSON 对象传入，例如 {\"dim\":\"instance_id,edf8c4cf-8cc9-433f-8d98-5c8bde796629\",\"filter\":\"average\",\"from\":\"1543219539000\",\"to\":\"1543220739000\",\"metricName\":\"cpu_util\",\"namespace\":\"SYS.ECS\",\"period\":\"1\",\"regionId\":\"cn-gzT\"}"
           },
           "profile": "",
           "argument": "",
@@ -22162,7 +22167,7 @@
           "help_descriptions": {
             "en-GB": "Update Listener Info as a JSON object",
             "en-US": "Update Listener Info as a JSON object",
-            "zh-CN": "客户信息请参照 updateListenerInfo参数详细说明 示例： { 'regionId':'xxx', 'description':'xxx', 'name':'xxx', 'listenerId':'xxx', 'port':'xxx', 'backendPort':'xxx', 'lbAlgorithm':'xxx' }"
+            "zh-CN": "修改监听器的参数，以 JSON 对象传入，例如 {\"regionId\":\"xxx\",\"description\":\"xxx\",\"name\":\"xxx\",\"listenerId\":\"xxx\",\"port\":\"xxx\",\"backendPort\":\"xxx\",\"lbAlgorithm\":\"xxx\"}"
           },
           "profile": "",
           "argument": "",
@@ -22578,7 +22583,7 @@
           "help_descriptions": {
             "en-GB": "Create Health Check Info as a JSON object",
             "en-US": "Create Health Check Info as a JSON object",
-            "zh-CN": "请参照createHealthCheckInfo 参数详细说明 示例： { 'regionId':'cn-gzT', 'healthCheckConnectPort':'xxx', 'healthCheckInterval':'xxx', 'listenerId':'xxx', 'healthCheckProtocol':'xxx', 'healthCheckTimeout':'xxx', 'healthCheckUri':'xxx', 'healthyThreshold':'xxx', 'unhealthyThreshold':'xxx' }"
+            "zh-CN": "创建健康检查的参数，以 JSON 对象传入，例如 {\"regionId\":\"cn-gzT\",\"healthCheckConnectPort\":\"xxx\",\"healthCheckInterval\":\"xxx\",\"listenerId\":\"xxx\",\"healthCheckProtocol\":\"xxx\",\"healthCheckTimeout\":\"xxx\",\"healthCheckUri\":\"xxx\",\"healthyThreshold\":\"xxx\",\"unhealthyThreshold\":\"xxx\"}"
           },
           "profile": "",
           "argument": "",
@@ -23537,9 +23542,9 @@
             "zh-CN": "创建nat网关请求参数 示例： { 'regionId':'xxxx', 'name':'xxxx', 'description':'xxxx', 'spec':'1', 'vpcId':'xxxx', 'subnetId':'xxxx' }"
           },
           "help_descriptions": {
-            "en-GB": "paramJson containing serialized JSON",
-            "en-US": "paramJson containing serialized JSON",
-            "zh-CN": "创建nat网关请求参数 示例： { 'regionId':'xxxx', 'name':'xxxx', 'description':'xxxx', 'spec':'1', 'vpcId':'xxxx', 'subnetId':'xxxx' }，以 JSON 字符串传入"
+            "en-GB": "JSON text specifying the NAT gateway to create",
+            "en-US": "JSON text specifying the NAT gateway to create",
+            "zh-CN": "创建云桌面 NAT 网关的参数，以 JSON 字符串传入，例如 {\"regionId\":\"xxxx\",\"name\":\"xxxx\",\"description\":\"xxxx\",\"spec\":\"1\",\"vpcId\":\"xxxx\",\"subnetId\":\"xxxx\"}"
           },
           "profile": "",
           "argument": "",
@@ -23815,9 +23820,9 @@
             "zh-CN": "创建nat网关请求参数 示例： { 'regionId':'cn-gzT', 'name':'测试', 'description':'这个值可以不填', 'spec':'2', 'natGatewayId':'796d29d7-065c-46a4-b936-b0d59594a9a4' }"
           },
           "help_descriptions": {
-            "en-GB": "paramJson containing serialized JSON",
-            "en-US": "paramJson containing serialized JSON",
-            "zh-CN": "创建nat网关请求参数 示例： { 'regionId':'cn-gzT', 'name':'测试', 'description':'这个值可以不填', 'spec':'2', 'natGatewayId':'796d29d7-065c-46a4-b936-b0d59594a9a4' }，以 JSON 字符串传入"
+            "en-GB": "JSON text with the gateway ID (natGatewayId) and the settings to change",
+            "en-US": "JSON text with the gateway ID (natGatewayId) and the settings to change",
+            "zh-CN": "修改云桌面 NAT 网关的参数，以 JSON 字符串传入，例如 {\"regionId\":\"cn-gzT\",\"name\":\"测试\",\"description\":\"这个值可以不填\",\"spec\":\"2\",\"natGatewayId\":\"796d29d7-065c-46a4-b936-b0d59594a9a4\"}"
           },
           "profile": "",
           "argument": "",
@@ -24140,9 +24145,9 @@
             "zh-CN": "创建nat网关请求参数"
           },
           "help_descriptions": {
-            "en-GB": "Parameter Json as a JSON object",
-            "en-US": "Parameter Json as a JSON object",
-            "zh-CN": "创建nat网关请求参数"
+            "en-GB": "JSON object describing the SNAT rule to create",
+            "en-US": "JSON object describing the SNAT rule to create",
+            "zh-CN": "创建云桌面 SNAT 规则的 JSON 对象"
           },
           "profile": "",
           "argument": "",
@@ -24585,7 +24590,7 @@
           "help_descriptions": {
             "en-GB": "Create Ebl Info as a JSON object",
             "en-US": "Create Ebl Info as a JSON object",
-            "zh-CN": "创建负载均衡参数信息 示例： { 'regionId':'cn-gzT', 'zoneId':'cn-gzTa', 'name':'test-0922', 'description':'测试负载均衡器', 'vpcId':'654709e2-e5a2-4e22-aaff-067aaf2bf32b', 'bandwidth':'10', 'type':'External', 'adminStateUp':'0', 'vipSubnetId':'' }"
+            "zh-CN": "创建负载均衡器的参数，以 JSON 对象传入，例如 {\"regionId\":\"cn-gzT\",\"zoneId\":\"cn-gzTa\",\"name\":\"test-0922\",\"description\":\"测试负载均衡器\",\"vpcId\":\"654709e2-e5a2-4e22-aaff-067aaf2bf32b\",\"bandwidth\":\"10\",\"type\":\"External\",\"adminStateUp\":\"0\",\"vipSubnetId\":\"\"}"
           },
           "profile": "",
           "argument": "",
@@ -24982,9 +24987,9 @@
             "zh-CN": "删除负载均衡参数信息 示例： { 'elbId':'', 'regionId':'' }"
           },
           "help_descriptions": {
-            "en-GB": "Delete Ebl Info as a JSON object",
-            "en-US": "Delete Ebl Info as a JSON object",
-            "zh-CN": "删除负载均衡参数信息 示例： { 'elbId':'', 'regionId':'' }"
+            "en-GB": "JSON object identifying the pool and load balancer by regionId and elbId. The parameter table also lists projectId, publicIpId and productType",
+            "en-US": "JSON object identifying the pool and load balancer by regionId and elbId. The parameter table also lists projectId, publicIpId and productType",
+            "zh-CN": "删除负载均衡器的 JSON 对象。用 regionId 和 elbId 指定资源池和负载均衡器。参数表还列出了 projectId、publicIpId 和 productType"
           },
           "profile": "",
           "argument": "",
@@ -29127,7 +29132,7 @@
           "help_descriptions": {
             "en-GB": "Subnet Info as a JSON object",
             "en-US": "Subnet Info as a JSON object",
-            "zh-CN": "请参照 subnetInfo详细说明 示例： { 'regionId':'xxx', 'vpcId':'xxx', 'name':'xxx', 'subnetId':'xxx', 'dhcpEnable':true, 'projectId':'xxxx', 'primaryDns':'xxx', 'secondaryDns':'xxx' }"
+            "zh-CN": "修改子网的参数，以 JSON 对象传入，例如 {\"regionId\":\"xxx\",\"vpcId\":\"xxx\",\"name\":\"xxx\",\"subnetId\":\"xxx\",\"dhcpEnable\":true,\"projectId\":\"xxxx\",\"primaryDns\":\"xxx\",\"secondaryDns\":\"xxx\"}"
           },
           "profile": "",
           "argument": "",

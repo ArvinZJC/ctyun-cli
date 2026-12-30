@@ -84,11 +84,17 @@
       "include_uri_prefixes": [
         "/openapi/v1/"
       ],
-      "notes": "The 62 first-class-node Cloud Function APIs selected from the official portal version."
+      "notes": "Customer-side Cloud Function APIs for self-operated resource pools, including workflow schedules."
     }
   },
   "operations": [
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAiZXJyb3IiOiAiQ0ZfMCIsCiAgIm1lc3NhZ2UiOiAiIiwKICAicmV0dXJuT2JqIjogewogICAgImZ1bmN0aW9uTmFtZSI6ICJteS1mdW5jIiwKICAgICJrc3ZjTmFtZSI6ICJteS1mdW5jLXh4eHgiLAogICAgImZ1bmN0aW9uSWQiOiAiMTIzNDU2Nzg5MCIsCiAgICAicXVhbGlmaWVyIjogIiIsCiAgICAidmVyc2lvbiI6ICJMQVRFU1QiLAogICAgInRhcmdldCI6IDEsCiAgICAiY3VycmVudCI6IDEsCiAgICAiY3VycmVudEVycm9yIjogIiIsCiAgICAiaWRsZU1vZGUiOiB0cnVlLAogICAgInNjaGVkdWxlZEFjdGlvbnMiOiBbCiAgICAgIHsKICAgICAgICAibmFtZSI6ICJteS1zY2hlZHVsZSIsCiAgICAgICAgInRhcmdldCI6IDUsCiAgICAgICAgInNjaGVkdWxlRXhwcmVzc2lvbiI6ICJjcm9uKDAgMCA0IDEgKiAqKSIsCiAgICAgICAgInN0YXJ0VGltZSI6ICIyMDI0LTA1LTAxVDAwOjAwOjAwWiIsCiAgICAgICAgImVuZFRpbWUiOiAiMjAyNC0wNi0wMVQwMDowMDowMFoiLAogICAgICAgICJ0aW1lem9uZSI6ICJBc2lhL1NoYW5naGFpIgogICAgICB9CiAgICBdCiAgfQp9Cg=="
+      },
       "id": "v4.cf.provision-config.show",
       "api_id": "15968",
       "title": "查询函数版本预留实例配置",
@@ -196,6 +202,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "returnObj",
         "row_path": "returnObj",
@@ -313,34 +335,15 @@
         ]
       },
       "dangerous": false,
-      "example_response": {
-        "statusCode": 0,
-        "error": "CF_0",
-        "message": "",
-        "returnObj": {
-          "functionName": "my-func",
-          "ksvcName": "my-func-xxxx",
-          "functionId": "1234567890",
-          "qualifier": "",
-          "version": "LATEST",
-          "target": 1,
-          "current": 1,
-          "currentError": "",
-          "idleMode": true,
-          "scheduledActions": [
-            {
-              "name": "my-schedule",
-              "target": 5,
-              "scheduleExpression": "cron(0 0 4 1 * *)",
-              "startTime": "2024-05-01T00:00:00Z",
-              "endTime": "2024-06-01T00:00:00Z",
-              "timezone": "Asia/Shanghai"
-            }
-          ]
-        }
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAiZXJyb3IiOiAiQ0ZfMCIsCiAgIm1lc3NhZ2UiOiAiIiwKICAicmV0dXJuT2JqIjogewogICAgImRhdGEiOiBbCiAgICAgIHsKICAgICAgICAiZnVuY3Rpb25OYW1lIjogIm15LWZ1bmMiLAogICAgICAgICJrc3ZjTmFtZSI6ICJteS1mdW5jLXh4eHgiLAogICAgICAgICJmdW5jdGlvbklkIjogIjEyMzQ1Njc4OTAiLAogICAgICAgICJxdWFsaWZpZXIiOiAiIiwKICAgICAgICAidmVyc2lvbiI6ICJMQVRFU1QiLAogICAgICAgICJ0YXJnZXQiOiAxLAogICAgICAgICJjdXJyZW50IjogMSwKICAgICAgICAiY3VycmVudEVycm9yIjogIiIsCiAgICAgICAgImlkbGVNb2RlIjogdHJ1ZSwKICAgICAgICAic2NoZWR1bGVkQWN0aW9ucyI6IFsKICAgICAgICAgIHsKICAgICAgICAgICAgIm5hbWUiOiAibXktc2NoZWR1bGUiLAogICAgICAgICAgICAidGFyZ2V0IjogNSwKICAgICAgICAgICAgInNjaGVkdWxlRXhwcmVzc2lvbiI6ICJjcm9uKDAgMCA0IDEgKiAqKSIsCiAgICAgICAgICAgICJzdGFydFRpbWUiOiAiMjAyNC0wNS0wMVQwMDowMDowMFoiLAogICAgICAgICAgICAiZW5kVGltZSI6ICIyMDI0LTA2LTAxVDAwOjAwOjAwWiIsCiAgICAgICAgICAgICJ0aW1lem9uZSI6ICJBc2lhL1NoYW5naGFpIgogICAgICAgICAgfQogICAgICAgIF0KICAgICAgfSwKICAgICAgewogICAgICAgICJmdW5jdGlvbk5hbWUiOiAibXktZnVuYyIsCiAgICAgICAgImtzdmNOYW1lIjogIm15LWZ1bmMteHh4eCIsCiAgICAgICAgImZ1bmN0aW9uSWQiOiAiMTIzNDU2Nzg5MCIsCiAgICAgICAgInF1YWxpZmllciI6ICJteS1hbGlhcyIsCiAgICAgICAgInZlcnNpb24iOiAiIiwKICAgICAgICAidGFyZ2V0IjogMSwKICAgICAgICAiY3VycmVudCI6IDEsCiAgICAgICAgImN1cnJlbnRFcnJvciI6ICIiLAogICAgICAgICJpZGxlTW9kZSI6IGZhbHNlLAogICAgICAgICJzY2hlZHVsZWRBY3Rpb25zIjogW10KICAgICAgfQogICAgXSwKICAgICJwYWdpbmF0aW9uIjogewogICAgICAicGFnZUluZGV4IjogMSwKICAgICAgInBhZ2VTaXplIjogMTAsCiAgICAgICJ0b3RhbCI6IDIKICAgIH0KICB9Cn0K"
+      },
       "id": "v4.cf.provision-config.list",
       "api_id": "15969",
       "title": "查询函数版本预留实例配置列表",
@@ -468,6 +471,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "returnObj.data",
         "row_path": "returnObj.data",
@@ -584,55 +603,15 @@
         ]
       },
       "dangerous": false,
-      "example_response": {
-        "statusCode": 0,
-        "error": "CF_0",
-        "message": "",
-        "returnObj": {
-          "data": [
-            {
-              "functionName": "my-func",
-              "ksvcName": "my-func-xxxx",
-              "functionId": "1234567890",
-              "qualifier": "",
-              "version": "LATEST",
-              "target": 1,
-              "current": 1,
-              "currentError": "",
-              "idleMode": true,
-              "scheduledActions": [
-                {
-                  "name": "my-schedule",
-                  "target": 5,
-                  "scheduleExpression": "cron(0 0 4 1 * *)",
-                  "startTime": "2024-05-01T00:00:00Z",
-                  "endTime": "2024-06-01T00:00:00Z",
-                  "timezone": "Asia/Shanghai"
-                }
-              ]
-            },
-            {
-              "functionName": "my-func",
-              "ksvcName": "my-func-xxxx",
-              "functionId": "1234567890",
-              "qualifier": "my-alias",
-              "version": "",
-              "target": 1,
-              "current": 1,
-              "currentError": "",
-              "idleMode": false,
-              "scheduledActions": []
-            }
-          ],
-          "pagination": {
-            "pageIndex": 1,
-            "pageSize": 10,
-            "total": 2
-          }
-        }
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAiZXJyb3IiOiAiQ0ZfMCIsCiAgIm1lc3NhZ2UiOiAiIiwKICAicmV0dXJuT2JqIjogewogICAgImZ1bmN0aW9uTmFtZSI6ICJteS1mdW5jIiwKICAgICJrc3ZjTmFtZSI6ICJteS1mdW5jLXh4eHgiLAogICAgImZ1bmN0aW9uSWQiOiAiMTIzNDU2Nzg5MCIsCiAgICAicXVhbGlmaWVyIjogIm15LWFsaWFzIiwKICAgICJ2ZXJzaW9uIjogIiIsCiAgICAidGFyZ2V0IjogMSwKICAgICJjdXJyZW50IjogMCwKICAgICJjdXJyZW50RXJyb3IiOiAiIiwKICAgICJpZGxlTW9kZSI6IGZhbHNlLAogICAgInNjaGVkdWxlZEFjdGlvbnMiOiBbCiAgICAgIHsKICAgICAgICAibmFtZSI6ICJteS1zY2hlZHVsZSIsCiAgICAgICAgInRhcmdldCI6IDEsCiAgICAgICAgInNjaGVkdWxlRXhwcmVzc2lvbiI6ICJjcm9uKDAgMCA0IDEgKiAqKSIsCiAgICAgICAgInN0YXJ0VGltZSI6ICIyMDI0LTA1LTAxVDAwOjAwOjAwWiIsCiAgICAgICAgImVuZFRpbWUiOiAiMjAyNC0wNi0wMVQwMDowMDowMFoiLAogICAgICAgICJ0aW1lem9uZSI6ICJBc2lhL1NoYW5naGFpIgogICAgICB9CiAgICBdCiAgfQp9Cg=="
+      },
       "id": "v4.cf.provision-config.set",
       "api_id": "15970",
       "title": "设置函数版本预留实例配置",
@@ -812,6 +791,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "returnObj",
         "row_path": "returnObj",
@@ -929,34 +924,15 @@
         ]
       },
       "dangerous": true,
-      "example_response": {
-        "statusCode": 0,
-        "error": "CF_0",
-        "message": "",
-        "returnObj": {
-          "functionName": "my-func",
-          "ksvcName": "my-func-xxxx",
-          "functionId": "1234567890",
-          "qualifier": "my-alias",
-          "version": "",
-          "target": 1,
-          "current": 0,
-          "currentError": "",
-          "idleMode": false,
-          "scheduledActions": [
-            {
-              "name": "my-schedule",
-              "target": 1,
-              "scheduleExpression": "cron(0 0 4 1 * *)",
-              "startTime": "2024-05-01T00:00:00Z",
-              "endTime": "2024-06-01T00:00:00Z",
-              "timezone": "Asia/Shanghai"
-            }
-          ]
-        }
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAiZXJyb3IiOiAiQ0ZfMCIsCiAgIm1lc3NhZ2UiOiAiIgp9Cg=="
+      },
       "id": "v4.cf.provision-config.delete",
       "api_id": "15971",
       "title": "删除函数预留配置",
@@ -1064,6 +1040,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "$",
         "row_path": "$",
@@ -1108,13 +1100,15 @@
         ]
       },
       "dangerous": true,
-      "example_response": {
-        "statusCode": 0,
-        "error": "CF_0",
-        "message": ""
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAiZXJyb3IiOiAiQ0ZfMCIsCiAgIm1lc3NhZ2UiOiAiIgp9Cg=="
+      },
       "id": "v4.cf.concurrency.delete",
       "api_id": "15995",
       "title": "删除函数并发配额",
@@ -1180,6 +1174,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "$",
         "row_path": "$",
@@ -1224,13 +1234,15 @@
         ]
       },
       "dangerous": true,
-      "example_response": {
-        "statusCode": 0,
-        "error": "CF_0",
-        "message": ""
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAiZXJyb3IiOiAiQ0ZfMCIsCiAgIm1lc3NhZ2UiOiAiIiwKICAicmV0dXJuT2JqIjogewogICAgImRhdGEiOiBbCiAgICAgIHsKICAgICAgICAiZnVuY3Rpb25OYW1lIjogIm15LWZ1bmMiLAogICAgICAgICJyZXNlcnZlZENvbmN1cnJlbmN5IjogMTAKICAgICAgfQogICAgXSwKICAgICJwYWdpbmF0aW9uIjogewogICAgICAicGFnZUluZGV4IjogMSwKICAgICAgInBhZ2VTaXplIjogMTAsCiAgICAgICJ0b3RhbCI6IDEKICAgIH0KICB9Cn0K"
+      },
       "id": "v4.cf.concurrency.list",
       "api_id": "15997",
       "title": "查询函数并发配额列表",
@@ -1337,6 +1349,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "returnObj.data",
         "row_path": "returnObj.data",
@@ -1369,26 +1397,15 @@
         ]
       },
       "dangerous": false,
-      "example_response": {
-        "statusCode": 0,
-        "error": "CF_0",
-        "message": "",
-        "returnObj": {
-          "data": [
-            {
-              "functionName": "my-func",
-              "reservedConcurrency": 10
-            }
-          ],
-          "pagination": {
-            "pageIndex": 1,
-            "pageSize": 10,
-            "total": 1
-          }
-        }
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAiZXJyb3IiOiAiQ0ZfMCIsCiAgIm1lc3NhZ2UiOiAiIiwKICAicmV0dXJuT2JqIjogewogICAgInJlc2VydmVkQ29uY3VycmVuY3kiOiAxMAogIH0KfQo="
+      },
       "id": "v4.cf.concurrency.set",
       "api_id": "15998",
       "title": "设置函数并发度",
@@ -1474,6 +1491,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "returnObj",
         "row_path": "returnObj",
@@ -1496,16 +1529,15 @@
         ]
       },
       "dangerous": true,
-      "example_response": {
-        "statusCode": 0,
-        "error": "CF_0",
-        "message": "",
-        "returnObj": {
-          "reservedConcurrency": 10
-        }
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAiZXJyb3IiOiAiQ0ZfMCIsCiAgIm1lc3NhZ2UiOiAiIiwKICAicmV0dXJuT2JqIjogewogICAgImZ1bmN0aW9uTmFtZSI6ICJteS1mdW5jIiwKICAgICJyZXNlcnZlZENvbmN1cnJlbmN5IjogMTAKICB9Cn0K"
+      },
       "id": "v4.cf.concurrency.show",
       "api_id": "15999",
       "title": "查询函数并发配额",
@@ -1571,6 +1603,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "returnObj",
         "row_path": "returnObj",
@@ -1604,17 +1652,15 @@
         ]
       },
       "dangerous": false,
-      "example_response": {
-        "statusCode": 0,
-        "error": "CF_0",
-        "message": "",
-        "returnObj": {
-          "functionName": "my-func",
-          "reservedConcurrency": 10
-        }
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAiY29kZSI6ICJDRl8wIiwKICAibWVzc2FnZSI6ICIiLAogICJyZXR1cm5PYmoiOiB7CiAgICAiY3JlYXRlZEF0IjogIjIwMjQtMTAtMDhUMTk6NTk6MjUuODY5MzgyKzA4OjAwIiwKICAgICJ1cGRhdGVkQXQiOiAiMjAyNC0xMC0wOFQxOTo1OToyNi43OTI3NzgrMDg6MDAiLAogICAgImNyZWF0b3IiOiA4MjY0NywKICAgICJlZGl0b3IiOiA4MjY0NywKICAgICJjZXJ0Q29uZmlnIjogewogICAgICAiY2VydGlmaWNhdGUiOiAiIiwKICAgICAgImNlcnROYW1lIjogIiIsCiAgICAgICJwcml2YXRlS2V5IjogIiIKICAgIH0sCiAgICAiZG9tYWluTmFtZSI6ICJ0ZXN0Lm16eWNoYWNvLmVtYWlsIiwKICAgICJwcm90b2NvbCI6ICJIVFRQIiwKICAgICJyb3V0ZUNvbmZpZyI6IHsKICAgICAgInJvdXRlcyI6IFsKICAgICAgICB7CiAgICAgICAgICAiZnVuY3Rpb25OYW1lIjogIm9vbS10ZXN0IiwKICAgICAgICAgICJmdW5jdGlvblVuaXF1ZU5hbWUiOiAib29tLXRlc3QteXBwb3BjamFzdiIsCiAgICAgICAgICAiZnVuY3Rpb25JZCI6IDI2NiwKICAgICAgICAgICJwYXRoIjogIi9vb20vbGFzZXN0IiwKICAgICAgICAgICJxdWFsaWZpZXIiOiAiTEFURVNUIiwKICAgICAgICAgICJyZXdyaXRlQ29uZmlnIjogewogICAgICAgICAgICAicmVnZXhSdWxlcyI6IG51bGwsCiAgICAgICAgICAgICJ3aWxkY2FyZFJ1bGVzIjogbnVsbAogICAgICAgICAgfSwKICAgICAgICAgICJlbmFibGVKd3QiOiAwCiAgICAgICAgfQogICAgICBdCiAgICB9LAogICAgImF1dGhDb25maWciOiB7CiAgICAgICJhdXRoVHlwZSI6ICJhbm9ueW1vdXMiCiAgICB9LAogICAgImRvbWFpblN0YXR1cyI6ICIiLAogICAgImZpbGluZ1N0YXR1cyI6IHsKICAgICAgImRvbWFpbiI6ICIiLAogICAgICAicmVjb3JkU3RhdHVzIjogIiIsCiAgICAgICJyZWNvcmROdW1iZXIiOiAiIiwKICAgICAgImVyck1lc3NhZ2UiOiAiZG9tYWluIGNoZWNrIGlzIGNsb3NlIgogICAgfSwKICAgICJkZXNjcmlwdGlvbiI6ICIiLAogICAgImNuYW1lVmFsaWQiOiBmYWxzZQogIH0KfQo="
+      },
       "id": "v4.cf.custom-domain.create",
       "api_id": "16000",
       "title": "创建自定义域名",
@@ -1797,6 +1843,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "returnObj",
         "row_path": "returnObj",
@@ -1944,54 +2006,15 @@
         ]
       },
       "dangerous": true,
-      "example_response": {
-        "statusCode": 0,
-        "code": "CF_0",
-        "message": "",
-        "returnObj": {
-          "createdAt": "2024-10-08T19:59:25.869382+08:00",
-          "updatedAt": "2024-10-08T19:59:26.792778+08:00",
-          "creator": 82647,
-          "editor": 82647,
-          "certConfig": {
-            "certificate": "",
-            "certName": "",
-            "privateKey": ""
-          },
-          "domainName": "test.mzychaco.email",
-          "protocol": "HTTP",
-          "routeConfig": {
-            "routes": [
-              {
-                "functionName": "oom-test",
-                "functionUniqueName": "oom-test-yppopcjasv",
-                "functionId": 266,
-                "path": "/oom/lasest",
-                "qualifier": "LATEST",
-                "rewriteConfig": {
-                  "regexRules": null,
-                  "wildcardRules": null
-                },
-                "enableJwt": 0
-              }
-            ]
-          },
-          "authConfig": {
-            "authType": "anonymous"
-          },
-          "domainStatus": "",
-          "filingStatus": {
-            "domain": "",
-            "recordStatus": "",
-            "recordNumber": "",
-            "errMessage": "domain check is close"
-          },
-          "description": "",
-          "cnameValid": false
-        }
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAibWVzc2FnZSI6ICIiLAogICJyZXR1cm5PYmoiOiB0cnVlCn0K"
+      },
       "id": "v4.cf.custom-domain.delete",
       "api_id": "16001",
       "title": "删除自定义域名",
@@ -2057,6 +2080,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "$",
         "row_path": "$",
@@ -2112,13 +2151,15 @@
         ]
       },
       "dangerous": true,
-      "example_response": {
-        "statusCode": 0,
-        "message": "",
-        "returnObj": true
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAibWVzc2FnZSI6ICIiLAogICJyZXR1cm5PYmoiOiB7CiAgICAiY3JlYXRlZEF0IjogIjIwMjQtMTAtMDhUMTk6NTk6MjUuODY5MzgyKzA4OjAwIiwKICAgICJ1cGRhdGVkQXQiOiAiMjAyNC0xMC0wOFQxOTo1OToyNi43OTI3NzgrMDg6MDAiLAogICAgImNyZWF0b3IiOiA4MjY0NywKICAgICJlZGl0b3IiOiA4MjY0NywKICAgICJjZXJ0Q29uZmlnIjogewogICAgICAiY2VydGlmaWNhdGUiOiAiIiwKICAgICAgImNlcnROYW1lIjogIiIsCiAgICAgICJwcml2YXRlS2V5IjogIiIKICAgIH0sCiAgICAiZG9tYWluTmFtZSI6ICJleGFtcGxlLmNvbSIsCiAgICAicHJvdG9jb2wiOiAiSFRUUCIsCiAgICAicm91dGVDb25maWciOiB7CiAgICAgICJyb3V0ZXMiOiBbCiAgICAgICAgewogICAgICAgICAgImZ1bmN0aW9uTmFtZSI6ICJmdW5jQSIsCiAgICAgICAgICAiZnVuY3Rpb25VbmlxdWVOYW1lIjogImZ1bmNhLXlwcG9wY2phc3YiLAogICAgICAgICAgImZ1bmN0aW9uSWQiOiAyNjYsCiAgICAgICAgICAicGF0aCI6ICIveW91L3BhdGgiLAogICAgICAgICAgInF1YWxpZmllciI6ICJMQVRFU1QiLAogICAgICAgICAgInJld3JpdGVDb25maWciOiB7CiAgICAgICAgICAgICJyZWdleFJ1bGVzIjogbnVsbCwKICAgICAgICAgICAgIndpbGRjYXJkUnVsZXMiOiBudWxsCiAgICAgICAgICB9LAogICAgICAgICAgImVuYWJsZUp3dCI6IDAKICAgICAgICB9CiAgICAgIF0KICAgIH0sCiAgICAiYXV0aENvbmZpZyI6IHsKICAgICAgImF1dGhUeXBlIjogImFub255bW91cyIKICAgIH0sCiAgICAiZG9tYWluU3RhdHVzIjogIiIsCiAgICAiZmlsaW5nU3RhdHVzIjogewogICAgICAiZG9tYWluIjogIiIsCiAgICAgICJyZWNvcmRTdGF0dXMiOiAiIiwKICAgICAgInJlY29yZE51bWJlciI6ICIiLAogICAgICAiZXJyTWVzc2FnZSI6ICJkb21haW4gY2hlY2sgaXMgY2xvc2UiCiAgICB9LAogICAgImRlc2NyaXB0aW9uIjogIiIsCiAgICAiY25hbWVWYWxpZCI6IGZhbHNlCiAgfQp9Cg=="
+      },
       "id": "v4.cf.custom-domain.show",
       "api_id": "16002",
       "title": "获取自定义域名配置",
@@ -2226,6 +2267,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "returnObj",
         "row_path": "returnObj",
@@ -2373,53 +2430,15 @@
         ]
       },
       "dangerous": false,
-      "example_response": {
-        "statusCode": 0,
-        "message": "",
-        "returnObj": {
-          "createdAt": "2024-10-08T19:59:25.869382+08:00",
-          "updatedAt": "2024-10-08T19:59:26.792778+08:00",
-          "creator": 82647,
-          "editor": 82647,
-          "certConfig": {
-            "certificate": "",
-            "certName": "",
-            "privateKey": ""
-          },
-          "domainName": "example.com",
-          "protocol": "HTTP",
-          "routeConfig": {
-            "routes": [
-              {
-                "functionName": "funcA",
-                "functionUniqueName": "funca-yppopcjasv",
-                "functionId": 266,
-                "path": "/you/path",
-                "qualifier": "LATEST",
-                "rewriteConfig": {
-                  "regexRules": null,
-                  "wildcardRules": null
-                },
-                "enableJwt": 0
-              }
-            ]
-          },
-          "authConfig": {
-            "authType": "anonymous"
-          },
-          "domainStatus": "",
-          "filingStatus": {
-            "domain": "",
-            "recordStatus": "",
-            "recordNumber": "",
-            "errMessage": "domain check is close"
-          },
-          "description": "",
-          "cnameValid": false
-        }
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAibWVzc2FnZSI6ICIiLAogICJyZXR1cm5PYmoiOiB7CiAgICAiZGF0YSI6IFsKICAgICAgewogICAgICAgICJjcmVhdGVkQXQiOiAiMjAyNC0xMC0wOFQxOTo1OToyNS44NjkzODIrMDg6MDAiLAogICAgICAgICJ1cGRhdGVkQXQiOiAiMjAyNC0xMC0wOFQxOTo1OToyNi43OTI3NzgrMDg6MDAiLAogICAgICAgICJjcmVhdG9yIjogODI2NDcsCiAgICAgICAgImVkaXRvciI6IDgyNjQ3LAogICAgICAgICJjZXJ0Q29uZmlnIjogewogICAgICAgICAgImNlcnRpZmljYXRlIjogIiIsCiAgICAgICAgICAiY2VydE5hbWUiOiAiIiwKICAgICAgICAgICJwcml2YXRlS2V5IjogIiIKICAgICAgICB9LAogICAgICAgICJkb21haW5OYW1lIjogImV4YW1wbGUuY29tIiwKICAgICAgICAicHJvdG9jb2wiOiAiSFRUUCIsCiAgICAgICAgInJvdXRlQ29uZmlnIjogewogICAgICAgICAgInJvdXRlcyI6IFsKICAgICAgICAgICAgewogICAgICAgICAgICAgICJmdW5jdGlvbk5hbWUiOiAiZnVuY0EiLAogICAgICAgICAgICAgICJmdW5jdGlvblVuaXF1ZU5hbWUiOiAiZnVuY2EteXBwb3BjamFzdiIsCiAgICAgICAgICAgICAgImZ1bmN0aW9uSWQiOiAyNjYsCiAgICAgICAgICAgICAgInBhdGgiOiAiL3lvdS9wYXRoIiwKICAgICAgICAgICAgICAicXVhbGlmaWVyIjogIkxBVEVTVCIsCiAgICAgICAgICAgICAgInJld3JpdGVDb25maWciOiB7CiAgICAgICAgICAgICAgICAicmVnZXhSdWxlcyI6IG51bGwsCiAgICAgICAgICAgICAgICAid2lsZGNhcmRSdWxlcyI6IG51bGwKICAgICAgICAgICAgICB9LAogICAgICAgICAgICAgICJlbmFibGVKd3QiOiAwCiAgICAgICAgICAgIH0KICAgICAgICAgIF0KICAgICAgICB9LAogICAgICAgICJhdXRoQ29uZmlnIjogewogICAgICAgICAgImF1dGhUeXBlIjogImFub255bW91cyIKICAgICAgICB9LAogICAgICAgICJkb21haW5TdGF0dXMiOiAiIiwKICAgICAgICAiZmlsaW5nU3RhdHVzIjogewogICAgICAgICAgImRvbWFpbiI6ICIiLAogICAgICAgICAgInJlY29yZFN0YXR1cyI6ICIiLAogICAgICAgICAgInJlY29yZE51bWJlciI6ICIiLAogICAgICAgICAgImVyck1lc3NhZ2UiOiAiZG9tYWluIGNoZWNrIGlzIGNsb3NlIgogICAgICAgIH0sCiAgICAgICAgImRlc2NyaXB0aW9uIjogIiIsCiAgICAgICAgImNuYW1lVmFsaWQiOiBmYWxzZQogICAgICB9CiAgICBdLAogICAgInBhZ2luYXRpb24iOiB7CiAgICAgICJwYWdlSW5kZXgiOiAxLAogICAgICAicGFnZVNpemUiOiAxMCwKICAgICAgInRvdGFsIjogMQogICAgfQogIH0KfQo="
+      },
       "id": "v4.cf.custom-domain.list",
       "api_id": "16003",
       "title": "获取自定义域名列表",
@@ -2525,6 +2544,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "returnObj.data",
         "row_path": "returnObj.data",
@@ -2671,62 +2706,15 @@
         ]
       },
       "dangerous": false,
-      "example_response": {
-        "statusCode": 0,
-        "message": "",
-        "returnObj": {
-          "data": [
-            {
-              "createdAt": "2024-10-08T19:59:25.869382+08:00",
-              "updatedAt": "2024-10-08T19:59:26.792778+08:00",
-              "creator": 82647,
-              "editor": 82647,
-              "certConfig": {
-                "certificate": "",
-                "certName": "",
-                "privateKey": ""
-              },
-              "domainName": "example.com",
-              "protocol": "HTTP",
-              "routeConfig": {
-                "routes": [
-                  {
-                    "functionName": "funcA",
-                    "functionUniqueName": "funca-yppopcjasv",
-                    "functionId": 266,
-                    "path": "/you/path",
-                    "qualifier": "LATEST",
-                    "rewriteConfig": {
-                      "regexRules": null,
-                      "wildcardRules": null
-                    },
-                    "enableJwt": 0
-                  }
-                ]
-              },
-              "authConfig": {
-                "authType": "anonymous"
-              },
-              "domainStatus": "",
-              "filingStatus": {
-                "domain": "",
-                "recordStatus": "",
-                "recordNumber": "",
-                "errMessage": "domain check is close"
-              },
-              "description": "",
-              "cnameValid": false
-            }
-          ],
-          "pagination": {
-            "pageIndex": 1,
-            "pageSize": 10,
-            "total": 1
-          }
-        }
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAibWVzc2FnZSI6ICIiLAogICJyZXR1cm5PYmoiOiB7CiAgICAiY3JlYXRlZEF0IjogIjIwMjQtMTAtMDhUMTk6NTk6MjUuODY5MzgyKzA4OjAwIiwKICAgICJ1cGRhdGVkQXQiOiAiMjAyNC0xMC0wOFQxOTo1OToyNi43OTI3NzgrMDg6MDAiLAogICAgImNyZWF0b3IiOiA4MjY0NywKICAgICJlZGl0b3IiOiA4MjY0NywKICAgICJjZXJ0Q29uZmlnIjogewogICAgICAiY2VydGlmaWNhdGUiOiAiIiwKICAgICAgImNlcnROYW1lIjogIiIsCiAgICAgICJwcml2YXRlS2V5IjogIiIKICAgIH0sCiAgICAiZG9tYWluTmFtZSI6ICJleGFtcGxlLmNvbSIsCiAgICAicHJvdG9jb2wiOiAiSFRUUCIsCiAgICAicm91dGVDb25maWciOiB7CiAgICAgICJyb3V0ZXMiOiBbCiAgICAgICAgewogICAgICAgICAgImZ1bmN0aW9uTmFtZSI6ICJmdW5jQSIsCiAgICAgICAgICAiZnVuY3Rpb25VbmlxdWVOYW1lIjogImZ1bmNhLXlwcG9wY2phc3YiLAogICAgICAgICAgImZ1bmN0aW9uSWQiOiAyNjYsCiAgICAgICAgICAicGF0aCI6ICIveW91L3BhdGgiLAogICAgICAgICAgInF1YWxpZmllciI6ICJMQVRFU1QiLAogICAgICAgICAgInJld3JpdGVDb25maWciOiB7CiAgICAgICAgICAgICJyZWdleFJ1bGVzIjogbnVsbCwKICAgICAgICAgICAgIndpbGRjYXJkUnVsZXMiOiBudWxsCiAgICAgICAgICB9LAogICAgICAgICAgImVuYWJsZUp3dCI6IDAKICAgICAgICB9CiAgICAgIF0KICAgIH0sCiAgICAiYXV0aENvbmZpZyI6IHsKICAgICAgImF1dGhUeXBlIjogImFub255bW91cyIKICAgIH0sCiAgICAiZG9tYWluU3RhdHVzIjogIiIsCiAgICAiZmlsaW5nU3RhdHVzIjogewogICAgICAiZG9tYWluIjogIiIsCiAgICAgICJyZWNvcmRTdGF0dXMiOiAiIiwKICAgICAgInJlY29yZE51bWJlciI6ICIiLAogICAgICAiZXJyTWVzc2FnZSI6ICJkb21haW4gY2hlY2sgaXMgY2xvc2UiCiAgICB9LAogICAgImRlc2NyaXB0aW9uIjogIiIsCiAgICAiY25hbWVWYWxpZCI6IGZhbHNlCiAgfQp9Cg=="
+      },
       "id": "v4.cf.custom-domain.update",
       "api_id": "16004",
       "title": "更新自定义域名",
@@ -2931,6 +2919,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "returnObj",
         "row_path": "returnObj",
@@ -3078,53 +3082,15 @@
         ]
       },
       "dangerous": true,
-      "example_response": {
-        "statusCode": 0,
-        "message": "",
-        "returnObj": {
-          "createdAt": "2024-10-08T19:59:25.869382+08:00",
-          "updatedAt": "2024-10-08T19:59:26.792778+08:00",
-          "creator": 82647,
-          "editor": 82647,
-          "certConfig": {
-            "certificate": "",
-            "certName": "",
-            "privateKey": ""
-          },
-          "domainName": "example.com",
-          "protocol": "HTTP",
-          "routeConfig": {
-            "routes": [
-              {
-                "functionName": "funcA",
-                "functionUniqueName": "funca-yppopcjasv",
-                "functionId": 266,
-                "path": "/you/path",
-                "qualifier": "LATEST",
-                "rewriteConfig": {
-                  "regexRules": null,
-                  "wildcardRules": null
-                },
-                "enableJwt": 0
-              }
-            ]
-          },
-          "authConfig": {
-            "authType": "anonymous"
-          },
-          "domainStatus": "",
-          "filingStatus": {
-            "domain": "",
-            "recordStatus": "",
-            "recordNumber": "",
-            "errMessage": "domain check is close"
-          },
-          "description": "",
-          "cnameValid": false
-        }
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAiY29kZSI6ICJDRl8wIiwKICAibWVzc2FnZSI6ICIiLAogICJyZXR1cm5PYmoiOiB0cnVlCn0K"
+      },
       "id": "v4.cf.version.delete",
       "api_id": "16005",
       "title": "删除函数版本",
@@ -3212,6 +3178,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "$",
         "row_path": "$",
@@ -3267,14 +3249,15 @@
         ]
       },
       "dangerous": true,
-      "example_response": {
-        "statusCode": 0,
-        "code": "CF_0",
-        "message": "",
-        "returnObj": true
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAiY29kZSI6ICJDRl8wIiwKICAibWVzc2FnZSI6ICIiLAogICJyZXR1cm5PYmoiOiB7CiAgICAidXJsIjogImh0dHBzOi8vamlhbmdzdS0xMC56b3MuY3R5dW4uY24vZmFhcy90ZXN0LzAxL2Z1bmN0aW9uLzMxYjMzNjQ5LTEwYzQtNDhmNC1iMmU2LTk2ZjI3ZDc1NzBiNz9YLUFtei1BbGdvcml0aG09QVdTNC1ITUFDLVNIQTI1Nlx1MDAyNlgtQW16LUNyZWRlbnRpYWw9MTVWRFdCTkhGNEVDNEYwTDlBWTklMkYyMDI1MDkyMSUyRmRlZmF1bHQlMkZzMyUyRmF3czRfcmVxdWVzdFx1MDAyNlgtQW16LURhdGU9MjAyNTA5MjFUMTMxMzM1Wlx1MDAyNlgtQW16LUV4cGlyZXM9MzYwMFx1MDAyNlgtQW16LVNpZ25lZEhlYWRlcnM9aG9zdFx1MDAyNlgtQW16LVNpZ25hdHVyZT14eHh4eHh4eGE4YmZhNTdhOWFlODFjMzNjMmEwYWZiZDk0YjVkMDQwM2U0YjRmNDQ0MmMzZWExYmEyMGYwZSIKICB9Cn0K"
+      },
       "id": "v4.cf.function-code.download-url",
       "api_id": "16006",
       "title": "获取函数的代码下载链接",
@@ -3382,6 +3365,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "returnObj",
         "row_path": "returnObj",
@@ -3404,16 +3403,15 @@
         ]
       },
       "dangerous": false,
-      "example_response": {
-        "statusCode": 0,
-        "code": "CF_0",
-        "message": "",
-        "returnObj": {
-          "url": "https://jiangsu-10.zos.ctyun.cn/faas/test/01/function/31b33649-10c4-48f4-b2e6-96f27d7570b7?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=15VDWBNHF4EC4F0L9AY9%2F20250921%2Fdefault%2Fs3%2Faws4_request&X-Amz-Date=20250921T131335Z&X-Amz-Expires=3600&X-Amz-SignedHeaders=host&X-Amz-Signature=xxxxxxxxa8bfa57a9ae81c33c2a0afbd94b5d0403e4b4f4442c3ea1ba20f0e"
-        }
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAiY29kZSI6ICJDRl8wIiwKICAibWVzc2FnZSI6ICIiLAogICJyZXR1cm5PYmoiOiB7CiAgICAiZnVuY3Rpb25JZCI6ICI1NTQyOTY2NjE1MTh4eHh4eCIsCiAgICAiY29udGFpbmVyIjogewogICAgICAidGltZVpvbmUiOiAiVVRDIiwKICAgICAgIm1lbW9yeVNpemUiOiAxMjgsCiAgICAgICJjcHUiOiAwLjEsCiAgICAgICJkaXNrU2l6ZSI6IDUxMiwKICAgICAgInJ1bkNvbW1hbmQiOiAiLi9ib290c3RyYXAuc2giLAogICAgICAibGlzdGVuUG9ydCI6IDgwODAsCiAgICAgICJmYXN0U3RhcnQiOiAwCiAgICB9LAogICAgImNvZGUiOiB7CiAgICAgICJvc3NCdWNrZXROYW1lIjogImJ1Y2tldC1hMTIzIiwKICAgICAgIm9zc09iamVjdE5hbWUiOiAiZnVuY1RlbXBsYXRlcy9weXRob24zX2V2ZW50LnppcCIKICAgIH0sCiAgICAiZnVuY3Rpb25OYW1lIjogImZ1bmMwMSIsCiAgICAiZGVzY3JpcHRpb24iOiAiY3JlYXRlIGZ1bmN0aW9uIHRlc3QiLAogICAgInVwZGF0ZVRpbWUiOiAiMjAyNS0wOS0xOFQxNzoyNDoxNS42MzkzNzQrMDg6MDAiLAogICAgImNyZWF0ZVRpbWUiOiAiMjAyNS0wOS0xOFQxNzoyNDoxNS42MTc5OTUrMDg6MDAiLAogICAgImNyZWF0ZVR5cGUiOiAxLAogICAgImRlcGxveUluZm8iOiB7CiAgICAgICJjcmVhdG9yIjogIjQxMXh4IiwKICAgICAgImVyck1zZyI6ICIiLAogICAgICAiaWQiOiAiNTU0Mjk2NjYxODU0eHh4eHgiLAogICAgICAic3RhdHVzIjogImJ1aWxkaW5nIiwKICAgICAgInRhc2tCZWdpbiI6IDE3NTgxODc0NTUsCiAgICAgICJ0YXNrRW5kIjogMAogICAgfSwKICAgICJydW50aW1lIjogewogICAgICAiZXhlY3V0ZVRpbWVvdXQiOiA0MCwKICAgICAgImhhbmRsZXIiOiAiaW5kZXguaGFuZGxlciIsCiAgICAgICJpbnN0YW5jZUNvbmN1cnJlbmN5IjogMSwKICAgICAgInJ1bnRpbWUiOiAicHl0aG9uMy45IiwKICAgICAgImhhbmRsZVR5cGUiOiAiZXZlbnQiCiAgICB9CiAgfQp9Cg=="
+      },
       "id": "v4.cf.function.create",
       "api_id": "16009",
       "title": "创建函数",
@@ -3799,6 +3797,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "returnObj",
         "row_path": "returnObj",
@@ -3985,49 +3999,15 @@
         ]
       },
       "dangerous": true,
-      "example_response": {
-        "statusCode": 0,
-        "code": "CF_0",
-        "message": "",
-        "returnObj": {
-          "functionId": "554296661518xxxxx",
-          "container": {
-            "timeZone": "UTC",
-            "memorySize": 128,
-            "cpu": 0.1,
-            "diskSize": 512,
-            "runCommand": "./bootstrap.sh",
-            "listenPort": 8080,
-            "fastStart": 0
-          },
-          "code": {
-            "ossBucketName": "bucket-a123",
-            "ossObjectName": "funcTemplates/python3_event.zip"
-          },
-          "functionName": "func01",
-          "description": "create function test",
-          "updateTime": "2025-09-18T17:24:15.639374+08:00",
-          "createTime": "2025-09-18T17:24:15.617995+08:00",
-          "createType": 1,
-          "deployInfo": {
-            "creator": "411xx",
-            "errMsg": "",
-            "id": "554296661854xxxxx",
-            "status": "building",
-            "taskBegin": 1758187455,
-            "taskEnd": 0
-          },
-          "runtime": {
-            "executeTimeout": 40,
-            "handler": "index.handler",
-            "instanceConcurrency": 1,
-            "runtime": "python3.9",
-            "handleType": "event"
-          }
-        }
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAiY29kZSI6ICJDRl8wIiwKICAibWVzc2FnZSI6ICIiCn0K"
+      },
       "id": "v4.cf.function.delete",
       "api_id": "16013",
       "title": "删除函数",
@@ -4093,6 +4073,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "$",
         "row_path": "$",
@@ -4137,13 +4133,15 @@
         ]
       },
       "dangerous": true,
-      "example_response": {
-        "statusCode": 0,
-        "code": "CF_0",
-        "message": ""
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAiY29kZSI6ICJDRl8wIiwKICAibWVzc2FnZSI6ICIiLAogICJyZXR1cm5PYmoiOiB7CiAgICAiZnVuY3Rpb25JZCI6ICI1NTQyOTY2NjE1MTh4eHh4eCIsCiAgICAiY29udGFpbmVyIjogewogICAgICAidGltZVpvbmUiOiAiVVRDIiwKICAgICAgIm1lbW9yeVNpemUiOiAxMjgsCiAgICAgICJjcHUiOiAwLjEsCiAgICAgICJkaXNrU2l6ZSI6IDUxMiwKICAgICAgInJ1bkNvbW1hbmQiOiAiLi9ib290c3RyYXAuc2giLAogICAgICAibGlzdGVuUG9ydCI6IDgwODAsCiAgICAgICJmYXN0U3RhcnQiOiAwCiAgICB9LAogICAgImNvZGUiOiB7CiAgICAgICJvc3NCdWNrZXROYW1lIjogImJ1Y2tldC1hMTIzIiwKICAgICAgIm9zc09iamVjdE5hbWUiOiAiZnVuY1RlbXBsYXRlcy9weXRob24zX2V2ZW50LnppcCIKICAgIH0sCiAgICAiZnVuY3Rpb25OYW1lIjogImZ1bmMwMSIsCiAgICAiZGVzY3JpcHRpb24iOiAiY3JlYXRlIGZ1bmN0aW9uIHRlc3QiLAogICAgInVwZGF0ZVRpbWUiOiAiMjAyNS0wOS0xOFQxNzoyNDoxNS42MzkzNzQrMDg6MDAiLAogICAgImNyZWF0ZVRpbWUiOiAiMjAyNS0wOS0xOFQxNzoyNDoxNS42MTc5OTUrMDg6MDAiLAogICAgImNyZWF0ZVR5cGUiOiAxLAogICAgImRlcGxveUluZm8iOiB7CiAgICAgICJjcmVhdG9yIjogIjQxMXh4IiwKICAgICAgImVyck1zZyI6ICIiLAogICAgICAiaWQiOiAiNTU0Mjk2NjYxODU0eHh4eHgiLAogICAgICAic3RhdHVzIjogImJ1aWxkaW5nIiwKICAgICAgInRhc2tCZWdpbiI6IDE3NTgxODc0NTUsCiAgICAgICJ0YXNrRW5kIjogMAogICAgfSwKICAgICJydW50aW1lIjogewogICAgICAiZXhlY3V0ZVRpbWVvdXQiOiA0MCwKICAgICAgImhhbmRsZXIiOiAiaW5kZXguaGFuZGxlciIsCiAgICAgICJpbnN0YW5jZUNvbmN1cnJlbmN5IjogMSwKICAgICAgInJ1bnRpbWUiOiAicHl0aG9uMy45IiwKICAgICAgImhhbmRsZVR5cGUiOiAiZXZlbnQiCiAgICB9CiAgfQp9Cg=="
+      },
       "id": "v4.cf.function.show",
       "api_id": "16014",
       "title": "获取函数",
@@ -4230,6 +4228,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "returnObj",
         "row_path": "returnObj",
@@ -4416,49 +4430,15 @@
         ]
       },
       "dangerous": false,
-      "example_response": {
-        "statusCode": 0,
-        "code": "CF_0",
-        "message": "",
-        "returnObj": {
-          "functionId": "554296661518xxxxx",
-          "container": {
-            "timeZone": "UTC",
-            "memorySize": 128,
-            "cpu": 0.1,
-            "diskSize": 512,
-            "runCommand": "./bootstrap.sh",
-            "listenPort": 8080,
-            "fastStart": 0
-          },
-          "code": {
-            "ossBucketName": "bucket-a123",
-            "ossObjectName": "funcTemplates/python3_event.zip"
-          },
-          "functionName": "func01",
-          "description": "create function test",
-          "updateTime": "2025-09-18T17:24:15.639374+08:00",
-          "createTime": "2025-09-18T17:24:15.617995+08:00",
-          "createType": 1,
-          "deployInfo": {
-            "creator": "411xx",
-            "errMsg": "",
-            "id": "554296661854xxxxx",
-            "status": "building",
-            "taskBegin": 1758187455,
-            "taskEnd": 0
-          },
-          "runtime": {
-            "executeTimeout": 40,
-            "handler": "index.handler",
-            "instanceConcurrency": 1,
-            "runtime": "python3.9",
-            "handleType": "event"
-          }
-        }
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAiY29kZSI6ICJDRl8wIiwKICAibWVzc2FnZSI6ICIiLAogICJyZXR1cm5PYmoiOiB7CiAgICAiZGF0YSI6IFsKICAgICAgewogICAgICAgICJmdW5jdGlvbklkIjogIjU1NDI5NjY2MTUxOHh4eHh4IiwKICAgICAgICAiY29udGFpbmVyIjogewogICAgICAgICAgInRpbWVab25lIjogIlVUQyIsCiAgICAgICAgICAibWVtb3J5U2l6ZSI6IDEyOCwKICAgICAgICAgICJjcHUiOiAwLjEsCiAgICAgICAgICAiZGlza1NpemUiOiA1MTIsCiAgICAgICAgICAicnVuQ29tbWFuZCI6ICIuL2Jvb3RzdHJhcC5zaCIsCiAgICAgICAgICAibGlzdGVuUG9ydCI6IDgwODAsCiAgICAgICAgICAiZmFzdFN0YXJ0IjogMAogICAgICAgIH0sCiAgICAgICAgImNvZGUiOiB7CiAgICAgICAgICAib3NzQnVja2V0TmFtZSI6ICJidWNrZXQtYTEyMyIsCiAgICAgICAgICAib3NzT2JqZWN0TmFtZSI6ICJmdW5jVGVtcGxhdGVzL3B5dGhvbjNfZXZlbnQuemlwIgogICAgICAgIH0sCiAgICAgICAgImZ1bmN0aW9uTmFtZSI6ICJmdW5jMDEiLAogICAgICAgICJkZXNjcmlwdGlvbiI6ICJjcmVhdGUgZnVuY3Rpb24gdGVzdCIsCiAgICAgICAgInVwZGF0ZVRpbWUiOiAiMjAyNS0wOS0xOFQxNzoyNDoxNS42MzkzNzQrMDg6MDAiLAogICAgICAgICJjcmVhdGVUaW1lIjogIjIwMjUtMDktMThUMTc6MjQ6MTUuNjE3OTk1KzA4OjAwIiwKICAgICAgICAiY3JlYXRlVHlwZSI6IDEsCiAgICAgICAgImRlcGxveUluZm8iOiB7CiAgICAgICAgICAiY3JlYXRvciI6ICI0MTF4eCIsCiAgICAgICAgICAiZXJyTXNnIjogIiIsCiAgICAgICAgICAiaWQiOiAiNTU0Mjk2NjYxODU0eHh4eHgiLAogICAgICAgICAgInN0YXR1cyI6ICJidWlsZGluZyIsCiAgICAgICAgICAidGFza0JlZ2luIjogMTc1ODE4NzQ1NSwKICAgICAgICAgICJ0YXNrRW5kIjogMAogICAgICAgIH0sCiAgICAgICAgInJ1bnRpbWUiOiB7CiAgICAgICAgICAiZXhlY3V0ZVRpbWVvdXQiOiA0MCwKICAgICAgICAgICJoYW5kbGVyIjogImluZGV4LmhhbmRsZXIiLAogICAgICAgICAgImluc3RhbmNlQ29uY3VycmVuY3kiOiAxLAogICAgICAgICAgInJ1bnRpbWUiOiAicHl0aG9uMy45IiwKICAgICAgICAgICJoYW5kbGVUeXBlIjogImV2ZW50IgogICAgICAgIH0KICAgICAgfSwKICAgICAgewogICAgICAgICJmdW5jdGlvbklkIjogIjEyNzUzNDY2MTUxOHh4eHh4IiwKICAgICAgICAiY29udGFpbmVyIjogewogICAgICAgICAgInRpbWVab25lIjogIlVUQyIsCiAgICAgICAgICAibWVtb3J5U2l6ZSI6IDEyOCwKICAgICAgICAgICJjcHUiOiAwLjEsCiAgICAgICAgICAiZGlza1NpemUiOiA1MTIsCiAgICAgICAgICAicnVuQ29tbWFuZCI6ICIuL2Jvb3RzdHJhcC5zaCIsCiAgICAgICAgICAibGlzdGVuUG9ydCI6IDgwODAsCiAgICAgICAgICAiZmFzdFN0YXJ0IjogMAogICAgICAgIH0sCiAgICAgICAgImNvZGUiOiB7CiAgICAgICAgICAib3NzQnVja2V0TmFtZSI6ICJidWNrZXQtYTEyMyIsCiAgICAgICAgICAib3NzT2JqZWN0TmFtZSI6ICJmdW5jVGVtcGxhdGVzL3B5dGhvbjNfaHR0cC56aXAiCiAgICAgICAgfSwKICAgICAgICAiZnVuY3Rpb25OYW1lIjogImZ1bmMwMiIsCiAgICAgICAgImRlc2NyaXB0aW9uIjogImNyZWF0ZSBmdW5jdGlvbiB0ZXN0IiwKICAgICAgICAidXBkYXRlVGltZSI6ICIyMDI1LTA5LTE4VDE3OjI0OjE1LjYzOTM3NCswODowMCIsCiAgICAgICAgImNyZWF0ZVRpbWUiOiAiMjAyNS0wOS0xOFQxNzoyNDoxNS42MTc5OTUrMDg6MDAiLAogICAgICAgICJjcmVhdGVUeXBlIjogMSwKICAgICAgICAiZGVwbG95SW5mbyI6IHsKICAgICAgICAgICJjcmVhdG9yIjogIjQxMXh4IiwKICAgICAgICAgICJlcnJNc2ciOiAiIiwKICAgICAgICAgICJpZCI6ICIxMjc1MzQ2NjE1MTh4eHh4eCIsCiAgICAgICAgICAic3RhdHVzIjogImJ1aWxkaW5nIiwKICAgICAgICAgICJ0YXNrQmVnaW4iOiAxNzU4MTg3NDU1LAogICAgICAgICAgInRhc2tFbmQiOiAwCiAgICAgICAgfSwKICAgICAgICAicnVudGltZSI6IHsKICAgICAgICAgICJleGVjdXRlVGltZW91dCI6IDQwLAogICAgICAgICAgImhhbmRsZXIiOiAiaW5kZXguaGFuZGxlciIsCiAgICAgICAgICAiaW5zdGFuY2VDb25jdXJyZW5jeSI6IDEsCiAgICAgICAgICAicnVudGltZSI6ICJweXRob24zLjkiLAogICAgICAgICAgImhhbmRsZVR5cGUiOiAiaHR0cCIKICAgICAgICB9CiAgICAgIH0KICAgIF0sCiAgICAicGFnaW5hdGlvbiI6IHsKICAgICAgInBhZ2VJbmRleCI6IDEsCiAgICAgICJwYWdlU2l6ZSI6IDEwLAogICAgICAidG90YWwiOiAyCiAgICB9CiAgfQp9Cg=="
+      },
       "id": "v4.cf.function.list",
       "api_id": "16015",
       "title": "列出函数",
@@ -4564,6 +4544,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "returnObj.data",
         "row_path": "returnObj.data",
@@ -4749,94 +4745,15 @@
         ]
       },
       "dangerous": false,
-      "example_response": {
-        "statusCode": 0,
-        "code": "CF_0",
-        "message": "",
-        "returnObj": {
-          "data": [
-            {
-              "functionId": "554296661518xxxxx",
-              "container": {
-                "timeZone": "UTC",
-                "memorySize": 128,
-                "cpu": 0.1,
-                "diskSize": 512,
-                "runCommand": "./bootstrap.sh",
-                "listenPort": 8080,
-                "fastStart": 0
-              },
-              "code": {
-                "ossBucketName": "bucket-a123",
-                "ossObjectName": "funcTemplates/python3_event.zip"
-              },
-              "functionName": "func01",
-              "description": "create function test",
-              "updateTime": "2025-09-18T17:24:15.639374+08:00",
-              "createTime": "2025-09-18T17:24:15.617995+08:00",
-              "createType": 1,
-              "deployInfo": {
-                "creator": "411xx",
-                "errMsg": "",
-                "id": "554296661854xxxxx",
-                "status": "building",
-                "taskBegin": 1758187455,
-                "taskEnd": 0
-              },
-              "runtime": {
-                "executeTimeout": 40,
-                "handler": "index.handler",
-                "instanceConcurrency": 1,
-                "runtime": "python3.9",
-                "handleType": "event"
-              }
-            },
-            {
-              "functionId": "127534661518xxxxx",
-              "container": {
-                "timeZone": "UTC",
-                "memorySize": 128,
-                "cpu": 0.1,
-                "diskSize": 512,
-                "runCommand": "./bootstrap.sh",
-                "listenPort": 8080,
-                "fastStart": 0
-              },
-              "code": {
-                "ossBucketName": "bucket-a123",
-                "ossObjectName": "funcTemplates/python3_http.zip"
-              },
-              "functionName": "func02",
-              "description": "create function test",
-              "updateTime": "2025-09-18T17:24:15.639374+08:00",
-              "createTime": "2025-09-18T17:24:15.617995+08:00",
-              "createType": 1,
-              "deployInfo": {
-                "creator": "411xx",
-                "errMsg": "",
-                "id": "127534661518xxxxx",
-                "status": "building",
-                "taskBegin": 1758187455,
-                "taskEnd": 0
-              },
-              "runtime": {
-                "executeTimeout": 40,
-                "handler": "index.handler",
-                "instanceConcurrency": 1,
-                "runtime": "python3.9",
-                "handleType": "http"
-              }
-            }
-          ],
-          "pagination": {
-            "pageIndex": 1,
-            "pageSize": 10,
-            "total": 2
-          }
-        }
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAiY29kZSI6ICJDRl8wIiwKICAibWVzc2FnZSI6ICIiCn0K"
+      },
       "id": "v4.cf.function.invoke",
       "api_id": "16016",
       "title": "调用函数",
@@ -5028,6 +4945,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "$",
         "row_path": "$",
@@ -5072,13 +5005,15 @@
         ]
       },
       "dangerous": true,
-      "example_response": {
-        "statusCode": 0,
-        "code": "CF_0",
-        "message": ""
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAiY29kZSI6ICJDRl8wIiwKICAibWVzc2FnZSI6ICIiLAogICJyZXR1cm5PYmoiOiB7CiAgICAiZnVuY3Rpb25JZCI6ICI1NTQyOTY2NjE1MTh4eHh4eCIsCiAgICAiY29udGFpbmVyIjogewogICAgICAidGltZVpvbmUiOiAiVVRDIiwKICAgICAgIm1lbW9yeVNpemUiOiAxMjgsCiAgICAgICJjcHUiOiAwLjEsCiAgICAgICJkaXNrU2l6ZSI6IDUxMiwKICAgICAgInJ1bkNvbW1hbmQiOiAiLi9ib290c3RyYXAuc2giLAogICAgICAibGlzdGVuUG9ydCI6IDgwODAsCiAgICAgICJmYXN0U3RhcnQiOiAwCiAgICB9LAogICAgImNvZGUiOiB7CiAgICAgICJvc3NCdWNrZXROYW1lIjogImJ1Y2tldC1hMTIzIiwKICAgICAgIm9zc09iamVjdE5hbWUiOiAiZnVuY1RlbXBsYXRlcy9weXRob24zX2V2ZW50LnppcCIKICAgIH0sCiAgICAiZnVuY3Rpb25OYW1lIjogImZ1bmMwMSIsCiAgICAiZGVzY3JpcHRpb24iOiAiY3JlYXRlIGZ1bmN0aW9uIHRlc3QiLAogICAgInVwZGF0ZVRpbWUiOiAiMjAyNS0wOS0xOFQxNzoyNDoxNS42MzkzNzQrMDg6MDAiLAogICAgImNyZWF0ZVRpbWUiOiAiMjAyNS0wOS0xOFQxNzoyNDoxNS42MTc5OTUrMDg6MDAiLAogICAgImNyZWF0ZVR5cGUiOiAxLAogICAgImRlcGxveUluZm8iOiB7CiAgICAgICJjcmVhdG9yIjogIjQxMXh4IiwKICAgICAgImVyck1zZyI6ICIiLAogICAgICAiaWQiOiAiNTU0Mjk2NjYxODU0eHh4eHgiLAogICAgICAic3RhdHVzIjogImJ1aWxkaW5nIiwKICAgICAgInRhc2tCZWdpbiI6IDE3NTgxODc0NTUsCiAgICAgICJ0YXNrRW5kIjogMAogICAgfSwKICAgICJydW50aW1lIjogewogICAgICAiZXhlY3V0ZVRpbWVvdXQiOiA0MCwKICAgICAgImhhbmRsZXIiOiAiaW5kZXguaGFuZGxlciIsCiAgICAgICJpbnN0YW5jZUNvbmN1cnJlbmN5IjogMSwKICAgICAgInJ1bnRpbWUiOiAicHl0aG9uMy45IiwKICAgICAgImhhbmRsZVR5cGUiOiAiZXZlbnQiCiAgICB9CiAgfQp9Cg=="
+      },
       "id": "v4.cf.function.update",
       "api_id": "16017",
       "title": "更新函数",
@@ -5480,6 +5415,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "returnObj",
         "row_path": "returnObj",
@@ -5666,49 +5617,15 @@
         ]
       },
       "dangerous": true,
-      "example_response": {
-        "statusCode": 0,
-        "code": "CF_0",
-        "message": "",
-        "returnObj": {
-          "functionId": "554296661518xxxxx",
-          "container": {
-            "timeZone": "UTC",
-            "memorySize": 128,
-            "cpu": 0.1,
-            "diskSize": 512,
-            "runCommand": "./bootstrap.sh",
-            "listenPort": 8080,
-            "fastStart": 0
-          },
-          "code": {
-            "ossBucketName": "bucket-a123",
-            "ossObjectName": "funcTemplates/python3_event.zip"
-          },
-          "functionName": "func01",
-          "description": "create function test",
-          "updateTime": "2025-09-18T17:24:15.639374+08:00",
-          "createTime": "2025-09-18T17:24:15.617995+08:00",
-          "createType": 1,
-          "deployInfo": {
-            "creator": "411xx",
-            "errMsg": "",
-            "id": "554296661854xxxxx",
-            "status": "building",
-            "taskBegin": 1758187455,
-            "taskEnd": 0
-          },
-          "runtime": {
-            "executeTimeout": 40,
-            "handler": "index.handler",
-            "instanceConcurrency": 1,
-            "runtime": "python3.9",
-            "handleType": "event"
-          }
-        }
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAibWVzc2FnZSI6ICIiLAogICJlcnJvciI6ICJDRl8wIiwKICAicmV0dXJuT2JqIjogdHJ1ZQp9Cg=="
+      },
       "id": "v4.cf.alias.delete",
       "api_id": "16018",
       "title": "删除别名",
@@ -5796,6 +5713,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "$",
         "row_path": "$",
@@ -5851,14 +5784,15 @@
         ]
       },
       "dangerous": true,
-      "example_response": {
-        "statusCode": 0,
-        "message": "",
-        "error": "CF_0",
-        "returnObj": true
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAiZXJyb3IiOiAiQ0ZfMCIsCiAgIm1lc3NhZ2UiOiAiIiwKICAicmV0dXJuT2JqIjogewogICAgImNyZWF0ZVRpbWUiOiAiMjAyNC0wNi0wNlQxNDowMTowMi42MTY3MTkxOTUrMDg6MDAiLAogICAgInVwZGF0ZVRpbWUiOiAiMjAyNC0wNi0wNlQxNDowMTowMi42MTY3MTkxOTUrMDg6MDAiLAogICAgImFsaWFzTmFtZSI6ICJncmF5IiwKICAgICJ2ZXJzaW9uSWQiOiAiMSIsCiAgICAiZ3JheVZlcnNpb25JZCI6ICIiLAogICAgImdyYXlUeXBlIjogMCwKICAgICJkZXNjcmlwdGlvbiI6ICJhIGdyYXkgYWxpYXMiLAogICAgImFsaWFzR3JheUNvbmZpZyI6IHt9CiAgfQp9Cg=="
+      },
       "id": "v4.cf.alias.show",
       "api_id": "16019",
       "title": "获取别名",
@@ -5946,6 +5880,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "returnObj",
         "row_path": "returnObj",
@@ -6043,23 +5993,15 @@
         ]
       },
       "dangerous": false,
-      "example_response": {
-        "statusCode": 0,
-        "error": "CF_0",
-        "message": "",
-        "returnObj": {
-          "createTime": "2024-06-06T14:01:02.616719195+08:00",
-          "updateTime": "2024-06-06T14:01:02.616719195+08:00",
-          "aliasName": "gray",
-          "versionId": "1",
-          "grayVersionId": "",
-          "grayType": 0,
-          "description": "a gray alias",
-          "aliasGrayConfig": {}
-        }
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAibWVzc2FnZSI6ICIiLAogICJlcnJvciI6ICJDRl8wIiwKICAicmV0dXJuT2JqIjogewogICAgImNyZWF0ZVRpbWUiOiAiMjAyNC0wNi0wNlQxNDowMTowMi42MTY3MTkxOTUrMDg6MDAiLAogICAgInVwZGF0ZVRpbWUiOiAiMjAyNC0wNi0wNlQxNDowMTowMi42MTY3MTkxOTUrMDg6MDAiLAogICAgImFsaWFzTmFtZSI6ICJncmF5IiwKICAgICJ2ZXJzaW9uSWQiOiAiMSIsCiAgICAiZ3JheVZlcnNpb25JZCI6ICIyIiwKICAgICJncmF5VHlwZSI6IDAsCiAgICAiZGVzY3JpcHRpb24iOiAiYSBncmF5IGFsaWFzIiwKICAgICJhbGlhc0dyYXlDb25maWciOiB7CiAgICAgICJ3ZWlnaHQiOiA1MgogICAgfQogIH0KfQo="
+      },
       "id": "v4.cf.alias.update",
       "api_id": "16021",
       "title": "更新别名",
@@ -6216,6 +6158,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "returnObj",
         "row_path": "returnObj",
@@ -6313,25 +6271,15 @@
         ]
       },
       "dangerous": true,
-      "example_response": {
-        "statusCode": 0,
-        "message": "",
-        "error": "CF_0",
-        "returnObj": {
-          "createTime": "2024-06-06T14:01:02.616719195+08:00",
-          "updateTime": "2024-06-06T14:01:02.616719195+08:00",
-          "aliasName": "gray",
-          "versionId": "1",
-          "grayVersionId": "2",
-          "grayType": 0,
-          "description": "a gray alias",
-          "aliasGrayConfig": {
-            "weight": 52
-          }
-        }
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAiZXJyb3IiOiAiQ0ZfMCIsCiAgIm1lc3NhZ2UiOiAiIiwKICAicmV0dXJuT2JqIjogewogICAgImNyZWF0ZVRpbWUiOiAiMjAyNC0wNi0wNlQxNDowMTowMi42MTY3MTkxOTUrMDg6MDAiLAogICAgInVwZGF0ZVRpbWUiOiAiMjAyNC0wNi0wNlQxNDowMTowMi42MTY3MTkxOTUrMDg6MDAiLAogICAgImFsaWFzTmFtZSI6ICJncmF5IiwKICAgICJ2ZXJzaW9uSWQiOiAiMSIsCiAgICAiZ3JheVZlcnNpb25JZCI6ICIiLAogICAgImdyYXlUeXBlIjogMCwKICAgICJkZXNjcmlwdGlvbiI6ICJhIGdyYXkgYWxpYXMiLAogICAgImFsaWFzR3JheUNvbmZpZyI6IHt9CiAgfQp9Cg=="
+      },
       "id": "v4.cf.alias.create",
       "api_id": "16022",
       "title": "创建别名",
@@ -6480,6 +6428,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "returnObj",
         "row_path": "returnObj",
@@ -6577,23 +6541,15 @@
         ]
       },
       "dangerous": true,
-      "example_response": {
-        "statusCode": 0,
-        "error": "CF_0",
-        "message": "",
-        "returnObj": {
-          "createTime": "2024-06-06T14:01:02.616719195+08:00",
-          "updateTime": "2024-06-06T14:01:02.616719195+08:00",
-          "aliasName": "gray",
-          "versionId": "1",
-          "grayVersionId": "",
-          "grayType": 0,
-          "description": "a gray alias",
-          "aliasGrayConfig": {}
-        }
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAibWVzc2FnZSI6ICIiLAogICJlcnJvciI6ICJDRl8wIiwKICAicmV0dXJuT2JqIjogewogICAgImNyZWF0ZWRBdCI6ICIyMDI0LTA5LTMwVDE2OjIwOjUxLjY0NTUyNSswODowMCIsCiAgICAidXBkYXRlZEF0IjogIjIwMjQtMDktMzBUMTY6Mjg6NDAuODk5MTE2KzA4OjAwIiwKICAgICJjcmVhdG9yIjogMTcyNTAsCiAgICAiZWRpdG9yIjogMTcyNTAsCiAgICAidHJpZ2dlck5hbWUiOiAidHR0dHQiLAogICAgInRyaWdnZXJDb25maWciOiAie1wiY3JvbkV4cHJcIjogXCIqICogKiAqICpcIixcImRhdGFcIjogXCJ7XFxcImtleVxcXCI6XFxcImNoYWNvXFxcIiwgXFxcInZhbHVlXFxcIjpcXFwiZ29vZFxcXCJ9XCJ9IiwKICAgICJ0cmlnZ2VyVHlwZSI6ICJzY2hlZHVsZSIsCiAgICAic3RhdHVzIjogMiwKICAgICJ2ZXJzaW9uIjogIkxBVEVTVCIsCiAgICAicmVnaW9uIjogImJiOWZkYjQyMDU2ZjExZWRhMTYxMDI0MmFjMTEwMDAyIiwKICAgICJmdW5jdGlvbklkIjogMCwKICAgICJ1cmxJbnRlcm5ldCI6ICIiLAogICAgInVybEludHJhbmV0IjogIiIsCiAgICAiaXNWZXJzaW9uIjogdHJ1ZQogIH0KfQo="
+      },
       "id": "v4.cf.trigger.create",
       "api_id": "16023",
       "title": "创建触发器",
@@ -6774,6 +6730,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "returnObj",
         "row_path": "returnObj",
@@ -6931,29 +6903,15 @@
         ]
       },
       "dangerous": true,
-      "example_response": {
-        "statusCode": 0,
-        "message": "",
-        "error": "CF_0",
-        "returnObj": {
-          "createdAt": "2024-09-30T16:20:51.645525+08:00",
-          "updatedAt": "2024-09-30T16:28:40.899116+08:00",
-          "creator": 17250,
-          "editor": 17250,
-          "triggerName": "ttttt",
-          "triggerConfig": "{\"cronExpr\": \"* * * * *\",\"data\": \"{\\\"key\\\":\\\"chaco\\\", \\\"value\\\":\\\"good\\\"}\"}",
-          "triggerType": "schedule",
-          "status": 2,
-          "version": "LATEST",
-          "region": "bb9fdb42056f11eda1610242ac110002",
-          "functionId": 0,
-          "urlInternet": "",
-          "urlIntranet": "",
-          "isVersion": true
-        }
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAiZXJyb3IiOiAiQ0ZfMCIsCiAgIm1lc3NhZ2UiOiAiIiwKICAicmV0dXJuT2JqIjogdHJ1ZQp9Cg=="
+      },
       "id": "v4.cf.trigger.delete",
       "api_id": "16024",
       "title": "删除触发器",
@@ -7041,6 +6999,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "$",
         "row_path": "$",
@@ -7096,14 +7070,15 @@
         ]
       },
       "dangerous": true,
-      "example_response": {
-        "statusCode": 0,
-        "error": "CF_0",
-        "message": "",
-        "returnObj": true
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAiZXJyb3IiOiAiQ0ZfMCIsCiAgIm1lc3NhZ2UiOiAiIiwKICAicmV0dXJuT2JqIjogewogICAgImNyZWF0ZWRBdCI6ICIyMDI0LTA5LTMwVDE2OjIwOjUxLjY0NTUyNSswODowMCIsCiAgICAidXBkYXRlZEF0IjogIjIwMjQtMDktMzBUMTY6Mjg6NDAuODk5MTE2KzA4OjAwIiwKICAgICJjcmVhdG9yIjogMTcyNTAsCiAgICAiZWRpdG9yIjogMTcyNTAsCiAgICAidHJpZ2dlck5hbWUiOiAidHR0dHQiLAogICAgInRyaWdnZXJDb25maWciOiAie1wiZGF0YVwiOlwiXCIsXCJjcm9uRXhwclwiOlwiKi8zICogKiAqICogKlwifSIsCiAgICAidHJpZ2dlclR5cGUiOiAic2NoZWR1bGUiLAogICAgInN0YXR1cyI6IDIsCiAgICAidmVyc2lvbiI6ICJMQVRFU1QiLAogICAgInJlZ2lvbiI6ICJiYjlmZGI0MjA1NmYxMWVkYTE2MTAyNDJhYzExMDAwMiIsCiAgICAiZnVuY3Rpb25JZCI6IDAsCiAgICAidXJsSW50ZXJuZXQiOiAiIiwKICAgICJ1cmxJbnRyYW5ldCI6ICIiLAogICAgImlzVmVyc2lvbiI6IHRydWUKICB9Cn0K"
+      },
       "id": "v4.cf.trigger.show",
       "api_id": "16025",
       "title": "获取触发器",
@@ -7191,6 +7166,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "returnObj",
         "row_path": "returnObj",
@@ -7348,29 +7339,15 @@
         ]
       },
       "dangerous": false,
-      "example_response": {
-        "statusCode": 0,
-        "error": "CF_0",
-        "message": "",
-        "returnObj": {
-          "createdAt": "2024-09-30T16:20:51.645525+08:00",
-          "updatedAt": "2024-09-30T16:28:40.899116+08:00",
-          "creator": 17250,
-          "editor": 17250,
-          "triggerName": "ttttt",
-          "triggerConfig": "{\"data\":\"\",\"cronExpr\":\"*/3 * * * * *\"}",
-          "triggerType": "schedule",
-          "status": 2,
-          "version": "LATEST",
-          "region": "bb9fdb42056f11eda1610242ac110002",
-          "functionId": 0,
-          "urlInternet": "",
-          "urlIntranet": "",
-          "isVersion": true
-        }
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAiZXJyb3IiOiAiQ0ZfMCIsCiAgIm1lc3NhZ2UiOiAiIiwKICAicmV0dXJuT2JqIjogewogICAgImRhdGEiOiBbCiAgICAgIHsKICAgICAgICAiY3JlYXRlZEF0IjogIjIwMjQtMDktMzBUMTY6MjA6NTEuNjQ1NTI1KzA4OjAwIiwKICAgICAgICAidXBkYXRlZEF0IjogIjIwMjQtMDktMzBUMTY6Mjg6NDAuODk5MTE2KzA4OjAwIiwKICAgICAgICAiY3JlYXRvciI6IDE3MjUwLAogICAgICAgICJlZGl0b3IiOiAxNzI1MCwKICAgICAgICAidHJpZ2dlck5hbWUiOiAidHR0dHQiLAogICAgICAgICJ0cmlnZ2VyQ29uZmlnIjogIntcImRhdGFcIjpcIlwiLFwiY3JvbkV4cHJcIjpcIiovMyAqICogKiAqICpcIn0iLAogICAgICAgICJ0cmlnZ2VyVHlwZSI6ICJzY2hlZHVsZSIsCiAgICAgICAgInN0YXR1cyI6IDIsCiAgICAgICAgInZlcnNpb24iOiAiTEFURVNUIiwKICAgICAgICAicmVnaW9uIjogImJiOWZkYjQyMDU2ZjExZWRhMTYxMDI0MmFjMTEwMDAyIiwKICAgICAgICAiZnVuY3Rpb25JZCI6IDAsCiAgICAgICAgInVybEludGVybmV0IjogIiIsCiAgICAgICAgInVybEludHJhbmV0IjogIiIsCiAgICAgICAgImlzVmVyc2lvbiI6IHRydWUKICAgICAgfSwKICAgICAgewogICAgICAgICJjcmVhdGVkQXQiOiAiMjAyNC0wOS0zMFQxNjoyMDo1MS42NDU1MjUrMDg6MDAiLAogICAgICAgICJ1cGRhdGVkQXQiOiAiMjAyNC0wOS0zMFQxNjoyODo0MC44OTkxMTYrMDg6MDAiLAogICAgICAgICJjcmVhdG9yIjogMTcyNTAsCiAgICAgICAgImVkaXRvciI6IDE3MjUwLAogICAgICAgICJ0cmlnZ2VyTmFtZSI6ICJ0dHR0dCIsCiAgICAgICAgInRyaWdnZXJDb25maWciOiAie1wiZGF0YVwiOlwiXCIsXCJjcm9uRXhwclwiOlwiKi8zICogKiAqICogKlwifSIsCiAgICAgICAgInRyaWdnZXJUeXBlIjogInNjaGVkdWxlIiwKICAgICAgICAic3RhdHVzIjogMiwKICAgICAgICAidmVyc2lvbiI6ICJMQVRFU1QiLAogICAgICAgICJyZWdpb24iOiAiYmI5ZmRiNDIwNTZmMTFlZGExNjEwMjQyYWMxMTAwMDIiLAogICAgICAgICJmdW5jdGlvbklkIjogMCwKICAgICAgICAidXJsSW50ZXJuZXQiOiAiIiwKICAgICAgICAidXJsSW50cmFuZXQiOiAiIiwKICAgICAgICAiaXNWZXJzaW9uIjogdHJ1ZQogICAgICB9CiAgICBdLAogICAgInBhZ2luYXRpb24iOiB7CiAgICAgICJwYWdlSW5kZXgiOiAxLAogICAgICAicGFnZVNpemUiOiAxMCwKICAgICAgInRvdGFsIjogMgogICAgfQogIH0KfQo="
+      },
       "id": "v4.cf.trigger.list",
       "api_id": "16026",
       "title": "列出触发器",
@@ -7520,6 +7497,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "returnObj.data",
         "row_path": "returnObj.data",
@@ -7676,54 +7669,15 @@
         ]
       },
       "dangerous": false,
-      "example_response": {
-        "statusCode": 0,
-        "error": "CF_0",
-        "message": "",
-        "returnObj": {
-          "data": [
-            {
-              "createdAt": "2024-09-30T16:20:51.645525+08:00",
-              "updatedAt": "2024-09-30T16:28:40.899116+08:00",
-              "creator": 17250,
-              "editor": 17250,
-              "triggerName": "ttttt",
-              "triggerConfig": "{\"data\":\"\",\"cronExpr\":\"*/3 * * * * *\"}",
-              "triggerType": "schedule",
-              "status": 2,
-              "version": "LATEST",
-              "region": "bb9fdb42056f11eda1610242ac110002",
-              "functionId": 0,
-              "urlInternet": "",
-              "urlIntranet": "",
-              "isVersion": true
-            },
-            {
-              "createdAt": "2024-09-30T16:20:51.645525+08:00",
-              "updatedAt": "2024-09-30T16:28:40.899116+08:00",
-              "creator": 17250,
-              "editor": 17250,
-              "triggerName": "ttttt",
-              "triggerConfig": "{\"data\":\"\",\"cronExpr\":\"*/3 * * * * *\"}",
-              "triggerType": "schedule",
-              "status": 2,
-              "version": "LATEST",
-              "region": "bb9fdb42056f11eda1610242ac110002",
-              "functionId": 0,
-              "urlInternet": "",
-              "urlIntranet": "",
-              "isVersion": true
-            }
-          ],
-          "pagination": {
-            "pageIndex": 1,
-            "pageSize": 10,
-            "total": 2
-          }
-        }
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAiZXJyb3IiOiAiQ0ZfMCIsCiAgIm1lc3NhZ2UiOiAiIiwKICAicmV0dXJuT2JqIjogewogICAgImNyZWF0ZWRBdCI6ICIyMDI0LTA5LTMwVDE2OjIwOjUxLjY0NTUyNSswODowMCIsCiAgICAidXBkYXRlZEF0IjogIjIwMjQtMDktMzBUMTY6Mjg6NDAuODk5MTE2KzA4OjAwIiwKICAgICJjcmVhdG9yIjogMTcyNTAsCiAgICAiZWRpdG9yIjogMTcyNTAsCiAgICAidHJpZ2dlck5hbWUiOiAidHR0dHQiLAogICAgInRyaWdnZXJDb25maWciOiAie1wiY3JvbkV4cHJcIjogXCIqICogKiAqICpcIixcImRhdGFcIjogXCJ7XFxcImtleVxcXCI6XFxcImNoYWNvXFxcIiwgXFxcInZhbHVlXFxcIjpcXFwiZ29vZFxcXCJ9XCJ9IiwKICAgICJ0cmlnZ2VyVHlwZSI6ICJzY2hlZHVsZSIsCiAgICAic3RhdHVzIjogMiwKICAgICJ2ZXJzaW9uIjogIkxBVEVTVCIsCiAgICAicmVnaW9uIjogImJiOWZkYjQyMDU2ZjExZWRhMTYxMDI0MmFjMTEwMDAyIiwKICAgICJmdW5jdGlvbklkIjogMCwKICAgICJ1cmxJbnRlcm5ldCI6ICIiLAogICAgInVybEludHJhbmV0IjogIiIsCiAgICAiaXNWZXJzaW9uIjogdHJ1ZQogIH0KfQo="
+      },
       "id": "v4.cf.trigger.update",
       "api_id": "16027",
       "title": "更新触发器",
@@ -7874,6 +7828,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "returnObj",
         "row_path": "returnObj",
@@ -8031,29 +8001,15 @@
         ]
       },
       "dangerous": true,
-      "example_response": {
-        "statusCode": 0,
-        "error": "CF_0",
-        "message": "",
-        "returnObj": {
-          "createdAt": "2024-09-30T16:20:51.645525+08:00",
-          "updatedAt": "2024-09-30T16:28:40.899116+08:00",
-          "creator": 17250,
-          "editor": 17250,
-          "triggerName": "ttttt",
-          "triggerConfig": "{\"cronExpr\": \"* * * * *\",\"data\": \"{\\\"key\\\":\\\"chaco\\\", \\\"value\\\":\\\"good\\\"}\"}",
-          "triggerType": "schedule",
-          "status": 2,
-          "version": "LATEST",
-          "region": "bb9fdb42056f11eda1610242ac110002",
-          "functionId": 0,
-          "urlInternet": "",
-          "urlIntranet": "",
-          "isVersion": true
-        }
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAiZXJyb3IiOiAiQ0ZfMCIsCiAgIm1lc3NhZ2UiOiAiIgp9Cg=="
+      },
       "id": "v4.cf.async-config.delete",
       "api_id": "16028",
       "title": "删除异步配置",
@@ -8140,6 +8096,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "$",
         "row_path": "$",
@@ -8184,13 +8156,15 @@
         ]
       },
       "dangerous": true,
-      "example_response": {
-        "statusCode": 0,
-        "error": "CF_0",
-        "message": ""
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAiZXJyb3IiOiAiQ0ZfMCIsCiAgIm1lc3NhZ2UiOiAiIiwKICAicmV0dXJuT2JqIjogewogICAgImFzeW5jVGFzayI6IHRydWUsCiAgICAibWF4QXN5bmNSZXRyeUF0dGVtcHRzIjogMCwKICAgICJtYXhBc3luY0V2ZW50QWdlSW5TZWNvbmRzIjogNjAsCiAgICAiZGVzdGluYXRpb25Db25maWciOiB7CiAgICAgICJvblN1Y2Nlc3MiOiB7CiAgICAgICAgInN2YyI6ICJmYyIsCiAgICAgICAgIm5hbWUiOiAibXktb3RoZXItZnVuYyIsCiAgICAgICAgImZsYWciOiAidmVyc2lvbiIsCiAgICAgICAgImJ5bmFtZSI6ICJMQVRFU1QiLAogICAgICAgICJrc3ZjIjogIm15LW90aGVyLWZ1bmMteHh4eCIKICAgICAgfSwKICAgICAgIm9uRmFpbHVyZSI6IHsKICAgICAgICAic3ZjIjogImZjIiwKICAgICAgICAibmFtZSI6ICJteS1vdGhlci1mdW5jIiwKICAgICAgICAiZmxhZyI6ICJ2ZXJzaW9uIiwKICAgICAgICAiYnluYW1lIjogIkxBVEVTVCIsCiAgICAgICAgImtzdmMiOiAibXktb3RoZXItZnVuYy14eHh4IgogICAgICB9CiAgICB9CiAgfQp9Cg=="
+      },
       "id": "v4.cf.async-config.show",
       "api_id": "16029",
       "title": "获取异步配置",
@@ -8277,6 +8251,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "returnObj",
         "row_path": "returnObj",
@@ -8331,34 +8321,15 @@
         ]
       },
       "dangerous": false,
-      "example_response": {
-        "statusCode": 0,
-        "error": "CF_0",
-        "message": "",
-        "returnObj": {
-          "asyncTask": true,
-          "maxAsyncRetryAttempts": 0,
-          "maxAsyncEventAgeInSeconds": 60,
-          "destinationConfig": {
-            "onSuccess": {
-              "svc": "fc",
-              "name": "my-other-func",
-              "flag": "version",
-              "byname": "LATEST",
-              "ksvc": "my-other-func-xxxx"
-            },
-            "onFailure": {
-              "svc": "fc",
-              "name": "my-other-func",
-              "flag": "version",
-              "byname": "LATEST",
-              "ksvc": "my-other-func-xxxx"
-            }
-          }
-        }
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAiZXJyb3IiOiAiQ0ZfMCIsCiAgIm1lc3NhZ2UiOiAiIiwKICAicmV0dXJuT2JqIjogewogICAgImRhdGEiOiBbCiAgICAgIHsKICAgICAgICAiYXN5bmNUYXNrIjogdHJ1ZSwKICAgICAgICAiZGVzdGluYXRpb25Db25maWciOiB7CiAgICAgICAgICAib25TdWNjZXNzIjogewogICAgICAgICAgICAic3ZjIjogImZjIiwKICAgICAgICAgICAgIm5hbWUiOiAibXktb3RoZXItZnVuYyIsCiAgICAgICAgICAgICJmbGFnIjogInZlcnNpb24iLAogICAgICAgICAgICAiYnluYW1lIjogIkxBVEVTVCIsCiAgICAgICAgICAgICJrc3ZjIjogIm15LW90aGVyLWZ1bmMteHh4eCIKICAgICAgICAgIH0sCiAgICAgICAgICAib25GYWlsdXJlIjogewogICAgICAgICAgICAic3ZjIjogImZjIiwKICAgICAgICAgICAgIm5hbWUiOiAibXktb3RoZXItZnVuYyIsCiAgICAgICAgICAgICJmbGFnIjogInZlcnNpb24iLAogICAgICAgICAgICAiYnluYW1lIjogIkxBVEVTVCIsCiAgICAgICAgICAgICJrc3ZjIjogIm15LW90aGVyLWZ1bmMteHh4eCIKICAgICAgICAgIH0KICAgICAgICB9LAogICAgICAgICJmdW5jdGlvbk5hbWUiOiAibXktZnVuYyIsCiAgICAgICAgIm1heEFzeW5jRXZlbnRBZ2VJblNlY29uZHMiOiA2MCwKICAgICAgICAibWF4QXN5bmNSZXRyeUF0dGVtcHRzIjogMCwKICAgICAgICAicXVhbGlmaWVyIjogIkxBVEVTVCIKICAgICAgfQogICAgXSwKICAgICJwYWdpbmF0aW9uIjogewogICAgICAicGFnZUluZGV4IjogMSwKICAgICAgInBhZ2VTaXplIjogNTAsCiAgICAgICJ0b3RhbCI6IDEKICAgIH0KICB9Cn0K"
+      },
       "id": "v4.cf.async-config.list",
       "api_id": "16030",
       "title": "列出函数异步配置",
@@ -8465,6 +8436,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "returnObj.data",
         "row_path": "returnObj.data",
@@ -8540,45 +8527,15 @@
         ]
       },
       "dangerous": false,
-      "example_response": {
-        "statusCode": 0,
-        "error": "CF_0",
-        "message": "",
-        "returnObj": {
-          "data": [
-            {
-              "asyncTask": true,
-              "destinationConfig": {
-                "onSuccess": {
-                  "svc": "fc",
-                  "name": "my-other-func",
-                  "flag": "version",
-                  "byname": "LATEST",
-                  "ksvc": "my-other-func-xxxx"
-                },
-                "onFailure": {
-                  "svc": "fc",
-                  "name": "my-other-func",
-                  "flag": "version",
-                  "byname": "LATEST",
-                  "ksvc": "my-other-func-xxxx"
-                }
-              },
-              "functionName": "my-func",
-              "maxAsyncEventAgeInSeconds": 60,
-              "maxAsyncRetryAttempts": 0,
-              "qualifier": "LATEST"
-            }
-          ],
-          "pagination": {
-            "pageIndex": 1,
-            "pageSize": 50,
-            "total": 1
-          }
-        }
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAiZXJyb3IiOiAiQ0ZfMCIsCiAgIm1lc3NhZ2UiOiAiIiwKICAicmV0dXJuT2JqIjogdHJ1ZQp9Cg=="
+      },
       "id": "v4.cf.async-config.set",
       "api_id": "16031",
       "title": "设置函数异步配置",
@@ -8764,6 +8721,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "$",
         "row_path": "$",
@@ -8818,14 +8791,15 @@
         ]
       },
       "dangerous": true,
-      "example_response": {
-        "statusCode": 0,
-        "error": "CF_0",
-        "message": "",
-        "returnObj": true
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAibWVzc2FnZSI6ICIiLAogICJyZXR1cm5PYmoiOiB7CiAgICAiYWNsIjogMCwKICAgICJjb2RlIjogewogICAgICAib3NzQnVja2V0TmFtZSI6ICJ0ZXN0LWJ1Y2tldCIsCiAgICAgICJvc3NPYmplY3ROYW1lIjogInRlc3Qtb2JqZWN0L3Rlc3QtY29udGVudCIsCiAgICAgICJzbmFwc2hvdE9zc09iamVjdE5hbWUiOiAiIgogICAgfSwKICAgICJjb2RlQ2hlY2tzdW0iOiAiXCJjM2JhZTU3YWU1NjY0OGIzNGU2NjIwZGE2NWYxMDkxMlwiIiwKICAgICJjb2Rlc2l6ZSI6IDEwMDAwMDAsCiAgICAiY29tcGF0aWJsZVJ1bnRpbWUiOiBbInB5dGhvbjMuMTAiLCAicHl0aG9uMy45Il0sCiAgICAiY3JlYXRlVGltZSI6ICIyMDAwLTAxLTExVDEyOjAwOjAwLjAwMDArMDg6MDAiLAogICAgImRlc2NyaXB0aW9uIjogIui/meaYr+S4gOS4quWxgueJiOacrCIsCiAgICAibGF5ZXJOYW1lIjogInRlc3QtbGF5ZXIiLAogICAgInZlcnNpb24iOiAxLAogICAgImN0cm4iOiAiY3RybjpjZjoyMDAwMDAwMDIzNjg6dGVzdFRlbmFudDEyMzQ1NjpsYXllcnMvdGVzdC1sYXllci92ZXJzaW9ucy8xIgogIH0KfQo="
+      },
       "id": "v4.cf.layer-version.create",
       "api_id": "16032",
       "title": "创建层版本",
@@ -8959,6 +8933,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "returnObj",
         "row_path": "returnObj",
@@ -9076,31 +9066,15 @@
         ]
       },
       "dangerous": true,
-      "example_response": {
-        "statusCode": 0,
-        "message": "",
-        "returnObj": {
-          "acl": 0,
-          "code": {
-            "ossBucketName": "test-bucket",
-            "ossObjectName": "test-object/test-content",
-            "snapshotOssObjectName": ""
-          },
-          "codeChecksum": "\"c3bae57ae56648b34e6620da65f10912\"",
-          "codesize": 1000000,
-          "compatibleRuntime": [
-            "python3.10",
-            "python3.9"
-          ],
-          "createTime": "2000-01-11T12:00:00.0000+08:00",
-          "description": "这是一个层版本",
-          "layerName": "test-layer",
-          "version": 1,
-          "ctrn": "ctrn:cf:200000002368:testTenant123456:layers/test-layer/versions/1"
-        }
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAibWVzc2FnZSI6ICIiCn0K"
+      },
       "id": "v4.cf.layer-version.delete",
       "api_id": "16033",
       "title": "删除层版本",
@@ -9188,6 +9162,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "$",
         "row_path": "$",
@@ -9232,12 +9222,15 @@
         ]
       },
       "dangerous": true,
-      "example_response": {
-        "statusCode": 0,
-        "message": ""
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAibWVzc2FnZSI6ICIiLAogICJyZXR1cm5PYmoiOiB7CiAgICAiYWNsIjogMCwKICAgICJyZWdpb24iOiAiYmI5ZmRiNDIwNTZmMTFlZGExNjEwMjQyYWMxMTAwMDIiLAogICAgImNvZGUiOiB7CiAgICAgICJvc3NCdWNrZXROYW1lIjogImZhYXMtZ3JleSIsCiAgICAgICJvc3NPYmplY3ROYW1lIjogImxheWVyLzcwMDAvNGQ0MjI2MTUtZmRhMC00YWRlLWFjMjgtZGEyODJjYjE0YzFiIiwKICAgICAgInNuYXBzaG90T3NzT2JqZWN0TmFtZSI6ICIiCiAgICB9LAogICAgImNvZGVDaGVja3N1bSI6ICJcIjJiMTBkMjE5MWI5ZmJmOTg0MTQ4ZDY3OGVmMWRmMDBlXCIiLAogICAgImNvZGVTaXplIjogNTM3LAogICAgImNvbXBhdGlibGVSdW50aW1lIjogWyJweXRob24zLjEwIl0sCiAgICAiY3JlYXRlVGltZSI6ICIyMDI0LTEwLTA4VDE3OjI2OjM4LjMzOTU2OCswODowMCIsCiAgICAiZGVzY3JpcHRpb24iOiAidGVzdCIsCiAgICAiaW1hZ2VOYW1lIjogImZhYXMvNzAwMF9PcGVuQXBpdGVzdDoxIiwKICAgICJsYXllck5hbWUiOiAiT3BlbkFwaXRlc3QiLAogICAgImxpY2Vuc2UiOiAiIiwKICAgICJ2ZXJzaW9uIjogMSwKICAgICJjdHJuIjogImN0cm46Y2Y6YmI5ZmRiNDIwNTZmMTFlZGExNjEwMjQyYWMxMTAwMDI6NWYwZmNmMjE3ZjE3NGM2Y2E4Mzc3MDFmOTU0ZmI5MDI6bGF5ZXJzL09wZW5BcGl0ZXN0L3ZlcnNpb25zLzEiLAogICAgInRlbmFudElkIjogNzAwMCwKICAgICJidWlsZFN0YXR1cyI6IGZhbHNlCiAgfQp9Cg=="
+      },
       "id": "v4.cf.layer-version.show",
       "api_id": "16034",
       "title": "获取层版本",
@@ -9325,6 +9318,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "returnObj",
         "row_path": "returnObj",
@@ -9442,35 +9451,15 @@
         ]
       },
       "dangerous": false,
-      "example_response": {
-        "statusCode": 0,
-        "message": "",
-        "returnObj": {
-          "acl": 0,
-          "region": "bb9fdb42056f11eda1610242ac110002",
-          "code": {
-            "ossBucketName": "faas-grey",
-            "ossObjectName": "layer/7000/4d422615-fda0-4ade-ac28-da282cb14c1b",
-            "snapshotOssObjectName": ""
-          },
-          "codeChecksum": "\"2b10d2191b9fbf984148d678ef1df00e\"",
-          "codeSize": 537,
-          "compatibleRuntime": [
-            "python3.10"
-          ],
-          "createTime": "2024-10-08T17:26:38.339568+08:00",
-          "description": "test",
-          "imageName": "faas/7000_OpenApitest:1",
-          "layerName": "OpenApitest",
-          "license": "",
-          "version": 1,
-          "ctrn": "ctrn:cf:bb9fdb42056f11eda1610242ac110002:5f0fcf217f174c6ca837701f954fb902:layers/OpenApitest/versions/1",
-          "tenantId": 7000,
-          "buildStatus": false
-        }
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAibWVzc2FnZSI6ICIiLAogICJyZXR1cm5PYmoiOiB7CiAgICAiYWNsIjogMCwKICAgICJyZWdpb24iOiAiYmI5ZmRiNDIwNTZmMTFlZGExNjEwMjQyYWMxMTAwMDIiLAogICAgImNvZGUiOiB7CiAgICAgICJvc3NCdWNrZXROYW1lIjogImZhYXMtZ3JleSIsCiAgICAgICJvc3NPYmplY3ROYW1lIjogImxheWVyLzcwMDAvNGQ0MjI2MTUtZmRhMC00YWRlLWFjMjgtZGEyODJjYjE0YzFiIiwKICAgICAgInNuYXBzaG90T3NzT2JqZWN0TmFtZSI6ICIiCiAgICB9LAogICAgImNvZGVDaGVja3N1bSI6ICJcIjJiMTBkMjE5MWI5ZmJmOTg0MTQ4ZDY3OGVmMWRmMDBlXCIiLAogICAgImNvZGVTaXplIjogNTM3LAogICAgImNvbXBhdGlibGVSdW50aW1lIjogWyJweXRob24zLjEwIl0sCiAgICAiY3JlYXRlVGltZSI6ICIyMDI0LTEwLTA4VDE3OjI2OjM4LjMzOTU2OCswODowMCIsCiAgICAiZGVzY3JpcHRpb24iOiAidGVzdCIsCiAgICAiaW1hZ2VOYW1lIjogImZhYXMvNzAwMF9PcGVuQXBpdGVzdDoxIiwKICAgICJsYXllck5hbWUiOiAiT3BlbkFwaXRlc3QiLAogICAgImxpY2Vuc2UiOiAiIiwKICAgICJ2ZXJzaW9uIjogMSwKICAgICJjdHJuIjogImN0cm46Y2Y6YmI5ZmRiNDIwNTZmMTFlZGExNjEwMjQyYWMxMTAwMDI6NWYwZmNmMjE3ZjE3NGM2Y2E4Mzc3MDFmOTU0ZmI5MDI6bGF5ZXJzL09wZW5BcGl0ZXN0L3ZlcnNpb25zLzEiLAogICAgInRlbmFudElkIjogNzAwMCwKICAgICJidWlsZFN0YXR1cyI6IGZhbHNlCiAgfQp9Cg=="
+      },
       "id": "v4.cf.layer-version.list",
       "api_id": "16035",
       "title": "列出层版本",
@@ -9536,6 +9525,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "returnObj",
         "row_path": "returnObj",
@@ -9653,35 +9658,15 @@
         ]
       },
       "dangerous": false,
-      "example_response": {
-        "statusCode": 0,
-        "message": "",
-        "returnObj": {
-          "acl": 0,
-          "region": "bb9fdb42056f11eda1610242ac110002",
-          "code": {
-            "ossBucketName": "faas-grey",
-            "ossObjectName": "layer/7000/4d422615-fda0-4ade-ac28-da282cb14c1b",
-            "snapshotOssObjectName": ""
-          },
-          "codeChecksum": "\"2b10d2191b9fbf984148d678ef1df00e\"",
-          "codeSize": 537,
-          "compatibleRuntime": [
-            "python3.10"
-          ],
-          "createTime": "2024-10-08T17:26:38.339568+08:00",
-          "description": "test",
-          "imageName": "faas/7000_OpenApitest:1",
-          "layerName": "OpenApitest",
-          "license": "",
-          "version": 1,
-          "ctrn": "ctrn:cf:bb9fdb42056f11eda1610242ac110002:5f0fcf217f174c6ca837701f954fb902:layers/OpenApitest/versions/1",
-          "tenantId": 7000,
-          "buildStatus": false
-        }
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAibWVzc2FnZSI6ICIiLAogICJyZXR1cm5PYmoiOiB7CiAgICAiZGF0YSI6IFsKICAgICAgewogICAgICAgICJhY2wiOiAwLAogICAgICAgICJyZWdpb24iOiAiYmI5ZmRiNDIwNTZmMTFlZGExNjEwMjQyYWMxMTAwMDIiLAogICAgICAgICJjb2RlIjogewogICAgICAgICAgIm9zc0J1Y2tldE5hbWUiOiAiZmFhcy1ncmV5IiwKICAgICAgICAgICJvc3NPYmplY3ROYW1lIjogImxheWVyLzcwMDAvNGQ0MjI2MTUtZmRhMC00YWRlLWFjMjgtZGEyODJjYjE0YzFiIgogICAgICAgIH0sCiAgICAgICAgImNvZGVDaGVja3N1bSI6ICJcIjJiMTBkMjE5MWI5ZmJmOTg0MTQ4ZDY3OGVmMWRmMDBlXCIiLAogICAgICAgICJjb2RlU2l6ZSI6IDUzNywKICAgICAgICAiY29tcGF0aWJsZVJ1bnRpbWUiOiBbInB5dGhvbjMuMTAiXSwKICAgICAgICAiY3JlYXRlVGltZSI6ICIyMDI0LTEwLTA4VDE3OjI2OjM4LjMzOTU2OCswODowMCIsCiAgICAgICAgImRlc2NyaXB0aW9uIjogInRlc3QiLAogICAgICAgICJpbWFnZU5hbWUiOiAiZmFhcy83MDAwX09wZW5BcGl0ZXN0OjEiLAogICAgICAgICJsYXllck5hbWUiOiAiT3BlbkFwaXRlc3QiLAogICAgICAgICJsaWNlbnNlIjogIiIsCiAgICAgICAgInZlcnNpb24iOiAxLAogICAgICAgICJjdHJuIjogImN0cm46Y2Y6YmI5ZmRiNDIwNTZmMTFlZGExNjEwMjQyYWMxMTAwMDI6NWYwZmNmMjE3ZjE3NGM2Y2E4Mzc3MDFmOTU0ZmI5MDI6bGF5ZXJzL09wZW5BcGl0ZXN0L3ZlcnNpb25zLzEiLAogICAgICAgICJ0ZW5hbnRJZCI6IDcwMDAKICAgICAgfSwKICAgICAgewogICAgICAgICJhY2wiOiAwLAogICAgICAgICJyZWdpb24iOiAiYmI5ZmRiNDIwNTZmMTFlZGExNjEwMjQyYWMxMTAwMDIiLAogICAgICAgICJjb2RlIjogewogICAgICAgICAgIm9zc0J1Y2tldE5hbWUiOiAiZmFhcy1ncmV5IiwKICAgICAgICAgICJvc3NPYmplY3ROYW1lIjogImxheWVyLzcwMDAvMjc0YzIxODAtMDNmYi00YWU4LWIwNzYtZTNhODJkZWRkMThhIgogICAgICAgIH0sCiAgICAgICAgImNvZGVDaGVja3N1bSI6ICJcIjBkMzEyNzVjNjFjNjRlZTUxYTZjYTlhM2JiZmZiZjIxXCIiLAogICAgICAgICJjb2RlU2l6ZSI6IDI5NzE5Mzc5LAogICAgICAgICJjb21wYXRpYmxlUnVudGltZSI6IFsiamF2YTExIl0sCiAgICAgICAgImNyZWF0ZVRpbWUiOiAiMjAyNC0wOS0yNlQyMDoxNjozNi43NDI5NDQrMDg6MDAiLAogICAgICAgICJkZXNjcmlwdGlvbiI6ICJoZWRkZmRmIiwKICAgICAgICAiaW1hZ2VOYW1lIjogImZhYXMvNzAwMF9kZnNmZHM6MSIsCiAgICAgICAgImxheWVyTmFtZSI6ICJkZnNmZHMiLAogICAgICAgICJsaWNlbnNlIjogIiIsCiAgICAgICAgInZlcnNpb24iOiAxLAogICAgICAgICJjdHJuIjogImN0cm46Y2Y6YmI5ZmRiNDIwNTZmMTFlZGExNjEwMjQyYWMxMTAwMDI6NWYwZmNmMjE3ZjE3NGM2Y2E4Mzc3MDFmOTU0ZmI5MDI6bGF5ZXJzL2Rmc2Zkcy92ZXJzaW9ucy8xIiwKICAgICAgICAidGVuYW50SWQiOiA3MDAwCiAgICAgIH0KICAgIF0sCiAgICAicGFnaW5hdGlvbiI6IHsKICAgICAgInBhZ2VJbmRleCI6IDEsCiAgICAgICJwYWdlU2l6ZSI6IDEwLAogICAgICAidG90YWwiOiAyCiAgICB9CiAgfQp9Cg=="
+      },
       "id": "v4.cf.layer.list",
       "api_id": "16036",
       "title": "列出层",
@@ -9851,6 +9836,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "returnObj",
         "row_path": "returnObj",
@@ -9988,63 +9989,15 @@
         ]
       },
       "dangerous": false,
-      "example_response": {
-        "statusCode": 0,
-        "message": "",
-        "returnObj": {
-          "data": [
-            {
-              "acl": 0,
-              "region": "bb9fdb42056f11eda1610242ac110002",
-              "code": {
-                "ossBucketName": "faas-grey",
-                "ossObjectName": "layer/7000/4d422615-fda0-4ade-ac28-da282cb14c1b"
-              },
-              "codeChecksum": "\"2b10d2191b9fbf984148d678ef1df00e\"",
-              "codeSize": 537,
-              "compatibleRuntime": [
-                "python3.10"
-              ],
-              "createTime": "2024-10-08T17:26:38.339568+08:00",
-              "description": "test",
-              "imageName": "faas/7000_OpenApitest:1",
-              "layerName": "OpenApitest",
-              "license": "",
-              "version": 1,
-              "ctrn": "ctrn:cf:bb9fdb42056f11eda1610242ac110002:5f0fcf217f174c6ca837701f954fb902:layers/OpenApitest/versions/1",
-              "tenantId": 7000
-            },
-            {
-              "acl": 0,
-              "region": "bb9fdb42056f11eda1610242ac110002",
-              "code": {
-                "ossBucketName": "faas-grey",
-                "ossObjectName": "layer/7000/274c2180-03fb-4ae8-b076-e3a82dedd18a"
-              },
-              "codeChecksum": "\"0d31275c61c64ee51a6ca9a3bbffbf21\"",
-              "codeSize": 29719379,
-              "compatibleRuntime": [
-                "java11"
-              ],
-              "createTime": "2024-09-26T20:16:36.742944+08:00",
-              "description": "heddfdf",
-              "imageName": "faas/7000_dfsfds:1",
-              "layerName": "dfsfds",
-              "license": "",
-              "version": 1,
-              "ctrn": "ctrn:cf:bb9fdb42056f11eda1610242ac110002:5f0fcf217f174c6ca837701f954fb902:layers/dfsfds/versions/1",
-              "tenantId": 7000
-            }
-          ],
-          "pagination": {
-            "pageIndex": 1,
-            "pageSize": 10,
-            "total": 2
-          }
-        }
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAibWVzc2FnZSI6ICIiCn0K"
+      },
       "id": "v4.cf.layer.set-access",
       "api_id": "16037",
       "title": "设置层访问权限",
@@ -10131,6 +10084,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "$",
         "row_path": "$",
@@ -10175,12 +10144,15 @@
         ]
       },
       "dangerous": true,
-      "example_response": {
-        "statusCode": 0,
-        "message": ""
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAiY29kZSI6ICJDRl8wIiwKICAibWVzc2FnZSI6ICIiLAogICJyZXR1cm5PYmoiOiB7CiAgICAiZGF0YSI6IFsKICAgICAgewogICAgICAgICJkdXJhdGlvbk1TIjogNjczNjI0NTAsCiAgICAgICAgImZ1bmN0aW9uTmFtZSI6ICJweTMtaHR0cCIsCiAgICAgICAgImluc3RhbmNlSUQiOiAiNzEwYWRlNTUtMWZhNC00NTgwLWI3NDAtZGFlNjQwOWI5MzdjIiwKICAgICAgICAicmV2aXNpb24iOiAicHkzLWh0dHAtbWFoc3V2b21uaC0wMDAxOSIsCiAgICAgICAgImxhdGVzdFJldmlzaW9uIjogdHJ1ZSwKICAgICAgICAiaXBBZGRyZXNzIjogIjE3Mi4xNi4yNDAuODAiLAogICAgICAgICJxdWFsaWZpZXIiOiAiTEFURVNUIiwKICAgICAgICAidmVyc2lvbiI6ICIiLAogICAgICAgICJzdGFydFRpbWUiOiAxNzI3MjU0OTQ0MDAwLAogICAgICAgICJzdGF0dXMiOiAiUnVubmluZyIKICAgICAgfQogICAgXSwKICAgICJwYWdpbmF0aW9uIjogewogICAgICAicGFnZUluZGV4IjogMSwKICAgICAgInBhZ2VTaXplIjogMTAsCiAgICAgICJ0b3RhbCI6IDEKICAgIH0KICB9Cn0K"
+      },
       "id": "v4.cf.function-instance.list",
       "api_id": "16038",
       "title": "列出函数实例",
@@ -10328,6 +10300,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "returnObj.data",
         "row_path": "returnObj.data",
@@ -10444,34 +10432,15 @@
         ]
       },
       "dangerous": false,
-      "example_response": {
-        "statusCode": 0,
-        "code": "CF_0",
-        "message": "",
-        "returnObj": {
-          "data": [
-            {
-              "durationMS": 67362450,
-              "functionName": "py3-http",
-              "instanceID": "710ade55-1fa4-4580-b740-dae6409b937c",
-              "revision": "py3-http-mahsuvomnh-00019",
-              "latestRevision": true,
-              "ipAddress": "172.16.240.80",
-              "qualifier": "LATEST",
-              "version": "",
-              "startTime": 1727254944000,
-              "status": "Running"
-            }
-          ],
-          "pagination": {
-            "pageIndex": 1,
-            "pageSize": 10,
-            "total": 1
-          }
-        }
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAiY29kZSI6ICJDRl8wIiwKICAibWVzc2FnZSI6ICIiLAogICJyZXR1cm5PYmoiOiBbImFhZmVmZS1lZmVmZS1lZmVmIl0KfQo="
+      },
       "id": "v4.cf.vpc-binding.list",
       "api_id": "16039",
       "title": "列出VPC绑定配置",
@@ -10537,6 +10506,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "$",
         "row_path": "$",
@@ -10591,16 +10576,15 @@
         ]
       },
       "dangerous": false,
-      "example_response": {
-        "statusCode": 0,
-        "code": "CF_0",
-        "message": "",
-        "returnObj": [
-          "aafefe-efefe-efef"
-        ]
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAiZXJyb3IiOiAiQ0ZfMCIsCiAgIm1lc3NhZ2UiOiAiIiwKICAicmV0dXJuT2JqIjogewogICAgInRhc2tJZCI6ICIxLTY2NTdmNTAxLTE1N2ViODE0LWMxNWNiZDA1OTU0MSIsCiAgICAidGFza1BheWxvYWQiOiAie1xuICAgIFwia2V5MVwiOiBcInZhbHVlMVwiLFxuICAgIFwia2V5MlwiOiBcInZhbHVlMlwiLFxuICAgIFwia2V5M1wiOiBcInZhbHVlM1wiXG59IiwKICAgICJzdGF0dXMiOiAiU3VjY2VlZGVkIiwKICAgICJzdGFydFRpbWUiOiAxNzE3MDQwMzg1OTE5LAogICAgImVuZFRpbWUiOiAxNzE3MDQwNDE1OTgzLAogICAgImR1cmF0aW9uTXMiOiAzMDAzMSwKICAgICJhbHJlYWR5UmV0cmllZFRpbWVzIjogMywKICAgICJtZXRob2QiOiAiR0VUIgogIH0KfQo="
+      },
       "id": "v4.cf.async-task.show",
       "api_id": "16040",
       "title": "获取异步任务",
@@ -10709,6 +10693,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "returnObj",
         "row_path": "returnObj",
@@ -10806,23 +10806,15 @@
         ]
       },
       "dangerous": false,
-      "example_response": {
-        "statusCode": 0,
-        "error": "CF_0",
-        "message": "",
-        "returnObj": {
-          "taskId": "1-6657f501-157eb814-c15cbd059541",
-          "taskPayload": "{\n    \"key1\": \"value1\",\n    \"key2\": \"value2\",\n    \"key3\": \"value3\"\n}",
-          "status": "Succeeded",
-          "startTime": 1717040385919,
-          "endTime": 1717040415983,
-          "durationMs": 30031,
-          "alreadyRetriedTimes": 3,
-          "method": "GET"
-        }
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAibWVzc2FnZSI6ICIiLAogICJlcnJvciI6ICJDRl8wIiwKICAicmV0dXJuT2JqIjogewogICAgInBhZ2luYXRpb24iOiB7CiAgICAgICJwYWdlSW5kZXgiOiAyLAogICAgICAicGFnZVNpemUiOiAxMCwKICAgICAgInRvdGFsIjogNjAKICAgIH0sCiAgICAiZGF0YSI6IFsKICAgICAgewogICAgICAgICJ0YXNrSWQiOiAiMS02NjU3ZjUwMS0xNTdlYjgxNC1jMTVjYmQwNTk1NDEiLAogICAgICAgICJzdGF0dXMiOiAiU3VjY2VlZGVkIiwKICAgICAgICAic3RhcnRUaW1lIjogMTYzMzQ0OTU5MDAwMCwKICAgICAgICAiZW5kVGltZSI6IDEwNDM4MjY2NTU2NTAsCiAgICAgICAgImR1cmF0aW9uTXMiOiAxMDAwLAogICAgICAgICJhbHJlYWR5UmV0cmllZFRpbWVzIjogMywKICAgICAgICAidGFza1BheWxvYWQiOiAiYWJjIiwKICAgICAgICAibWV0aG9kIjogIkdFVCIKICAgICAgfSwKICAgICAgewogICAgICAgICJ0YXNrSWQiOiAiMS02NjU3ZjRkOS0xNTdlYjgxNC0yNmQyNjU0ZjMzZDkiLAogICAgICAgICJzdGF0dXMiOiAiU3VjY2VlZGVkIiwKICAgICAgICAic3RhcnRUaW1lIjogMTYzMzQ0OTU5MDAwMCwKICAgICAgICAiZW5kVGltZSI6IDEwNDM4MjY2NTU2NTAsCiAgICAgICAgImR1cmF0aW9uTXMiOiAyMDAwLAogICAgICAgICJhbHJlYWR5UmV0cmllZFRpbWVzIjogMiwKICAgICAgICAidGFza1BheWxvYWQiOiAiZGVmIiwKICAgICAgICAibWV0aG9kIjogIkdFVCIKICAgICAgfQogICAgXQogIH0KfQo="
+      },
       "id": "v4.cf.async-task.list",
       "api_id": "16041",
       "title": "获取异步任务列表",
@@ -11056,6 +11048,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "returnObj.data",
         "row_path": "returnObj.data",
@@ -11152,42 +11160,15 @@
         ]
       },
       "dangerous": false,
-      "example_response": {
-        "statusCode": 0,
-        "message": "",
-        "error": "CF_0",
-        "returnObj": {
-          "pagination": {
-            "pageIndex": 2,
-            "pageSize": 10,
-            "total": 60
-          },
-          "data": [
-            {
-              "taskId": "1-6657f501-157eb814-c15cbd059541",
-              "status": "Succeeded",
-              "startTime": 1633449590000,
-              "endTime": 1043826655650,
-              "durationMs": 1000,
-              "alreadyRetriedTimes": 3,
-              "taskPayload": "abc",
-              "method": "GET"
-            },
-            {
-              "taskId": "1-6657f4d9-157eb814-26d2654f33d9",
-              "status": "Succeeded",
-              "startTime": 1633449590000,
-              "endTime": 1043826655650,
-              "durationMs": 2000,
-              "alreadyRetriedTimes": 2,
-              "taskPayload": "def",
-              "method": "GET"
-            }
-          ]
-        }
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAibWVzc2FnZSI6ICIiLAogICJlcnJvciI6ICJDRl8wIgp9Cg=="
+      },
       "id": "v4.cf.async-task.stop",
       "api_id": "16042",
       "title": "停止异步任务",
@@ -11296,6 +11277,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "$",
         "row_path": "$",
@@ -11340,13 +11337,15 @@
         ]
       },
       "dangerous": true,
-      "example_response": {
-        "statusCode": 0,
-        "message": "",
-        "error": "CF_0"
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAiY29kZSI6ICJDRl8wIiwKICAibWVzc2FnZSI6ICIiLAogICJyZXR1cm5PYmoiOiB7CiAgICAiZGF0YSI6IFsKICAgICAgewogICAgICAgICJjcmVhdGVUaW1lIjogIjIwMjQtMDYtMjlUMTc6MTM6MzguNjY5MDgyKzA4OjAwIiwKICAgICAgICAidXBkYXRlVGltZSI6ICIyMDI0LTA2LTI5VDE3OjEzOjM4LjY2OTA4MiswODowMCIsCiAgICAgICAgInZlcnNpb25JZCI6ICIxIiwKICAgICAgICAiZGVzY3JpcHRpb24iOiAiYSB0ZXN0IHZlcnNpb24iLAogICAgICAgICJmdW5jdGlvbnNTbmFwc2hvdCI6IHsKICAgICAgICAgICJmdW5jdGlvbnMiOiB7fQogICAgICAgIH0sCiAgICAgICAgImJpbmRpbmdBbGlhcyI6IFsiZ3JheSJdCiAgICAgIH0KICAgIF0sCiAgICAicGFnaW5hdGlvbiI6IHsKICAgICAgInBhZ2VJbmRleCI6IDEsCiAgICAgICJwYWdlU2l6ZSI6IDEwLAogICAgICAidG90YWwiOiAxCiAgICB9CiAgfQp9Cg=="
+      },
       "id": "v4.cf.version.list",
       "api_id": "16043",
       "title": "列出函数版本",
@@ -11515,6 +11514,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "returnObj.data",
         "row_path": "returnObj.data",
@@ -11589,34 +11604,15 @@
         ]
       },
       "dangerous": false,
-      "example_response": {
-        "statusCode": 0,
-        "code": "CF_0",
-        "message": "",
-        "returnObj": {
-          "data": [
-            {
-              "createTime": "2024-06-29T17:13:38.669082+08:00",
-              "updateTime": "2024-06-29T17:13:38.669082+08:00",
-              "versionId": "1",
-              "description": "a test version",
-              "functionsSnapshot": {
-                "functions": {}
-              },
-              "bindingAlias": [
-                "gray"
-              ]
-            }
-          ],
-          "pagination": {
-            "pageIndex": 1,
-            "pageSize": 10,
-            "total": 1
-          }
-        }
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAiY29kZSI6ICJDRl8wIiwKICAibWVzc2FnZSI6ICIiLAogICJyZXR1cm5PYmoiOiB7CiAgICAiY3JlYXRlVGltZSI6IDE3Mjc2MDEyMTgsCiAgICAiZGVzY3JpcHRpb24iOiAiYSB0ZXN0IHZlcnNpb24iLAogICAgInZlcnNpb25JZCI6ICIxIgogIH0KfQo="
+      },
       "id": "v4.cf.version.publish",
       "api_id": "16044",
       "title": "发布函数版本",
@@ -11703,6 +11699,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "returnObj",
         "row_path": "returnObj",
@@ -11747,18 +11759,15 @@
         ]
       },
       "dangerous": true,
-      "example_response": {
-        "statusCode": 0,
-        "code": "CF_0",
-        "message": "",
-        "returnObj": {
-          "createTime": 1727601218,
-          "description": "a test version",
-          "versionId": "1"
-        }
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAibWVzc2FnZSI6ICIiLAogICJyZXR1cm5PYmoiOiB7CiAgICAiYWNsIjogMCwKICAgICJyZWdpb24iOiAiYmI5ZmRiNDIwNTZmMTFlZGExNjEwMjQyYWMxMTAwMDIiLAogICAgImNvZGUiOiB7CiAgICAgICJvc3NCdWNrZXROYW1lIjogImZhYXMtZ3JleSIsCiAgICAgICJvc3NPYmplY3ROYW1lIjogImxheWVyLzcwMDAvNGQ0MjI2MTUtZmRhMC00YWRlLWFjMjgtZGEyODJjYjE0YzFiIiwKICAgICAgInNuYXBzaG90T3NzT2JqZWN0TmFtZSI6ICIiCiAgICB9LAogICAgImNvZGVDaGVja3N1bSI6ICJcIjJiMTBkMjE5MWI5ZmJmOTg0MTQ4ZDY3OGVmMWRmMDBlXCIiLAogICAgImNvZGVTaXplIjogNTM3LAogICAgImNvbXBhdGlibGVSdW50aW1lIjogWyJweXRob24zLjEwIl0sCiAgICAiY3JlYXRlVGltZSI6ICIyMDI0LTEwLTA4VDE3OjI2OjM4LjMzOTU2OCswODowMCIsCiAgICAiZGVzY3JpcHRpb24iOiAidGVzdCIsCiAgICAiaW1hZ2VOYW1lIjogImZhYXMvNzAwMF9PcGVuQXBpdGVzdDoxIiwKICAgICJsYXllck5hbWUiOiAiT3BlbkFwaXRlc3QiLAogICAgImxpY2Vuc2UiOiAiIiwKICAgICJ2ZXJzaW9uIjogMSwKICAgICJjdHJuIjogImN0cm46Y2Y6MjAwMDAwMDAyMzY4OnRlc3RPdXRlclRlbmFudElkMTIzNDU2OmxheWVycy90ZXN0TGF5ZXIvdmVyc2lvbnMvMSIsCiAgICAidGVuYW50SWQiOiA3MDAwCiAgfQp9Cg=="
+      },
       "id": "v4.cf.layer-version.show-by-ctrn",
       "api_id": "16523",
       "title": "通过CTRN获取层版本信息",
@@ -11845,6 +11854,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "returnObj",
         "row_path": "returnObj",
@@ -11952,34 +11977,15 @@
         ]
       },
       "dangerous": false,
-      "example_response": {
-        "statusCode": 0,
-        "message": "",
-        "returnObj": {
-          "acl": 0,
-          "region": "bb9fdb42056f11eda1610242ac110002",
-          "code": {
-            "ossBucketName": "faas-grey",
-            "ossObjectName": "layer/7000/4d422615-fda0-4ade-ac28-da282cb14c1b",
-            "snapshotOssObjectName": ""
-          },
-          "codeChecksum": "\"2b10d2191b9fbf984148d678ef1df00e\"",
-          "codeSize": 537,
-          "compatibleRuntime": [
-            "python3.10"
-          ],
-          "createTime": "2024-10-08T17:26:38.339568+08:00",
-          "description": "test",
-          "imageName": "faas/7000_OpenApitest:1",
-          "layerName": "OpenApitest",
-          "license": "",
-          "version": 1,
-          "ctrn": "ctrn:cf:200000002368:testOuterTenantId123456:layers/testLayer/versions/1",
-          "tenantId": 7000
-        }
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAiZXJyb3IiOiAiMCIsCiAgIm1lc3NhZ2UiOiAi5oiQ5YqfIiwKICAicmV0dXJuT2JqIjogewogICAgIndvcmtmbG93SWQiOiAiNmNhODRhY2QtNjcwNS00NDg4LWI2N2QtZmRmMTk0ZWMiLAogICAgIm5hbWUiOiAicmh0LXRlc3QyIiwKICAgICJkZWZpbml0aW9uIjogIiIsCiAgICAiZGVzY3JpcHRpb24iOiAiIiwKICAgICJyb2xlIjogImN0cm46Y3RpYW06Z2xvYmFsOmQxZDkzZTNmODQxYjQ2MjE5MGM3OTlkYWZlMmUyOGFiOkN0eXVuU2VydmljZURlbGVnYXRlUm9sZUZvckZDIiwKICAgICJyZWdpb24iOiAiYmI5ZmRiNDIwNTZmMTFlZGExNjEwMjQyYWMxMTAwMDIiLAogICAgImV4ZWN1dGlvbk1vZGUiOiAic3RhbmRhcmQiLAogICAgImV4ZWN1dGlvblRpbWVvdXQiOiAzNjAwLAogICAgImNyZWF0ZWRUaW1lIjogMTc5NDQxNjI2Mzc1NzM1MCwKICAgICJ1cGRhdGVkVGltZSI6IDE3OTQ0NDUwODA2MzIzOTcsCiAgICAiZW5hYmxlRXZlbnRMb2ciOiBmYWxzZQogIH0sCiAgInJlcXVlc3RJZCI6ICI2ZGI2NWM1MC0xM2M2LTQyMTMtYmI4OS1mYWZiMTViZDg5OWYiCn0K"
+      },
       "id": "v4.cf.workflow.show",
       "api_id": "19963",
       "title": "获取工作流",
@@ -12086,6 +12092,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "returnObj",
         "row_path": "returnObj",
@@ -12203,27 +12225,15 @@
         ]
       },
       "dangerous": false,
-      "example_response": {
-        "statusCode": 0,
-        "error": "0",
-        "message": "成功",
-        "returnObj": {
-          "workflowId": "6ca84acd-6705-4488-b67d-fdf194ec",
-          "name": "rht-test2",
-          "definition": "",
-          "description": "",
-          "role": "ctrn:ctiam:global:d1d93e3f841b462190c799dafe2e28ab:CtyunServiceDelegateRoleForFC",
-          "region": "bb9fdb42056f11eda1610242ac110002",
-          "executionMode": "standard",
-          "executionTimeout": 3600,
-          "createdTime": 1794416263757350,
-          "updatedTime": 1794445080632397,
-          "enableEventLog": false
-        },
-        "requestId": "6db65c50-13c6-4213-bb89-fafb15bd899f"
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAiZXJyb3IiOiAiMCIsCiAgIm1lc3NhZ2UiOiAi5oiQ5YqfIiwKICAicmV0dXJuT2JqIjogewogICAgIndvcmtmbG93SWQiOiAiMjc4MzEzOTItMjg0MC00NDRiLWIzMDEtZTFhMTZiYTAiLAogICAgIndvcmtmbG93TmFtZSI6ICJncmF5LXdmLTE3OTQ0ODI2NjEzMjgiLAogICAgImNyZWF0ZWRUaW1lIjogMTc5NDQ4MjY2MjkwMjA4NQogIH0sCiAgInJlcXVlc3RJZCI6ICI1OTQ0NWQzNC0xZDliLTRlZGQtOTdmOS02OTE0ZGYyMzJjY2EiCn0K"
+      },
       "id": "v4.cf.workflow.create",
       "api_id": "19964",
       "title": "创建工作流",
@@ -12456,6 +12466,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "returnObj",
         "row_path": "returnObj",
@@ -12489,19 +12515,15 @@
         ]
       },
       "dangerous": true,
-      "example_response": {
-        "statusCode": 0,
-        "error": "0",
-        "message": "成功",
-        "returnObj": {
-          "workflowId": "27831392-2840-444b-b301-e1a16ba0",
-          "workflowName": "gray-wf-1794482661328",
-          "createdTime": 1794482662902085
-        },
-        "requestId": "59445d34-1d9b-4edd-97f9-6914df232cca"
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAiZXJyb3IiOiAiMCIsCiAgIm1lc3NhZ2UiOiAi5oiQ5YqfIiwKICAicmV0dXJuT2JqIjogewogICAgIndvcmtmbG93SWQiOiAiM2JhN2I2YTMtZDZkMy00MzMwLThlMjMtZjU2OWYzNzQiLAogICAgInVwZGF0ZWRUaW1lIjogMTc5NDQ4MTQ4NjU2ODA1MQogIH0sCiAgInJlcXVlc3RJZCI6ICIwMGYyMGQ3Yi1jNDc1LTRiMjUtODZlMC05OTBiYzJhMjQ3NGYiCn0K"
+      },
       "id": "v4.cf.workflow.update",
       "api_id": "19965",
       "title": "更新工作流",
@@ -12650,6 +12672,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "returnObj",
         "row_path": "returnObj",
@@ -12683,18 +12721,15 @@
         ]
       },
       "dangerous": true,
-      "example_response": {
-        "statusCode": 0,
-        "error": "0",
-        "message": "成功",
-        "returnObj": {
-          "workflowId": "3ba7b6a3-d6d3-4330-8e23-f569f374",
-          "updatedTime": 1794481486568051
-        },
-        "requestId": "00f20d7b-c475-4b25-86e0-990bc2a2474f"
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAiZXJyb3IiOiAiMCIsCiAgIm1lc3NhZ2UiOiAi5oiQ5YqfIiwKICAicmV0dXJuT2JqIjogewogICAgIndvcmtmbG93SUQiOiAiM2JhN2I2YTMtZDZkMy00MzMwLThlMjMtZjU2OWYzNzQiLAogICAgImRlbGV0ZVRpbWVBdCI6IDE3OTQ0ODIxNTY5MjM3NzIKICB9LAogICJyZXF1ZXN0SWQiOiAiMjBiODJkYWMtYmI5Ni00ODFmLWFjNzYtYmVjM2Q1ZjIyMmU3Igp9Cg=="
+      },
       "id": "v4.cf.workflow.delete",
       "api_id": "19966",
       "title": "删除工作流",
@@ -12759,6 +12794,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "$",
         "row_path": "$",
@@ -12813,18 +12864,15 @@
         ]
       },
       "dangerous": true,
-      "example_response": {
-        "statusCode": 0,
-        "error": "0",
-        "message": "成功",
-        "returnObj": {
-          "workflowID": "3ba7b6a3-d6d3-4330-8e23-f569f374",
-          "deleteTimeAt": 1794482156923772
-        },
-        "requestId": "20b82dac-bb96-481f-ac76-bec3d5f222e7"
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAiZXJyb3IiOiAiMCIsCiAgIm1lc3NhZ2UiOiAiU3VjY2VzcyIsCiAgInJldHVybk9iaiI6IHsKICAgICJmbG93cyI6IFsKICAgICAgewogICAgICAgICJ3b3JrZmxvd0lkIjogIjBlZThlZWMxLTUzMGYtNGZhMS04YWUwLWUzYTNuMThkIiwKICAgICAgICAibmFtZSI6ICJoZWxsby13b3JrZmxvdyIsCiAgICAgICAgImRlZmluaXRpb24iOiAiZGVmIiwKICAgICAgICAiZGVzY3JpcHRpb24iOiAi5o+P6L+wIiwKICAgICAgICAicm9sZSI6ICJjbG91Zmxvd0RlbGVnYXRlUm9sZSIsCiAgICAgICAgInJlZ2lvbiI6ICJiYjlmZGI0MjA1NmYxMWVkYTE2MTAyNDJhYzExMDAwMiIsCiAgICAgICAgImV4ZWN1dGlvbk1vZGUiOiAiZXhwcmVzcyIsCiAgICAgICAgImV4ZWN1dGlvblRpbWVvdXQiOiA2MDAsCiAgICAgICAgImNyZWF0ZWRUaW1lIjogMTc0ODkzNzIyODU0MzcxMCwKICAgICAgICAidXBkYXRlZFRpbWUiOiAxNzQ4OTM3MjI4NTQzNzEwCiAgICAgIH0KICAgIF0sCiAgICAidG90YWwiOiAxLAogICAgInBhZ2VOdW0iOiAxLAogICAgInBhZ2VTaXplIjogMjAKICB9Cn0K"
+      },
       "id": "v4.cf.workflow.list",
       "api_id": "19967",
       "title": "查询工作流",
@@ -12973,6 +13021,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "returnObj.flows",
         "row_path": "returnObj.flows",
@@ -13089,32 +13153,15 @@
         ]
       },
       "dangerous": false,
-      "example_response": {
-        "statusCode": 0,
-        "error": "0",
-        "message": "Success",
-        "returnObj": {
-          "flows": [
-            {
-              "workflowId": "0ee8eec1-530f-4fa1-8ae0-e3a3n18d",
-              "name": "hello-workflow",
-              "definition": "def",
-              "description": "描述",
-              "role": "clouflowDelegateRole",
-              "region": "bb9fdb42056f11eda1610242ac110002",
-              "executionMode": "express",
-              "executionTimeout": 600,
-              "createdTime": 1748937228543710,
-              "updatedTime": 1748937228543710
-            }
-          ],
-          "total": 1,
-          "pageNum": 1,
-          "pageSize": 20
-        }
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAiZXJyb3IiOiAiMCIsCiAgIm1lc3NhZ2UiOiAi5oiQ5YqfIiwKICAicmV0dXJuT2JqIjogewogICAgInN0YXR1cyI6ICJjb21wbGV0ZWQiLAogICAgImV4ZWN1dGlvbk5hbWUiOiAiZ3JheS1zeW5jLTE3OTQ0ODI4MDExNjciLAogICAgImV4ZWN1dGlvbklkIjogIndpLWM1NzhmMzhkLWZjYjAtNGFjNS05MWQ4LWFmMTU5MWM1YmNmMSIsCiAgICAiZXJyb3JDb2RlIjogIiIsCiAgICAiZXJyb3JNZXNzYWdlIjogIiIsCiAgICAic3RhcnRlZFRpbWUiOiAxNzk0NDgyODA0MzkwOTQ5LAogICAgInN0b3BwZWRUaW1lIjogMTc5NDQ4MjgwNDQwNzk4NAogIH0sCiAgInJlcXVlc3RJZCI6ICJmMjE0NmFjNi0wYjU3LTRmNTQtYjU1Mi01NTUwZDUwY2I3YjYiCn0K"
+      },
       "id": "v4.cf.execution.start-sync",
       "api_id": "19968",
       "title": "同步执行工作流",
@@ -13242,6 +13289,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "returnObj",
         "row_path": "returnObj",
@@ -13349,23 +13412,15 @@
         ]
       },
       "dangerous": true,
-      "example_response": {
-        "statusCode": 0,
-        "error": "0",
-        "message": "成功",
-        "returnObj": {
-          "status": "completed",
-          "executionName": "gray-sync-1794482801167",
-          "executionId": "wi-c578f38d-fcb0-4ac5-91d8-af1591c5bcf1",
-          "errorCode": "",
-          "errorMessage": "",
-          "startedTime": 1794482804390949,
-          "stoppedTime": 1794482804407984
-        },
-        "requestId": "f2146ac6-0b57-4f54-b552-5550d50cb7b6"
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAiZXJyb3IiOiAiMCIsCiAgIm1lc3NhZ2UiOiAiU3VjY2VzcyIsCiAgInJldHVybk9iaiI6IHsKICAgICJleGVjdXRpb25JZCI6ICIyMmU4ZWVjMS01MzBmLTRmYTEtOGFlMC1lM2EzbjE4ZCIsCiAgICAiZXhlY3V0aW9uTmFtZSI6ICJleGVjdXRpb24tMSIsCiAgICAic3RhdHVzIjogInN0YXJ0ZWQiLAogICAgImZsb3dEZWZpbml0aW9uIjogInNwZWNWZXJzaW9uOiAnMC44J1xudmVyc2lvbjogJzEuMCdcbm5hbWU6IERlbW9cbnN0YXJ0OiBGaW5hbFxuXG5zdGF0ZXM6XG4gIC0gbmFtZTogRmluYWxcbiAgICB0eXBlOiBPcGVyYXRpb25cbiAgICBhY3Rpb25zOlxuICAgICAgLSBmdW5jdGlvblJlZjpcbiAgICAgICAgICB0eXBlOiBOb29wXG4gICAgZW5kOiB0cnVlXG4iLAogICAgIm91dHB1dCI6ICJ7XCJhXCI6IFwiYlwifSIsCiAgICAicmVnaW9uIjogImJiOWZkYjQyMDU2ZjExZWRhMTYxMDI0MmFjMTEwMDAyIiwKICAgICJzdGFydGVkVGltZSI6IDE3NDg5MzcyMjg1NDM3MTAsCiAgICAic3RvcHBlZFRpbWUiOiAwLAogICAgImVycm9yQ29kZSI6ICIiLAogICAgImVycm9yTWVzc2FnZSI6ICIiCiAgfQp9Cg=="
+      },
       "id": "v4.cf.execution.start",
       "api_id": "19969",
       "title": "执行工作流",
@@ -13493,6 +13548,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "returnObj",
         "row_path": "returnObj",
@@ -13600,25 +13671,15 @@
         ]
       },
       "dangerous": true,
-      "example_response": {
-        "statusCode": 0,
-        "error": "0",
-        "message": "Success",
-        "returnObj": {
-          "executionId": "22e8eec1-530f-4fa1-8ae0-e3a3n18d",
-          "executionName": "execution-1",
-          "status": "started",
-          "flowDefinition": "specVersion: '0.8'\nversion: '1.0'\nname: Demo\nstart: Final\n\nstates:\n  - name: Final\n    type: Operation\n    actions:\n      - functionRef:\n          type: Noop\n    end: true\n",
-          "output": "{\"a\": \"b\"}",
-          "region": "bb9fdb42056f11eda1610242ac110002",
-          "startedTime": 1748937228543710,
-          "stoppedTime": 0,
-          "errorCode": "",
-          "errorMessage": ""
-        }
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAiZXJyb3IiOiAiMCIsCiAgIm1lc3NhZ2UiOiAi5oiQ5YqfIiwKICAicmV0dXJuT2JqIjogewogICAgImV4ZWN1dGlvbkxpc3RzIjogWwogICAgICB7CiAgICAgICAgImV4ZWN1dGlvbk5hbWUiOiAiZ3JheS1zeW5jLTE3OTQ0ODI4MDExNjc6YzU3OGYzOGQtZmNiMC00YWM1LTkxZDgtYWYxNTkxYzViY2YxIiwKICAgICAgICAiZXhlY3V0aW9uSWQiOiAid2ktYzU3OGYzOGQtZmNiMC00YWM1LTkxZDgtYWYxNTkxYzViY2YxIiwKICAgICAgICAid29ya2Zsb3dJZCI6ICIyNzgzMTM5Mi0yODQwLTQ0NGItYjMwMS1lMWExNmJhMCIsCiAgICAgICAgIndvcmtmbG93TmFtZSI6ICJncmF5LXdmLTE3OTQ0ODI2NjEzMjgiLAogICAgICAgICJzdGF0dXMiOiAiY29tcGxldGVkIiwKICAgICAgICAic3RhcnRlZFRpbWUiOiAxNzk0NDgyODA0MzkwOTQ5LAogICAgICAgICJzdG9wcGVkVGltZSI6IDE3OTQ0ODI4MDQ0MDc5ODQKICAgICAgfQogICAgXSwKICAgICJjb250aW51YXRpb25Ub2tlbiI6ICIiLAogICAgInBhZ2VTaXplIjogMjAKICB9LAogICJyZXF1ZXN0SWQiOiAiZGMwNTc1NDgtNWVjNy00MzNiLThjZDgtNjMzYWZhOWQ5OGQ0Igp9Cg=="
+      },
       "id": "v4.cf.execution.list",
       "api_id": "19970",
       "title": "获取工作流执行历史",
@@ -13809,6 +13870,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "returnObj.executionLists",
         "row_path": "returnObj.executionLists",
@@ -13895,29 +13972,15 @@
         ]
       },
       "dangerous": false,
-      "example_response": {
-        "statusCode": 0,
-        "error": "0",
-        "message": "成功",
-        "returnObj": {
-          "executionLists": [
-            {
-              "executionName": "gray-sync-1794482801167:c578f38d-fcb0-4ac5-91d8-af1591c5bcf1",
-              "executionId": "wi-c578f38d-fcb0-4ac5-91d8-af1591c5bcf1",
-              "workflowId": "27831392-2840-444b-b301-e1a16ba0",
-              "workflowName": "gray-wf-1794482661328",
-              "status": "completed",
-              "startedTime": 1794482804390949,
-              "stoppedTime": 1794482804407984
-            }
-          ],
-          "continuationToken": "",
-          "pageSize": 20
-        },
-        "requestId": "dc057548-5ec7-433b-8cd8-633afa9d98d4"
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAiZXJyb3IiOiAiMCIsCiAgIm1lc3NhZ2UiOiAiU3VjY2VzcyIsCiAgInJldHVybk9iaiI6IHsKICAgICJleGVjdXRpb25JZCI6ICIxZWU4ZWVjMS01MzBmLTRmYTEtOGFlMC1lM2EzbjE4ZCIsCiAgICAiZXhlY3V0aW9uTmFtZSI6ICJleGVjdXRpb24tMSIsCiAgICAid29ya2Zsb3dJZCI6ICIwZWU4ZWVjMS01MzBmLTRmYTEtOGFlMC1lM2EzbjE4ZCIsCiAgICAid29ya2Zsb3dOYW1lIjogImhlbGxvLXdvcmtmbG93IiwKICAgICJzdGF0dXMiOiAiY29tcGxldGVkIiwKICAgICJpbnB1dCI6ICJ7XCJhXCI6IFwiYlwifSIsCiAgICAib3V0cHV0IjogIntcImFcIjogXCJiXCJ9IiwKICAgICJleGVjdXRpb25Xb3JrZmxvd0RzbCI6ICJzcGVjVmVyc2lvbjogJzAuOCdcbnZlcnNpb246ICcxLjAnXG5uYW1lOiBEZW1vXG5zdGFydDogRmluYWxcblxuc3RhdGVzOlxuICAtIG5hbWU6IEZpbmFsXG4gICAgdHlwZTogT3BlcmF0aW9uXG4gICAgYWN0aW9uczpcbiAgICAgIC0gZnVuY3Rpb25SZWY6XG4gICAgICAgICAgdHlwZTogTm9vcFxuICAgIGVuZDogdHJ1ZVxuIiwKICAgICJzdGFydGVkVGltZSI6IDE3NDg5MzcyMjg1NDM3MTAsCiAgICAic3RvcHBlZFRpbWUiOiAxNzQ4OTM3NTI4NTQzNzEwCiAgfQp9Cg=="
+      },
       "id": "v4.cf.execution.show",
       "api_id": "19971",
       "title": "获取工作流执行详情",
@@ -13982,6 +14045,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "returnObj",
         "row_path": "returnObj",
@@ -14099,25 +14178,15 @@
         ]
       },
       "dangerous": false,
-      "example_response": {
-        "statusCode": 0,
-        "error": "0",
-        "message": "Success",
-        "returnObj": {
-          "executionId": "1ee8eec1-530f-4fa1-8ae0-e3a3n18d",
-          "executionName": "execution-1",
-          "workflowId": "0ee8eec1-530f-4fa1-8ae0-e3a3n18d",
-          "workflowName": "hello-workflow",
-          "status": "completed",
-          "input": "{\"a\": \"b\"}",
-          "output": "{\"a\": \"b\"}",
-          "executionWorkflowDsl": "specVersion: '0.8'\nversion: '1.0'\nname: Demo\nstart: Final\n\nstates:\n  - name: Final\n    type: Operation\n    actions:\n      - functionRef:\n          type: Noop\n    end: true\n",
-          "startedTime": 1748937228543710,
-          "stoppedTime": 1748937528543710
-        }
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAiZXJyb3IiOiAiMCIsCiAgIm1lc3NhZ2UiOiAiU3VjY2VzcyIsCiAgInJldHVybk9iaiI6IHsKICAgICJldmVudHMiOiBbCiAgICAgIHsKICAgICAgICAiZXZlbnRJZCI6ICI5YzdkMmYyZi0wMWQ0LTQ5MTMtYTg2NC1mNjI2NjBiMSIsCiAgICAgICAgImV2ZW50VHlwZSI6ICJzdWNjZWVkZWQiLAogICAgICAgICJzdGFydGVkVGltZSI6IDE3NDkxMDU0OTg0MzQ4ODMsCiAgICAgICAgInN0b3BwZWRUaW1lIjogMTc0OTEwNTQ5ODQzNTQ2MiwKICAgICAgICAidGFza05hbWUiOiAiSGVsbG8iLAogICAgICAgICJ0YXNrVHlwZSI6ICJub29wIiwKICAgICAgICAiaW5wdXQiOiAie1wiYVwiOlwiYlwifSIsCiAgICAgICAgIm91dHB1dCI6ICJ7XCJhXCI6XCJiXCJ9IgogICAgICB9CiAgICBdCiAgfQp9Cg=="
+      },
       "id": "v4.cf.task-event.result",
       "api_id": "19972",
       "title": "获取任务结果",
@@ -14182,6 +14251,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "returnObj",
         "row_path": "returnObj",
@@ -14204,27 +14289,15 @@
         ]
       },
       "dangerous": false,
-      "example_response": {
-        "statusCode": 0,
-        "error": "0",
-        "message": "Success",
-        "returnObj": {
-          "events": [
-            {
-              "eventId": "9c7d2f2f-01d4-4913-a864-f62660b1",
-              "eventType": "succeeded",
-              "startedTime": 1749105498434883,
-              "stoppedTime": 1749105498435462,
-              "taskName": "Hello",
-              "taskType": "noop",
-              "input": "{\"a\":\"b\"}",
-              "output": "{\"a\":\"b\"}"
-            }
-          ]
-        }
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAiZXJyb3IiOiAiMCIsCiAgIm1lc3NhZ2UiOiAiU3VjY2VzcyIsCiAgInJldHVybk9iaiI6IHsKICAgICJyZWNvcmRzIjogWwogICAgICB7CiAgICAgICAgImV2ZW50VHlwZSI6ICJzdGFydGVkIiwKICAgICAgICAiZXZlbnRUaW1lIjogMTc0OTEwNTQ5ODMzMzkwMywKICAgICAgICAidGFza05hbWUiOiAiYXRjSGJQQnFmOVYyZ0FyMCIsCiAgICAgICAgInRhc2tUeXBlIjogImV4ZWN1dGlvbiIsCiAgICAgICAgImlucHV0IjogIntcImFcIjpcImJcIn0iLAogICAgICAgICJvdXRwdXQiOiAiIgogICAgICB9LAogICAgICB7CiAgICAgICAgImV2ZW50VHlwZSI6ICJzdGFydGVkIiwKICAgICAgICAiZXZlbnRUaW1lIjogMTc0OTEwNTQ5ODQyNjk0NCwKICAgICAgICAidGFza05hbWUiOiAiSGVsbG8iLAogICAgICAgICJ0YXNrVHlwZSI6ICJub29wIiwKICAgICAgICAiaW5wdXQiOiAie1wiYVwiOlwiYlwifSIsCiAgICAgICAgIm91dHB1dCI6ICIiCiAgICAgIH0sCiAgICAgIHsKICAgICAgICAiZXZlbnRUeXBlIjogInN1Y2NlZWRlZCIsCiAgICAgICAgImV2ZW50VGltZSI6IDE3NDkxMDU0OTg0MzU0NjIsCiAgICAgICAgInRhc2tOYW1lIjogIkhlbGxvIiwKICAgICAgICAidGFza1R5cGUiOiAibm9vcCIsCiAgICAgICAgImlucHV0IjogIntcImFcIjpcImJcIn0iLAogICAgICAgICJvdXRwdXQiOiAie1wiYVwiOlwiYlwifSIKICAgICAgfSwKICAgICAgewogICAgICAgICJldmVudFR5cGUiOiAic3VjY2VlZGVkIiwKICAgICAgICAiZXZlbnRUaW1lIjogMTc0OTEwNTQ5ODUzNTUxNiwKICAgICAgICAidGFza05hbWUiOiAiYXRjSGJQQnFmOVYyZ0FyMCIsCiAgICAgICAgInRhc2tUeXBlIjogImV4ZWN1dGlvbiIsCiAgICAgICAgImlucHV0IjogIntcImFcIjpcImJcIn0iLAogICAgICAgICJvdXRwdXQiOiAie1wiYVwiOlwiYlwifSIKICAgICAgfQogICAgXQogIH0KfQo="
+      },
       "id": "v4.cf.task-event.timeline",
       "api_id": "19973",
       "title": "获取任务时间线",
@@ -14289,6 +14362,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "returnObj.records",
         "row_path": "returnObj.records",
@@ -14365,49 +14454,15 @@
         ]
       },
       "dangerous": false,
-      "example_response": {
-        "statusCode": 0,
-        "error": "0",
-        "message": "Success",
-        "returnObj": {
-          "records": [
-            {
-              "eventType": "started",
-              "eventTime": 1749105498333903,
-              "taskName": "atcHbPBqf9V2gAr0",
-              "taskType": "execution",
-              "input": "{\"a\":\"b\"}",
-              "output": ""
-            },
-            {
-              "eventType": "started",
-              "eventTime": 1749105498426944,
-              "taskName": "Hello",
-              "taskType": "noop",
-              "input": "{\"a\":\"b\"}",
-              "output": ""
-            },
-            {
-              "eventType": "succeeded",
-              "eventTime": 1749105498435462,
-              "taskName": "Hello",
-              "taskType": "noop",
-              "input": "{\"a\":\"b\"}",
-              "output": "{\"a\":\"b\"}"
-            },
-            {
-              "eventType": "succeeded",
-              "eventTime": 1749105498535516,
-              "taskName": "atcHbPBqf9V2gAr0",
-              "taskType": "execution",
-              "input": "{\"a\":\"b\"}",
-              "output": "{\"a\":\"b\"}"
-            }
-          ]
-        }
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAiZXJyb3IiOiAiMCIsCiAgIm1lc3NhZ2UiOiAiU3VjY2VzcyIsCiAgInJldHVybk9iaiI6IHsKICAgICJvayI6IHRydWUsCiAgICAiY29kZSI6ICJUYXNrU3VjY2VlZGVkIiwKICAgICJtZXNzYWdlIjogIiIKICB9Cn0K"
+      },
       "id": "v4.cf.task-event.report-success",
       "api_id": "19974",
       "title": "上报异步任务成功",
@@ -14493,6 +14548,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "returnObj",
         "row_path": "returnObj",
@@ -14537,18 +14608,15 @@
         ]
       },
       "dangerous": true,
-      "example_response": {
-        "statusCode": 0,
-        "error": "0",
-        "message": "Success",
-        "returnObj": {
-          "ok": true,
-          "code": "TaskSucceeded",
-          "message": ""
-        }
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAiZXJyb3IiOiAiMCIsCiAgIm1lc3NhZ2UiOiAiU3VjY2VzcyIsCiAgInJldHVybk9iaiI6IHsKICAgICJvayI6IHRydWUsCiAgICAiY29kZSI6ICJUYXNrRmFpbGVkIiwKICAgICJtZXNzYWdlIjogIiIKICB9Cn0K"
+      },
       "id": "v4.cf.task-event.report-failure",
       "api_id": "19975",
       "title": "上报异步任务失败",
@@ -14655,6 +14723,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "returnObj",
         "row_path": "returnObj",
@@ -14699,18 +14783,15 @@
         ]
       },
       "dangerous": true,
-      "example_response": {
-        "statusCode": 0,
-        "error": "0",
-        "message": "Success",
-        "returnObj": {
-          "ok": true,
-          "code": "TaskFailed",
-          "message": ""
-        }
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAiZXJyb3IiOiAiMCIsCiAgIm1lc3NhZ2UiOiAiU3VjY2VzcyIsCiAgInJldHVybk9iaiI6IHsKICAgICJzdGFydGVkVGltZSI6IDE3NDg5MzcyMjg1NDM3MTAsCiAgICAic3RvcHBlZFRpbWUiOiAxNzQ4OTM3MjM4NTQzNzEwCiAgfQp9Cg=="
+      },
       "id": "v4.cf.execution.stop",
       "api_id": "19976",
       "title": "停止执行工作流",
@@ -14817,6 +14898,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "returnObj",
         "row_path": "returnObj",
@@ -14850,17 +14947,15 @@
         ]
       },
       "dangerous": true,
-      "example_response": {
-        "statusCode": 0,
-        "error": "0",
-        "message": "Success",
-        "returnObj": {
-          "startedTime": 1748937228543710,
-          "stoppedTime": 1748937238543710
-        }
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAiZXJyb3IiOiAiMCIsCiAgIm1lc3NhZ2UiOiAi5oiQ5YqfIiwKICAicmV0dXJuT2JqIjogewogICAgInRvdGFsIjogMSwKICAgICJwYWdlTnVtIjogMSwKICAgICJwYWdlU2l6ZSI6IDEwLAogICAgImxpc3QiOiBbCiAgICAgIHsKICAgICAgICAid29ya2Zsb3dJZCI6ICIwZWU4ZWVjMS01MzBmLTRmYTEtOGFlMC1lM2EzYTE4ZCIsCiAgICAgICAgImNyZWF0ZWRBdCI6ICIyMDI2LTExLTEzVDAwOjEwOjE1LjY5MjAxOCswODowMCIsCiAgICAgICAgInVwZGF0ZWRBdCI6ICIyMDI2LTExLTEzVDAwOjEwOjE1LjY5MjAxOCswODowMCIsCiAgICAgICAgImNyZWF0b3IiOiA1NjgxMTAsCiAgICAgICAgImVkaXRvciI6IDU2ODExMCwKICAgICAgICAidHJpZ2dlck5hbWUiOiAiZ3JheS10cmlnZ2VyLTAwMSIsCiAgICAgICAgInRyaWdnZXJDb25maWciOiAie1wiY3JvbkV4cHJcIjpcIjAgMCAzICogKiAqXCIsXCJkYXRhXCI6XCJ7XFxcImtleVxcXCI6XFxcInZhbHVlXFxcIn1cIn0iLAogICAgICAgICJ0cmlnZ2VyVHlwZSI6ICJzY2hlZHVsZSIsCiAgICAgICAgInN0YXR1cyI6IDEsCiAgICAgICAgInZlcnNpb24iOiAidi1MQVRFU1QiLAogICAgICAgICJyZWdpb24iOiAiYmI5ZmRiNDIwNTZmMTFlZGExNjEwMjQyYWMxMTAwMDIiLAogICAgICAgICJ1cmxJbnRlcm5ldCI6ICIiLAogICAgICAgICJ1cmxJbnRyYW5ldCI6ICIiLAogICAgICAgICJpc1ZlcnNpb24iOiBmYWxzZQogICAgICB9CiAgICBdCiAgfSwKICAicmVxdWVzdElkIjogImQyNjhiMmU5LTY1YTEtNGJlOC04MDk0LWY1ZWFkZTk0NTFjMCIKfQo="
+      },
       "id": "cf.workflow.schedule.list",
       "api_id": "21285",
       "title": "列出工作流调度",
@@ -15014,6 +15109,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "returnObj.list",
         "row_path": "returnObj.list",
@@ -15113,37 +15224,15 @@
         ]
       },
       "dangerous": false,
-      "example_response": {
-        "statusCode": 0,
-        "error": "0",
-        "message": "成功",
-        "returnObj": {
-          "total": 1,
-          "pageNum": 1,
-          "pageSize": 10,
-          "list": [
-            {
-              "workflowId": "0ee8eec1-530f-4fa1-8ae0-e3a3a18d",
-              "createdAt": "2026-11-13T00:10:15.692018+08:00",
-              "updatedAt": "2026-11-13T00:10:15.692018+08:00",
-              "creator": 568110,
-              "editor": 568110,
-              "triggerName": "gray-trigger-001",
-              "triggerConfig": "{\"cronExpr\":\"0 0 3 * * *\",\"data\":\"{\\\"key\\\":\\\"value\\\"}\"}",
-              "triggerType": "schedule",
-              "status": 1,
-              "version": "v-LATEST",
-              "region": "bb9fdb42056f11eda1610242ac110002",
-              "urlInternet": "",
-              "urlIntranet": "",
-              "isVersion": false
-            }
-          ]
-        },
-        "requestId": "d268b2e9-65a1-4be8-8094-f5eade9451c0"
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAiZXJyb3IiOiAiMCIsCiAgIm1lc3NhZ2UiOiAi5oiQ5YqfIiwKICAicmV0dXJuT2JqIjogewogICAgIndvcmtmbG93SWQiOiAiMjc4MzEzOTItMjg0MC00NDRiLWIzMDEtZWxhMTZiYTAiLAogICAgImNyZWF0ZWRBdCI6ICIyMDI2LTExLTEzVDAwOjEwOjE1LjY5MjAxOCswODowMCIsCiAgICAidXBkYXRlZEF0IjogIjIwMjYtMTEtMTNUMDA6MTA6MTUuNjkyMDE4KzA4OjAwIiwKICAgICJjcmVhdG9yIjogNTY4MTEwLAogICAgImVkaXRvciI6IDU2ODExMCwKICAgICJ0cmlnZ2VyTmFtZSI6ICJncmF5LXRyaWdnZXItMDAxIiwKICAgICJ0cmlnZ2VyQ29uZmlnIjogIntcImNyb25FeHByXCI6XCIwIDAgMyAqICogKlwiLFwiZGF0YVwiOlwie1xcXCJrZXlcXFwiOlxcXCJ2YWx1ZVxcXCJ9XCJ9IiwKICAgICJ0cmlnZ2VyVHlwZSI6ICJzY2hlZHVsZSIsCiAgICAic3RhdHVzIjogMSwKICAgICJ2ZXJzaW9uIjogInYtTEFURVNUIiwKICAgICJyZWdpb24iOiAiYmI5ZmRiNDIwNTZmMTFlZGExNjEwMjQyYWMxMTAwMDIiLAogICAgInVybEludGVybmV0IjogIiIsCiAgICAidXJsSW50cmFuZXQiOiAiIiwKICAgICJpc1ZlcnNpb24iOiBmYWxzZQogIH0sCiAgInJlcXVlc3RJZCI6ICJmMDQ2OTI0OC01YTU2LTRiYmEtODRkYy05ZmE0MmRiOGJjNDIiCn0K"
+      },
       "id": "cf.workflow.schedule.create",
       "api_id": "21286",
       "title": "创建工作流调度",
@@ -15349,6 +15438,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "returnObj",
         "row_path": "returnObj",
@@ -15457,30 +15562,15 @@
         "triggerType": "schedule",
         "workflowId": "{{workflowId}}"
       },
-      "example_response": {
-        "statusCode": 0,
-        "error": "0",
-        "message": "成功",
-        "returnObj": {
-          "workflowId": "27831392-2840-444b-b301-ela16ba0",
-          "createdAt": "2026-11-13T00:10:15.692018+08:00",
-          "updatedAt": "2026-11-13T00:10:15.692018+08:00",
-          "creator": 568110,
-          "editor": 568110,
-          "triggerName": "gray-trigger-001",
-          "triggerConfig": "{\"cronExpr\":\"0 0 3 * * *\",\"data\":\"{\\\"key\\\":\\\"value\\\"}\"}",
-          "triggerType": "schedule",
-          "status": 1,
-          "version": "v-LATEST",
-          "region": "bb9fdb42056f11eda1610242ac110002",
-          "urlInternet": "",
-          "urlIntranet": "",
-          "isVersion": false
-        },
-        "requestId": "f0469248-5a56-4bba-84dc-9fa42db8bc42"
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAiZXJyb3IiOiAiMCIsCiAgIm1lc3NhZ2UiOiAi5oiQ5YqfIiwKICAicmV0dXJuT2JqIjogewogICAgIndvcmtmbG93SWQiOiAiMjc4MzEzOTItMjg0MC00NDRiLWIzMDEtZWxhMTZiYTAiLAogICAgImNyZWF0ZWRBdCI6ICIyMDI2LTExLTEzVDAwOjEwOjE1LjY5MjAxOCswODowMCIsCiAgICAidXBkYXRlZEF0IjogIjIwMjYtMTEtMTNUMDA6MjA6NTUuNTY2NDg4ODc4KzA4OjAwIiwKICAgICJjcmVhdG9yIjogNTY4MTEwLAogICAgImVkaXRvciI6IDU2ODExMCwKICAgICJ0cmlnZ2VyTmFtZSI6ICJncmF5LXRyaWdnZXItMDAxIiwKICAgICJ0cmlnZ2VyQ29uZmlnIjogIntcImNyb25FeHByXCI6XCIwIDAgNCAqICogKlwiLFwiZGF0YVwiOlwie1xcXCJrZXlcXFwiOlxcXCJ2YWx1ZVxcXCJ9XCJ9IiwKICAgICJ0cmlnZ2VyVHlwZSI6ICJzY2hlZHVsZSIsCiAgICAic3RhdHVzIjogMSwKICAgICJ2ZXJzaW9uIjogInYtTEFURVNUIiwKICAgICJyZWdpb24iOiAiYmI5ZmRiNDIwNTZmMTFlZGExNjEwMjQyYWMxMTAwMDIiLAogICAgInVybEludGVybmV0IjogIiIsCiAgICAidXJsSW50cmFuZXQiOiAiIiwKICAgICJpc1ZlcnNpb24iOiBmYWxzZQogIH0sCiAgInJlcXVlc3RJZCI6ICI4MTcyMTIwMS01MzRiLTQwZjgtOGMwZi02ZDFjYmE3NGZkNzUiCn0K"
+      },
       "id": "cf.workflow.schedule.update",
       "api_id": "21287",
       "title": "更新工作流调度",
@@ -15686,6 +15776,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "returnObj",
         "row_path": "returnObj",
@@ -15794,30 +15900,15 @@
         "triggerType": "schedule",
         "workflowId": "{{workflowId}}"
       },
-      "example_response": {
-        "statusCode": 0,
-        "error": "0",
-        "message": "成功",
-        "returnObj": {
-          "workflowId": "27831392-2840-444b-b301-ela16ba0",
-          "createdAt": "2026-11-13T00:10:15.692018+08:00",
-          "updatedAt": "2026-11-13T00:20:55.566488878+08:00",
-          "creator": 568110,
-          "editor": 568110,
-          "triggerName": "gray-trigger-001",
-          "triggerConfig": "{\"cronExpr\":\"0 0 4 * * *\",\"data\":\"{\\\"key\\\":\\\"value\\\"}\"}",
-          "triggerType": "schedule",
-          "status": 1,
-          "version": "v-LATEST",
-          "region": "bb9fdb42056f11eda1610242ac110002",
-          "urlInternet": "",
-          "urlIntranet": "",
-          "isVersion": false
-        },
-        "requestId": "81721201-534b-40f8-8c0f-6d1cba74fd75"
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAiZXJyb3IiOiAiMCIsCiAgIm1lc3NhZ2UiOiAi5oiQ5YqfIiwKICAicmV0dXJuT2JqIjogdHJ1ZSwKICAicmVxdWVzdElkIjogImQ0ZjMxYTMwLTc0M2YtNGU5MC1hY2E1LTYzN2E4YjZjMWE4YyIKfQo="
+      },
       "id": "cf.workflow.schedule.delete",
       "api_id": "21288",
       "title": "删除工作流调度",
@@ -15919,6 +16010,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "$",
         "row_path": "$",
@@ -15965,15 +16072,15 @@
         ]
       },
       "dangerous": true,
-      "example_response": {
-        "statusCode": 0,
-        "error": "0",
-        "message": "成功",
-        "returnObj": true,
-        "requestId": "d4f31a30-743f-4e90-aca5-637a8b6c1a8c"
-      }
+      "example_response": null
     },
     {
+      "http_fixture": {
+        "schema_version": 1,
+        "status": 200,
+        "headers": null,
+        "body_base64": "ewogICJzdGF0dXNDb2RlIjogMCwKICAiZXJyb3IiOiAiMCIsCiAgIm1lc3NhZ2UiOiAi5oiQ5YqfIiwKICAicmV0dXJuT2JqIjogewogICAgIndvcmtmbG93SWQiOiAiMjc4MzEzOTItMjg0MC00NDRiLWIzMDEtZWxhMTZiYTAiLAogICAgImNyZWF0ZWRBdCI6ICIyMDI2LTExLTEzVDAwOjEwOjE1LjY5MjAxOCswODowMCIsCiAgICAidXBkYXRlZEF0IjogIjIwMjYtMTEtMTNUMDA6MTA6MTUuNjkyMDE4KzA4OjAwIiwKICAgICJjcmVhdG9yIjogNTY4MTEwLAogICAgImVkaXRvciI6IDU2ODExMCwKICAgICJ0cmlnZ2VyTmFtZSI6ICJncmF5LXRyaWdnZXItMDAxIiwKICAgICJ0cmlnZ2VyQ29uZmlnIjogIntcImNyb25FeHByXCI6XCIwIDAgMyAqICogKlwiLFwiZGF0YVwiOlwie1xcXCJrZXlcXFwiOlxcXCJ2YWx1ZVxcXCJ9XCJ9IiwKICAgICJ0cmlnZ2VyVHlwZSI6ICJzY2hlZHVsZSIsCiAgICAic3RhdHVzIjogMSwKICAgICJ2ZXJzaW9uIjogInYtTEFURVNUIiwKICAgICJyZWdpb24iOiAiYmI5ZmRiNDIwNTZmMTFlZGExNjEwMjQyYWMxMTAwMDIiLAogICAgInVybEludGVybmV0IjogIiIsCiAgICAidXJsSW50cmFuZXQiOiAiIiwKICAgICJpc1ZlcnNpb24iOiBmYWxzZQogIH0sCiAgInJlcXVlc3RJZCI6ICJjNjJhNzQ2Yi00MjQwLTRjNmItOWY0MC01ZDhlZWNlZTY4YTMiCn0K"
+      },
       "id": "cf.workflow.schedule.show",
       "api_id": "22224",
       "title": "获取工作流调度",
@@ -16075,6 +16182,22 @@
         }
       ],
       "response": {
+        "http": {
+          "variants": [
+            {
+              "status": 200,
+              "format": "json"
+            }
+          ],
+          "success": [
+            {
+              "path": "statusCode",
+              "values": [
+                "0"
+              ]
+            }
+          ]
+        },
         "success_code": "0",
         "result_path": "returnObj",
         "row_path": "returnObj",
@@ -16175,28 +16298,7 @@
         ]
       },
       "dangerous": false,
-      "example_response": {
-        "statusCode": 0,
-        "error": "0",
-        "message": "成功",
-        "returnObj": {
-          "workflowId": "27831392-2840-444b-b301-ela16ba0",
-          "createdAt": "2026-11-13T00:10:15.692018+08:00",
-          "updatedAt": "2026-11-13T00:10:15.692018+08:00",
-          "creator": 568110,
-          "editor": 568110,
-          "triggerName": "gray-trigger-001",
-          "triggerConfig": "{\"cronExpr\":\"0 0 3 * * *\",\"data\":\"{\\\"key\\\":\\\"value\\\"}\"}",
-          "triggerType": "schedule",
-          "status": 1,
-          "version": "v-LATEST",
-          "region": "bb9fdb42056f11eda1610242ac110002",
-          "urlInternet": "",
-          "urlIntranet": "",
-          "isVersion": false
-        },
-        "requestId": "c62a746b-4240-4c6b-9f40-5d8eecee68a3"
-      }
+      "example_response": null
     }
   ]
 }

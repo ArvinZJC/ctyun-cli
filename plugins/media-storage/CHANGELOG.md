@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Explain that `ctyun media-storage request options` and `ctyun media-storage native request options` send CORS preflight requests for objects.
+
 ## 0.1.0 - 2026-12-25
 
 ### Changed

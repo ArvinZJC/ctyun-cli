@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Send URL-encoded form fields when deleting a traffic lane or lane group with `ctyun mse governance lane delete` or `ctyun mse governance lane-group delete`. A form parser could not read the IDs from the previous JSON body.
+
 ## 0.1.0-beta.1 - 2026-10-10
 
 ### Added

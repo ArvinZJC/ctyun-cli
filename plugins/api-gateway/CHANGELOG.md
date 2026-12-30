@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Fix `ctyun api-gateway order on-demand create` rejecting JSON objects before sending the request. The command now serialises `--order-detail-json` as a single form field.
+- Correct the Chinese JSON examples in option help. Some examples failed local validation or contained invalid JSON in a text field. Where the examples disagree with the parameter tables, the help now explains the fields or identifies the source of the example.
+- Fix the example for `ctyun api-gateway security-group rule create` in all languages. It now uses `iptype` for self-operated pools and shows valid values for the IP version and direction.
+- Clarify the parameters for stopping desktops, updating NAT gateways and creating SNAT rules. The previous Chinese descriptions referred to different actions.
+
 ## 0.1.0-beta.2 - 2026-11-26
 
 ### Added

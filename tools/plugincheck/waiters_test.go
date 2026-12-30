@@ -26,18 +26,20 @@ import (
 // TestPromotedWaiterProvenanceAndFixtures prevents lost or invented waiter
 // definitions and verifies each bound command's actual captured response shape.
 func TestPromotedWaiterProvenanceAndFixtures(t *testing.T) {
-	paths, err := filepath.Glob(filepath.Join(repoPath(t, "plugins"), "*", "plugin.json"))
-	if err != nil {
-		t.Fatal(err)
+	root := repoPath(t, "plugins")
+	dirs := pluginDirs(t, root)
+	if len(dirs) == 0 {
+		t.Fatal("no plugin bundles found")
 	}
-	for _, path := range paths {
-		name := filepath.Base(filepath.Dir(path))
+	workspace := openapipipeline.Workspace{Root: filepath.Dir(root)}
+	for _, dir := range dirs {
+		name := filepath.Base(dir)
 		t.Run(name, func(t *testing.T) {
-			bundle, err := plugin.LoadBundle(filepath.Dir(path), version.Version)
+			bundle, err := plugin.LoadBundle(dir, version.Version)
 			if err != nil {
 				t.Fatal(err)
 			}
-			baseline, err := (openapipipeline.Workspace{Root: filepath.Dir(repoPath(t, "plugins"))}).ReadBaseline(name)
+			baseline, err := workspace.ReadBaseline(name)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -45,7 +47,7 @@ func TestPromotedWaiterProvenanceAndFixtures(t *testing.T) {
 				t.Fatal("waiter inventory differs from baseline")
 			}
 			if len(bundle.Waiters.Waiters) > 0 {
-				if _, err := plugin.LoadBundle(filepath.Dir(path), "0.4.999"); err == nil {
+				if _, err := plugin.LoadBundle(dir, "0.4.999"); err == nil {
 					t.Fatal("bound waiters accept a pre-0.5.0 core")
 				}
 			}
@@ -60,7 +62,7 @@ func TestPromotedWaiterProvenanceAndFixtures(t *testing.T) {
 					if !plugin.WaiterApplies(bundle, command, spec) {
 						continue
 					}
-					data, err := os.ReadFile(filepath.Join(filepath.Dir(path), command.FixtureResponse))
+					data, err := os.ReadFile(filepath.Join(dir, command.FixtureResponse))
 					if err != nil {
 						t.Fatal(err)
 					}

@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Use `--output raw` for the shared image and bandwidth traffic queries and for accepting or rejecting a shared image.
+
+### Fixed
+
+- Recognise `statusCode` 0 when listing, accepting or rejecting shared images. The table selector remains `code`. If a previous request to accept or reject an image appeared to fail, check the sharing status before retrying.
+- Report a failure when `ctyun ecpc bandwidth describe-bandwidth-traffic-monitor` returns a non-zero `code`.
+
 ## 0.1.0 - 2026-12-16
 
 ### Added

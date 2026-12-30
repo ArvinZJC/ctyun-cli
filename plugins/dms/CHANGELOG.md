@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Send the organisation ID and name as multipart form fields in `ctyun dms organization update`. The previous request had a JSON body and no multipart boundary, so a form parser could not read the fields.
+
 ## 0.1.0-beta.3 - 2026-12-16
 
 ### Fixed

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Show a valid JSON array for `--group-white-list` in the Chinese help for `ctyun rds-mysql allowlist create`. The CLI rejected the single-quoted addresses in the previous example.
+
 ## 0.1.0-beta.4 - 2026-12-16
 
 ### Fixed

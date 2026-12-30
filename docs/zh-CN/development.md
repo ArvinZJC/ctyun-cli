@@ -63,11 +63,16 @@ go run ./cmd/ctyun region list --fixture
 
 开发版可用 `--offline` 或 `--fixture` 读取插件内置的响应样本，不访问真实天翼云接口。这两个选项只有长选项形式，必须放在完整的产品命令路径之后。发布版不会识别或显示这两个选项。
 
-在脚本中，建议将离线选项紧跟在命令路径和位置参数之后，放在需要传值的选项之前。例如，执行 `region list --name --offline` 时，解析器会把 `--offline` 当作资源池名称，因而可能发出真实请求。使用 `region list --offline --name "$name"` 即可确保名称为空时查询仍在离线模式下执行。
+先提供所有必填的位置参数，再写 `--offline` 或 `--fixture`，最后写需要传值的选项。漏写位置参数或选项值时，解析器可能把离线选项当作参数值，导致命令发出真实请求。
+
+- 在 `ecs instance show --offline` 中，解析器会把 `--offline` 当作实例 ID。请使用 `ecs instance show "$id" --offline`。
+- 在 `region list --name --offline` 中，解析器会把 `--offline` 当作资源池名称。使用 `region list --offline --name "$name"` 即可确保名称为空时查询仍在离线模式下执行。
+
+以表格形式显示响应样本时，如果产品选项对应表格中声明的字段，CLI 会在本地筛选结果行。CLI 在格式化单元格之前比较 JSON 数组和对象。数组元素的顺序会影响比较结果，对象中各键的顺序则不会。这种筛选不影响 JSON 输出。发送实际请求时，产品选项由服务端处理。
 
 需要查看实际请求时，使用有权查询资源池的凭据运行 `go run ./cmd/ctyun --debug region list`。HTTP 调试信息写入标准错误。离线模式读取本地响应样本，不会产生 HTTP 调试记录。
 
-开发版可用 `--bundled` 从仓库内置插件元数据搜索、列出、安装、重新安装或更新插件。默认渠道为 `stable`。下方 HPKV 示例选择其插件清单声明的 `beta` 渠道。开发版执行产品命令时也会优先使用仓库内置插件；这样即使同名发布插件已经安装，本地元数据改动也能直接验证。和 `--fixture` 一样，`--bundled` 面向开发和测试场景，不会出现在常规帮助中。
+开发版可用 `--bundled` 搜索、列出、安装、重新安装或更新仓库内置的插件。默认通道为 `stable`。下方 HPKV 示例选择其插件清单声明的 `beta` 通道。开发版执行产品命令时也会优先使用仓库内置插件，因此即使已安装同名发布版插件，也能直接验证本地元数据改动。和 `--fixture` 一样，`--bundled` 面向开发和测试场景，不会出现在常规帮助中。
 
 ```sh
 go run ./cmd/ctyun plugin list --available --channel all --bundled
@@ -77,7 +82,9 @@ go run ./cmd/ctyun plugin reinstall hpkv --channel beta --bundled
 go run ./cmd/ctyun plugin update hpkv --channel beta --bundled
 ```
 
-请使用普通用户权限运行测试。部分用例需要操作系统拒绝对只读文件或目录的写入。
+请使用普通用户权限运行测试。部分用例需要操作系统拒绝对只读文件或目录的写入。在 Windows 上，测试账户还需要能够创建符号链接。启用[开发人员模式](https://learn.microsoft.com/zh-cn/windows/advanced-settings/developer-mode)后，无需以管理员身份运行测试即可创建符号链接。
+
+`cmd/ctyun`、`internal/cli` 和 `tools/plugincheck` 的测试使用临时主目录，并清除从外部环境继承的 CLI 设置。请在测试中提供所需的配置档案或凭据。如果命令需要资源池 ID，请在测试用的配置档案中设置，或在命令支持时通过 `--region` 传入。
 
 ```sh
 git ls-files -co --exclude-standard '*.go' | sort -u | xargs gofmt -w

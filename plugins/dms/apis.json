@@ -1280,6 +1280,19 @@
       "retryable": true
     },
     "dms.organization.update": {
+      "request": {
+        "encoding": "multipart",
+        "parts": [
+          {
+            "name": "dmsTenantId",
+            "source": "$param.dms_tenant_id"
+          },
+          {
+            "name": "dmsTenantName",
+            "source": "$param.dms_tenant_name"
+          }
+        ]
+      },
       "response": {
         "variants": [
           {
@@ -1299,10 +1312,6 @@
       "method": "POST",
       "path": "/teledb-dms/v1/tenant/editTenant",
       "content_type": "multipart/form-data",
-      "body": {
-        "dmsTenantId": "$param.dms_tenant_id",
-        "dmsTenantName": "$param.dms_tenant_name"
-      },
       "retryable": false
     },
     "dms.organization.user.list": {

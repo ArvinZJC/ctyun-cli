@@ -253,18 +253,19 @@ func TestYunxiaoWorkspaceLocationsAndEndpoint(t *testing.T) {
 			t.Fatalf("unexpected request %s headers=%v", r.URL, r.Header)
 		}
 		var body struct {
+			Region    string   `json:"regionID"`
 			Workspace string   `json:"workspaceID"`
 			Commands  []string `json:"commands"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 			t.Fatal(err)
 		}
-		if body.Workspace != "body-space" || len(body.Commands) != 1 || body.Commands[0] != "prepared-ciphertext" {
+		if body.Region != "test-region" || body.Workspace != "body-space" || len(body.Commands) != 1 || body.Commands[0] != "prepared-ciphertext" {
 			t.Fatalf("body changed: %#v", body)
 		}
 		return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": []string{"application/json"}}, Body: io.NopCloser(strings.NewReader(`{"statusCode":800,"returnObj":{}}`))}, nil
 	})
-	err := cli.Run(cli.Config{Args: []string{"--yes", "yunxiao", "task", "create", "--header-workspace-id", "header-space", "--workspace-id", "body-space", "--commands", `["prepared-ciphertext"]`, "--image-name", "example-image", "--queue-id", "queue", "--resources", `[]`}, Stdout: io.Discard, Stderr: io.Discard, PluginRoot: t.TempDir(), HTTPTransport: transport, Env: func(k string) string { return map[string]string{"CTYUN_AK": "test-ak", "CTYUN_SK": "test-sk"}[k] }})
+	err := cli.Run(cli.Config{Args: []string{"--yes", "yunxiao", "task", "create", "--region", "test-region", "--header-workspace-id", "header-space", "--workspace-id", "body-space", "--commands", `["prepared-ciphertext"]`, "--image-name", "example-image", "--queue-id", "queue", "--resources", `[]`}, Stdout: io.Discard, Stderr: io.Discard, PluginRoot: t.TempDir(), HTTPTransport: transport, Env: func(k string) string { return map[string]string{"CTYUN_AK": "test-ak", "CTYUN_SK": "test-sk"}[k] }})
 	if err != nil || calls != 1 {
 		t.Fatalf("calls=%d err=%v", calls, err)
 	}
@@ -316,7 +317,7 @@ func TestModelTrainingPathAndPaginationBindings(t *testing.T) {
 		calls := 0
 		transport := nativeWireTransport(func(r *http.Request) (*http.Response, error) {
 			calls++
-			if r.Method != "GET" || r.URL.EscapedPath() != tc.path || r.URL.Host != "ctxuntui-global.ctapi.ctyun.cn" {
+			if r.Method != "GET" || r.URL.EscapedPath() != tc.path || r.URL.Host != "ctxuntui-global.ctapi.ctyun.cn" || r.URL.Query().Get("regionId") != "test-region" {
 				t.Fatalf("unexpected request %s %s", r.Method, r.URL)
 			}
 			if tc.pagination {
@@ -330,8 +331,8 @@ func TestModelTrainingPathAndPaginationBindings(t *testing.T) {
 			}
 			return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": []string{"application/json"}}, Body: io.NopCloser(strings.NewReader(`{"statusCode":200,"returnObj":{"list":[],"status":"RUNNING"}}`))}, nil
 		})
-		err := cli.Run(cli.Config{Args: tc.args, Stdout: io.Discard, Stderr: io.Discard, PluginRoot: t.TempDir(), HTTPTransport: transport, Env: func(k string) string {
-			return map[string]string{"CTYUN_AK": "test-ak", "CTYUN_SK": "test-sk", "CTYUN_REGION": "test-region"}[k]
+		err := cli.Run(cli.Config{Args: append(tc.args, "--region", "test-region"), Stdout: io.Discard, Stderr: io.Discard, PluginRoot: t.TempDir(), HTTPTransport: transport, Env: func(k string) string {
+			return map[string]string{"CTYUN_AK": "test-ak", "CTYUN_SK": "test-sk"}[k]
 		}})
 		if err != nil || calls != 1 {
 			t.Fatalf("calls=%d err=%v", calls, err)

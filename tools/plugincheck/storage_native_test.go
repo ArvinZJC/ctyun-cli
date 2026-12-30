@@ -9,6 +9,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"os"
@@ -23,8 +24,44 @@ import (
 // nativeWireTransport provides a per-command request assertion seam without live storage calls.
 type nativeWireTransport func(*http.Request) (*http.Response, error)
 
-// RoundTrip executes the test's wire assertions and returns its captured response.
-func (f nativeWireTransport) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+// RoundTrip owns the request body, including any file-backed upload snapshot.
+func (f nativeWireTransport) RoundTrip(r *http.Request) (response *http.Response, err error) {
+	if r.Body != nil {
+		defer func() {
+			if closeErr := r.Body.Close(); closeErr != nil && err == nil {
+				if response != nil && response.Body != nil {
+					_ = response.Body.Close()
+				}
+				response, err = nil, closeErr
+			}
+		}()
+	}
+	return f(r)
+}
+
+// TestNativeWireTransportClosesUploads checks that mock requests release file
+// handles even when a wire assertion returns before reading the upload.
+func TestNativeWireTransportClosesUploads(t *testing.T) {
+	for _, failure := range []error{nil, io.ErrUnexpectedEOF} {
+		file, err := os.CreateTemp(t.TempDir(), "upload")
+		if err != nil {
+			t.Fatal(err)
+		}
+		transport := nativeWireTransport(func(*http.Request) (*http.Response, error) {
+			if failure != nil {
+				return nil, failure
+			}
+			return &http.Response{StatusCode: http.StatusOK, Body: http.NoBody}, nil
+		})
+		_, err = transport.RoundTrip(&http.Request{Body: file})
+		if !errors.Is(err, failure) {
+			t.Errorf("transport returned %v, want %v", err, failure)
+		}
+		if err := file.Close(); !errors.Is(err, os.ErrClosed) {
+			t.Errorf("closing upload again after transport returned %v: got %v, want a closed file", failure, err)
+		}
+	}
+}
 
 // TestNativeStorageCommandsOnWire checks every native binding through the shipped command engine.
 func TestNativeStorageCommandsOnWire(t *testing.T) {
@@ -107,9 +144,6 @@ func TestNativeStorageCommandsOnWire(t *testing.T) {
 					var body []byte
 					if r.Body != nil {
 						body, err = io.ReadAll(r.Body)
-						if closeErr := r.Body.Close(); closeErr != nil {
-							t.Error(closeErr)
-						}
 						if err != nil {
 							t.Fatal(err)
 						}

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Show valid JSON for `--taints` in Chinese node and node pool help. Copying the previous examples left extra backslashes in the array.
+
 ## 0.1.0-beta.3 - 2026-12-16
 
 ### Fixed

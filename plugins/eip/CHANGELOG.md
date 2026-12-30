@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Clarify which traffic directions the `ctyun eip bandwidth utilization` commands report.
+
 ## 0.1.0-beta.4 - 2026-12-16
 
 ### Fixed

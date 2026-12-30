@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Use `--action UpdateAccessKey` without a trailing full stop in `ctyun classic-object-storage access-key update`. Validation, help and completion now use the value from the documented request.
+- Explain that `ctyun classic-object-storage native request options` sends a CORS preflight request for an object.
+
 ## 0.1.0 - 2026-12-25
 
 ### Changed

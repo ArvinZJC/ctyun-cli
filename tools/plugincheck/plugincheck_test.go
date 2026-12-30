@@ -7,6 +7,7 @@ package plugincheck
 
 import (
 	"bytes"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"slices"
@@ -16,8 +17,24 @@ import (
 	"github.com/ArvinZJC/ctyun-cli/internal/cli"
 	"github.com/ArvinZJC/ctyun-cli/internal/client"
 	"github.com/ArvinZJC/ctyun-cli/internal/plugin"
+	"github.com/ArvinZJC/ctyun-cli/internal/testenv"
 	"github.com/ArvinZJC/ctyun-cli/internal/version"
 )
+
+// TestMain isolates the developer's settings and runs beside the nearest
+// plugins directory. This also works for fixture trees without go.mod and
+// for builds where -trimpath removes the CLI's source paths.
+func TestMain(m *testing.M) {
+	plugins, err := findRepoPath("plugins")
+	if err == nil {
+		if err := os.Chdir(filepath.Dir(plugins)); err != nil {
+			panic(err)
+		}
+	} else if !os.IsNotExist(err) {
+		panic(err)
+	}
+	os.Exit(testenv.Run(m.Run))
+}
 
 // TestRepoPluginsLoadAndRunOfflineFixtures verifies that every repository
 // plugin can load and render its fixture-backed commands through the CLI.
@@ -104,6 +121,50 @@ func TestRepoPluginExamplesMatchCommandDeclarations(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+// TestInlineJSONOptionExamples checks the JSON shown in Chinese option help
+// separately from the complete command examples. Some form fields accept
+// arbitrary text locally but require a serialised JSON object at the service.
+func TestInlineJSONOptionExamples(t *testing.T) {
+	for _, tc := range []struct{ product, flag, open, close string }{
+		{"api-gateway", "", "{", "}"},
+		{"cce", "taints", "[", "]"},
+		{"rds-mysql", "group-white-list", "[", "]"},
+		{"sdwan", "edge-ids", "[", "]"},
+	} {
+		t.Run(tc.product, func(t *testing.T) {
+			bundle, err := plugin.LoadBundle(repoPath(t, "plugins/"+tc.product), version.Version)
+			if err != nil {
+				t.Fatal(err)
+			}
+			checked := 0
+			for _, command := range bundle.Commands.Commands {
+				for _, param := range command.Parameters {
+					if tc.flag != "" && param.Flag != tc.flag {
+						continue
+					}
+					text := bundle.I18N["zh-CN"]["parameter."+command.ID+"."+param.Name+".description"]
+					start := strings.Index(text, tc.open)
+					if start < 0 {
+						continue
+					}
+					checked++
+					end := strings.LastIndex(text, tc.close)
+					if end < start || !json.Valid([]byte(text[start:end+1])) {
+						t.Errorf("%s --%s shows invalid JSON", command.ID, param.Flag)
+						continue
+					}
+					if _, err := plugin.ParseParameterValue(param, text[start:end+1]); err != nil {
+						t.Errorf("%s --%s rejects its example: %v", command.ID, param.Flag, err)
+					}
+				}
+			}
+			if checked == 0 {
+				t.Error("no inline JSON examples checked")
+			}
+		})
 	}
 }
 
@@ -496,31 +557,39 @@ func pluginDirs(t *testing.T, root string) []string {
 	return dirs
 }
 
-// repoPath finds a repository path from the current test working directory or
-// one of its parents.
+// repoPath requires a repository file or directory for the current test.
 func repoPath(t *testing.T, name string) string {
 	t.Helper()
+	path, err := findRepoPath(name)
+	if err != nil {
+		t.Fatalf("find %s: %v", name, err)
+	}
+	return path
+}
+
+// findRepoPath searches the working directory and its parents for name.
+func findRepoPath(name string) (string, error) {
 	dir, err := os.Getwd()
 	if err != nil {
-		t.Fatalf("get working directory: %v", err)
+		return "", err
 	}
 	for {
 		candidate := filepath.Join(dir, name)
-		if _, err := os.Stat(candidate); err == nil {
-			return candidate
-		} else if err != nil && !os.IsNotExist(err) {
-			t.Fatalf("stat %s: %v", candidate, err)
+		_, err := os.Stat(candidate)
+		if err == nil {
+			return candidate, nil
 		}
 		parent := filepath.Dir(dir)
-		if parent == dir {
-			t.Fatalf("cannot find %s from working directory", name)
+		if !os.IsNotExist(err) || parent == dir {
+			return "", err
 		}
 		dir = parent
 	}
 }
 
-// assertCommandFixtureResponse verifies that a captured fixture satisfies its command's response contract.
-func assertCommandFixtureResponse(t *testing.T, bundle plugin.Bundle, command plugin.Command) {
+// assertCommandFixtureResponse checks the captured response against the
+// command contract and returns the decoded result.
+func assertCommandFixtureResponse(t *testing.T, bundle plugin.Bundle, command plugin.Command) *client.Result {
 	t.Helper()
 	data, err := os.ReadFile(filepath.Join(bundle.Dir, command.FixtureResponse))
 	if err != nil {
@@ -531,7 +600,9 @@ func assertCommandFixtureResponse(t *testing.T, bundle plugin.Bundle, command pl
 		t.Fatal(err)
 	}
 	operation := bundle.APIs.Operations[command.Operation]
-	if _, err := client.DecodeHTTPResponse(response, client.RequestSpec{Method: operation.Method, Response: operation.Response}); err != nil {
+	result, err := client.DecodeHTTPResponse(response, client.RequestSpec{Method: operation.Method, Response: operation.Response})
+	if err != nil {
 		t.Fatalf("%s: %v", command.ID, err)
 	}
+	return result
 }

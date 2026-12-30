@@ -18,7 +18,7 @@ import (
 func TestComputePhaseThreePluginMatchesCatalog(t *testing.T) {
 	assertOpenAPIPluginMatchesCatalog(t, openAPIPluginExpectation{
 		name:    "ecpc",
-		version: "0.1.0", channel: "stable", quality: "reviewed",
+		version: "0.1.1", channel: "stable", quality: "reviewed",
 		productID: 50,
 		revision:  "58",
 		endpoint:  "https://ecpc-global.ctapi.ctyun.cn",

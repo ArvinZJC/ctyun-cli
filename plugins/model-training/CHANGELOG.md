@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Clarify the framework names for `--train-framework` in `ctyun model-training v2 task create`. The Chinese help incorrectly showed `MindSpore MindSpore` as one name.
+
 ## 0.1.0-beta.1 - 2026-10-10
 
 ### Added

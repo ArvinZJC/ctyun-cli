@@ -74,9 +74,9 @@ func TestNativeFamilyWireContracts(t *testing.T) {
 				calls++
 				var body []byte
 				if r.Body != nil {
-					body, _ = io.ReadAll(r.Body)
-					if closeErr := r.Body.Close(); closeErr != nil {
-						t.Error(closeErr)
+					body, err = io.ReadAll(r.Body)
+					if err != nil {
+						t.Fatal(err)
 					}
 				}
 				tc.check(t, r, body)

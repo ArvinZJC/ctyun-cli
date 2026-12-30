@@ -7,6 +7,7 @@ package plugincheck
 
 import (
 	"encoding/json"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -121,9 +122,12 @@ func TestCatalogMenuReview(t *testing.T) {
 	for _, id := range kafka.Unlisted {
 		kafkaUnlisted[id] = true
 	}
-	paths, err := filepath.Glob(filepath.Join(root, "*", "baseline.json"))
+	paths, err := fs.Glob(os.DirFS(root), "*/baseline.json")
 	if err != nil {
 		t.Fatal(err)
+	}
+	if len(paths) == 0 {
+		t.Fatal("no promoted catalogues found")
 	}
 	for _, path := range paths {
 		name := filepath.Base(filepath.Dir(path))
@@ -132,7 +136,7 @@ func TestCatalogMenuReview(t *testing.T) {
 				ID string `json:"api_id"`
 			} `json:"operations"`
 		}
-		readCatalogRecord(t, path, &baseline)
+		readCatalogRecord(t, filepath.Join(root, path), &baseline)
 		for _, api := range baseline.Operations {
 			// Native operations use nonnumeric IDs.
 			if _, err := strconv.ParseUint(api.ID, 10, 64); err != nil {

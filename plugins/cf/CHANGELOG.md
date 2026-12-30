@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+Before retrying a change that an earlier version reported as failed, check whether it took effect.
+
+### Added
+
+- Use `--output raw` to write the response body to standard output without reformatting it.
+
+### Fixed
+
+- Recognise `statusCode` 0 as success for all 67 Cloud Function commands. Earlier versions could reject successful responses, interrupt polling or accept a response with a missing status code.
+
 ## 0.1.0-beta.6 - 2026-12-16
 
 ### Fixed
