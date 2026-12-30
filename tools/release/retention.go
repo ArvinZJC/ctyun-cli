@@ -55,8 +55,8 @@ func planArchiveRetention(stage, output, publicKey string) (archiveRetention, er
 	return localArchiveRetention(stage, output, keep, previous, foldCase)
 }
 
-// localArchiveRetention matches exact archive names for uploads and accounts for the
-// output filesystem's case policy when deciding which existing entries can be retired.
+// localArchiveRetention checks collisions across the entire archive name, including
+// its extension, but requires the exact indexed spelling for retirement.
 func localArchiveRetention(stage, output string, keep map[string]bool, previous map[string]string, foldCase bool) (archiveRetention, error) {
 	lookup := func(name string) string {
 		if foldCase {
@@ -87,10 +87,11 @@ func localArchiveRetention(stage, output string, keep map[string]bool, previous 
 	plan := archiveRetention{current: keep}
 	for _, entry := range entries {
 		name := entry.Name()
-		if keep[name] || !strings.HasSuffix(name, ".tar.gz") {
+		key := lookup(name)
+		if keep[name] || !strings.HasSuffix(key, ".tar.gz") {
 			continue
 		}
-		alias := wanted[lookup(name)]
+		alias := wanted[key]
 		if alias != "" && !staged[alias] {
 			continue // The current upload reuses this archive in place.
 		}
@@ -115,11 +116,11 @@ func localArchiveRetention(stage, output string, keep map[string]bool, previous 
 // signedArchives reads the archive URLs and checksums authenticated by a local publication index.
 func signedArchives(root, stem, publicKey string) (map[string]string, error) {
 	base := filepath.Join(root, filepath.FromSlash(stem))
-	data, err := os.ReadFile(base + ".json")
+	data, err := readPublicationFile(base + ".json")
 	if err != nil {
 		return nil, err
 	}
-	sig, err := os.ReadFile(base + ".sig")
+	sig, err := readPublicationFile(base + ".sig")
 	if err != nil {
 		return nil, err
 	}

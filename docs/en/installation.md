@@ -56,7 +56,9 @@ The installation scripts support these environment variables:
 
 ### After installation
 
-If the installer prints a `PATH` command, copy it into the terminal where you want to use `ctyun`. It uses the directory you actually installed to, including a custom `CTYUN_INSTALL_DIR`. For future terminals, add the printed `export` line to `~/.zshrc` (Zsh) or your Bash startup file. On Windows, add the installation directory to your **user** Path in Environment Variables, then open a new PowerShell window.
+If the installer prints a `PATH` command, run it in the terminal where you want to use `ctyun`. For future terminals, add the printed `export` line to `~/.zshrc` (Zsh) or your Bash startup file. On Windows, add the installation directory to your **user** Path in Environment Variables, then open a new PowerShell window.
+
+The Bash installer resolves symbolic links in `CTYUN_INSTALL_DIR` before processing `..`, so the printed path may differ from the one you entered. If the directory name contains the separator between `PATH` entries (`:` on macOS and Linux, `;` on Windows), use the full path shown by the installer or choose a directory without that character.
 
 Check that the version matches the installer's success message and open the command overview. Both commands work without credentials or network access.
 
@@ -78,19 +80,29 @@ ctyun region list --help
 - **Command unavailable or wrong version.** Run `type -a ctyun` in Bash or Zsh, or `Get-Command ctyun -All` in PowerShell. Compare the first match with the path printed by the installer. You can also run the installed executable directly using its full path. In PowerShell, use the call operator `&` before a quoted executable path.
 - **Release unavailable.** Check the reported OS, architecture, and channel. To restore automatic channel selection, run `unset CTYUN_INSTALL_CHANNEL` in Bash or Zsh, or `Remove-Item Env:CTYUN_INSTALL_CHANNEL -ErrorAction SilentlyContinue` in PowerShell, then rerun the installer.
 - **Download or checksum failure.** Check access to the selected release source and retry. To use the other project mirror, change the hostname in the installation command above and set `CTYUN_INSTALL_SOURCE` to the corresponding source. If the checksum still fails, report the version and source before installing.
-- **Destination unavailable.** If copying fails, check free space in the installation directory. The Bash installer keeps the previous executable until the replacement is ready. If the directory is unwritable or the executable name is already a directory, choose another install location. For example, run `export CTYUN_INSTALL_DIR="$HOME/ctyun-bin"` in Bash or Zsh, or `$env:CTYUN_INSTALL_DIR = Join-Path $HOME 'ctyun-bin'` in PowerShell, then rerun the installer.
+- **Destination unavailable.** Both installers prepare the new executable in the installation directory before replacing the old one. Check free space and write permissions there. On Windows, close any running copy of `ctyun.exe`. If `ctyun.exe` is a symbolic link, the Windows installer leaves it in place. Check its target before moving the link aside.
+- **Another installation directory.** If the executable name is already a directory or you cannot use the current location, run `export CTYUN_INSTALL_DIR="$HOME/ctyun-bin"` in Bash or Zsh, or `$env:CTYUN_INSTALL_DIR = Join-Path $HOME 'ctyun-bin'` in PowerShell, then rerun the installer.
 
 ## Core updates
 
-Use `ctyun update --check` to check for a core update or `ctyun upgrade` to install it. With `--source auto`, the CLI tries GitHub first and tries Gitee if it cannot fetch the index and signature or verify the signature. It downloads the archive referenced by the selected index and verifies its SHA-256 checksum. To choose the download source explicitly, use `--source github` or `--source gitee`. If an archive download fails, rerun with the other source. A release build checks its own channel by default. Use `--channel` to check another channel. An upgrade installs only a version newer than the running binary.
+If you use an early Cloud Assistant or ECS beta, check the installed version with `ctyun plugin list` and [update the affected plugin](plugins.md#repair-a-plugin-that-fails-to-load) before upgrading the core. These versions reuse global option names.
 
-On Windows, a successful upgrade keeps the previous executable beside `ctyun.exe` in `.ctyun.exe.previous`. The next upgrade verifies that copy before replacing it. If it is still running, close the older process and retry. If the backup directory contains unrecognised files, move them aside before retrying.
+Use `ctyun update --check` to check the signed index for a core update without downloading the archive. Run `ctyun upgrade` to install a newer version. Both commands use the running release's channel by default. Use `--channel` to select another channel.
+
+With `--source auto`, the CLI tries GitHub first. It tries Gitee if it cannot fetch the index or its signature, or if signature verification fails. Once it finds a newer version, `ctyun upgrade` downloads the archive listed in the selected index and verifies its SHA-256 checksum. If the archive download fails, rerun the upgrade with the other source using `--source github` or `--source gitee`.
+
+Before replacing the executable, `ctyun` checks whether it has changed since the upgrade began fetching release information. If another upgrade has already replaced it, run `ctyun --version` and retry only if you still need the update.
+
+On Windows, a successful upgrade keeps the previous executable in a backup directory beside the new one. The directory name follows the executable's filename, for example `.ctyun.exe.previous` for `ctyun.exe`. If the directory name would exceed 255 UTF-16 code units, the CLI uses a subdirectory of `.ctyun-previous` with the same name as the executable.
+
+The next upgrade verifies the backup before replacing it. If the previous executable is still running, close it and retry. If the backup directory contains unrecognised files, move them aside before retrying.
 
 ```sh
 ctyun update --check --source auto
 ctyun upgrade --source auto
-ctyun upgrade --source auto --channel alpha
 ```
+
+Run `ctyun upgrade --source auto --channel alpha` only if you want to try a newer alpha build. If the `alpha` channel has no release for your operating system and architecture, the command reports an error and leaves the installed version unchanged.
 
 ## Uninstallation
 
@@ -115,7 +127,7 @@ On macOS, Linux, and WSL, the installer places `ctyun` in `$HOME/.local/bin` by 
 rm -f -- "${CTYUN_INSTALL_DIR:-$HOME/.local/bin}/ctyun"
 ```
 
-Windows PowerShell installs to `%LOCALAPPDATA%\Programs\ctyun-cli\ctyun.exe` by default. If you set `CTYUN_INSTALL_DIR` during installation, use the same directory:
+On Windows, the PowerShell installer places `ctyun.exe` in `%LOCALAPPDATA%\Programs\ctyun-cli` by default. If you installed it elsewhere, set `CTYUN_INSTALL_DIR` to the absolute path of the installation directory before running the removal command. A relative path could select a different `ctyun.exe` if you have changed directories.
 
 ```powershell
 $InstallDir = if ($env:CTYUN_INSTALL_DIR) { $env:CTYUN_INSTALL_DIR } else { Join-Path $env:LOCALAPPDATA "Programs\ctyun-cli" }
@@ -124,3 +136,5 @@ if (Test-Path -LiteralPath $Target -PathType Leaf) {
     Remove-Item -LiteralPath $Target -Force -ErrorAction Stop
 }
 ```
+
+Removing the executable leaves any configuration backups in place. They can contain credentials. On Windows, it also leaves the [backup directory created by `ctyun upgrade`](#core-updates). Inspect the backups and remove only the files you no longer need.

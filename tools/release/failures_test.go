@@ -16,6 +16,7 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
+	"testing/iotest"
 
 	"github.com/ArvinZJC/ctyun-cli/internal/plugin"
 	"github.com/ArvinZJC/ctyun-cli/internal/registry"
@@ -97,10 +98,10 @@ func TestMergeRejectsUnreadableOrInvalidIndexes(t *testing.T) {
 	}
 }
 
-// failAfterWrites simulates a destination that stops accepting key output.
+// failAfterWrites simulates a destination that stops accepting output.
 type failAfterWrites struct{ remaining int }
 
-// Write fails at the selected output line and accepts preceding lines.
+// Write accepts the configured number of writes before reporting a failure.
 func (w *failAfterWrites) Write(p []byte) (int, error) {
 	if w.remaining == 0 {
 		return 0, io.ErrClosedPipe
@@ -115,6 +116,38 @@ func TestGenerateKeyPropagatesOutputFailures(t *testing.T) {
 	for n := range 3 {
 		if err := generateKey(&failAfterWrites{remaining: n}); !errors.Is(err, io.ErrClosedPipe) {
 			t.Fatalf("write %d: %v", n, err)
+		}
+	}
+}
+
+// truncateArchiveSource shortens a source file as soon as tar writes its header.
+type truncateArchiveSource string
+
+// Write accepts the header but removes the bytes promised by its size field.
+func (path truncateArchiveSource) Write(p []byte) (int, error) {
+	return len(p), os.Truncate(string(path), 0)
+}
+
+// TestArchiveStreamingFailures checks for a short input and a failed output
+// after the archive header has already been accepted.
+func TestArchiveStreamingFailures(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "ctyun")
+	for _, tc := range []struct {
+		writer io.Writer
+		want   error
+	}{
+		{truncateArchiveSource(path), io.EOF},
+		{&failAfterWrites{remaining: 1}, io.ErrClosedPipe},
+	} {
+		releaseTestFile(t, path, "executable")
+		writer := tar.NewWriter(tc.writer)
+		err := addFileToArchive(writer, path, "ctyun", 0755)
+		_ = writer.Close()
+		if !errors.Is(err, tc.want) {
+			t.Errorf("archive error = %v, want %v", err, tc.want)
+		}
+		if err := os.Remove(path); err != nil {
+			t.Fatalf("remove source after failure: %v", err)
 		}
 	}
 }
@@ -218,8 +251,8 @@ func TestInstallerCopyRejectsFilesystemFailures(t *testing.T) {
 	}
 }
 
-// TestPathAndChecksumFailures preserves failures resolving source paths and
-// reading checksum input, including a working directory deleted by another process.
+// TestPathAndChecksumFailures rejects missing files, directories and partial
+// reads without returning a digest of incomplete data.
 func TestPathAndChecksumFailures(t *testing.T) {
 	if _, _, err := checksumAndSize(filepath.Join(t.TempDir(), "missing")); err == nil {
 		t.Fatal("missing checksum input accepted")
@@ -227,14 +260,9 @@ func TestPathAndChecksumFailures(t *testing.T) {
 	if _, _, err := checksumAndSize(t.TempDir()); err == nil {
 		t.Fatal("directory checksum input accepted")
 	}
-	root := t.TempDir()
-	t.Chdir(root)
-	t.Setenv("PWD", "")
-	if err := os.Remove(root); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := projectFilePath("anything"); err == nil {
-		t.Fatal("deleted working directory accepted")
+	partial := io.MultiReader(bytes.NewBufferString("partial"), iotest.ErrReader(io.ErrUnexpectedEOF))
+	if sum, size, err := checksumContents(partial); sum != "" || size != 0 || !errors.Is(err, io.ErrUnexpectedEOF) {
+		t.Fatalf("checksum after a partial read: %q, %d, %v", sum, size, err)
 	}
 }
 
@@ -256,9 +284,15 @@ func TestCoreArtifactInputAndOutputFailures(t *testing.T) {
 		t.Fatal("bad platform accepted")
 	}
 	t.Run("temporary storage", func(t *testing.T) {
-		t.Setenv("TMPDIR", filepath.Join(t.TempDir(), "missing"))
-		if _, err := buildCoreArtifact(releaseOptions{}, "", "linux/amd64"); err == nil {
-			t.Fatal("missing temp directory accepted")
+		missing := filepath.Join(t.TempDir(), "missing")
+		for _, name := range []string{"TMPDIR", "TMP", "TEMP", "SystemTemp"} {
+			t.Setenv(name, missing)
+		}
+		defer patchBuildBinary(func(buildOptions) error {
+			return errors.New("unexpected build without temporary storage")
+		})()
+		if _, err := buildCoreArtifact(releaseOptions{}, "", "linux/amd64"); !os.IsNotExist(err) {
+			t.Fatalf("missing temporary directory: %v", err)
 		}
 	})
 	t.Run("archive output", func(t *testing.T) {

@@ -204,11 +204,7 @@ case "$channel" in
 esac
 
 tmp="$(mktemp -d)"
-staged=""
 cleanup() {
-  if [ -n "$staged" ]; then
-    rm -f -- "$staged"
-  fi
   rm -rf -- "$tmp"
 }
 trap cleanup EXIT
@@ -235,24 +231,51 @@ actual_sha="$(sha256_file "$archive")"
 [ "$actual_sha" = "$artifact_sha" ] || die "checksum mismatch for $artifact_url. Retry from a trusted release source. If it fails again, report the version and source."
 
 extract_dir="$tmp/extract"
+# A bare dash tells cd to switch to the previous directory, even after "--".
+case "$install_dir" in
+  -*) install_dir="./$install_dir" ;;
+esac
 mkdir -p "$extract_dir" "$install_dir"
 tar -xzf "$archive" -C "$extract_dir" || die "could not extract the archive. Check that tar is available and the temporary directory has free space, then retry."
 [ -f "$extract_dir/ctyun" ] || die "archive does not contain ctyun"
-[ ! -d "$install_dir/ctyun" ] || die "install target is a directory: $install_dir/ctyun. Set CTYUN_INSTALL_DIR to another writable directory and retry."
 
-install_dir="$(CDPATH='' cd -- "$install_dir" && pwd -P)"
-staged="$(mktemp "$install_dir/.ctyun-install.XXXXXXXX")"
-cp "$extract_dir/ctyun" "$staged" || die "could not copy ctyun. Check free space in the installation directory and retry."
-chmod 0755 "$staged"
-mv -f -- "$staged" "$install_dir/ctyun"
-staged=""
+# Resolve links before ".." as the filesystem does. A final slash protects
+# trailing newlines in the directory name from command substitution.
+install_dir="$(CDPATH='' cd -P -- "$install_dir" && printf '%s/' "$PWD")"
+install_dir="${install_dir%/}"
+(
+  # Keep the working directory tied to the original staging directory even
+  # if its name is reused. TMPDIR can be relative to the caller's directory.
+  [[ "$extract_dir" = /* ]] || extract_dir="$PWD/$extract_dir"
+  stage_dir="$(mktemp -d "$install_dir/.ctyun-install.XXXXXXXX")"
+  CDPATH='' cd -P -- "$stage_dir" || die "could not enter the staging directory"
+  trap '
+    rm -f -- ./ctyun
+    if [[ . -ef "$stage_dir" ]]; then
+      rmdir -- "$stage_dir"
+    fi
+  ' EXIT
+  cp "$extract_dir/ctyun" ./ctyun || die "could not copy ctyun. Check free space in the installation directory and retry."
+  chmod 0755 ./ctyun
+  [[ . -ef "$stage_dir" && .. -ef "$install_dir" ]] || die "staging directory changed. Check the installation directory and retry."
+  [ ! -d ../ctyun ] || die "install target is a directory: $install_dir/ctyun. Set CTYUN_INSTALL_DIR to another writable directory and retry."
+  # Moving the final basename to its parent prevents mv from installing a
+  # hidden file inside a directory that appeared at the destination.
+  mv -f -- ./ctyun ../
+)
 
 printf 'Installed ctyun %s to %s\n' "$version" "$install_dir/ctyun"
+example=ctyun
 if ! [ "$(command -v ctyun || true)" -ef "$install_dir/ctyun" ]; then
-  printf 'In Bash or Zsh, run this in your current shell. To keep it for future sessions, also add it to your shell startup file.\n'
-  # Escape embedded single quotes for a literal Bash or Zsh PATH entry.
-  quoted_dir="$(printf '%s' "$install_dir" | sed "s/'/'\\\\''/g")"
-  printf "  export PATH='%s':\"\$PATH\"\n" "$quoted_dir"
+  # Escape embedded single quotes for literal Bash or Zsh commands.
+  quoted_dir="$(printf '%s/' "$install_dir" | sed "s/'/'\\\\''/g")"
+  if [[ "$install_dir" == *:* ]]; then
+    printf 'A colon separates PATH entries. Use the full path below or choose a directory without a colon.\n'
+    example="'${quoted_dir}ctyun'"
+  else
+    printf 'In Bash or Zsh, run this in your current shell. To keep it for future sessions, also add it to your shell startup file.\n'
+    printf "  export PATH='%s':\"\$PATH\"\n" "${quoted_dir%/}"
+  fi
 fi
-printf 'Verify the installation and view the available commands:\n  ctyun --version\n  ctyun --help\n'
-printf 'To browse product plugins in all release channels, run:\n  ctyun plugin list --available --channel all\n'
+printf 'Verify the installation and view the available commands:\n  %s --version\n  %s --help\n' "$example" "$example"
+printf 'To browse product plugins in all release channels, run:\n  %s plugin list --available --channel all\n' "$example"

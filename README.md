@@ -53,6 +53,7 @@ ctyun region list
 | 我想做什么 | 指南 |
 |---|---|
 | 安装、升级或卸载 CLI | [安装指南](docs/zh-CN/installation.md) |
+| 升级前查看版本变更 | [核心变更日志](CHANGELOG.md) · [插件变更日志](docs/zh-CN/catalogue.md#各产品插件) |
 | 设置凭据、选择配置档案或排查连接问题 | [配置指南](docs/zh-CN/configuration.md) |
 | 查找和更新插件，确认产品覆盖范围 | [插件管理](docs/zh-CN/plugins.md) · [产品插件目录](docs/zh-CN/catalogue.md) |
 | 查看命令帮助、筛选表格、编写查询脚本或等待资源就绪 | [运行产品命令](docs/zh-CN/commands.md) |
@@ -68,4 +69,4 @@ ctyun region list
 
 ## 友情链接
 
-- [fengyucn/ctyun-cli](https://github.com/fengyucn/ctyun-cli)：另一个非官方天翼云 CLI，使用 Python 编写，适合偏好 Python 生态的用户参考。
+- `fengyucn/ctyun-cli` 是另一款使用 Python 编写的非官方天翼云 CLI，详见 [PyPI 项目页](https://pypi.org/project/ctyun-cli/)。

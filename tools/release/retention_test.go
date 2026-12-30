@@ -12,6 +12,8 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -115,6 +117,67 @@ func setUpRetentionRelease(t *testing.T) {
 	}))
 }
 
+// TestReleaseArchiveNameLimits checks that both mirrors identify distinct
+// archives when the usual filename would exceed a 255-byte directory entry.
+func TestReleaseArchiveNameLimits(t *testing.T) {
+	key := releaseTestKey()
+	public := base64.StdEncoding.EncodeToString(key.Public().(ed25519.PublicKey))
+	for _, kind := range []string{"core", "plugin"} {
+		t.Run(kind, func(t *testing.T) {
+			setUpRetentionRelease(t)
+			opts := releaseOptions{OutDir: t.TempDir(), Version: "0.5.3", Channel: "stable", Platforms: []string{"linux/amd64"}}
+			index, count := "core-index", 2
+			var boundary string
+			if kind == "core" {
+				opts.Version += "+" + strings.Repeat("v", 255-len("ctyun_0.5.3+_linux_amd64.tar.gz"))
+				opts.Platforms = append(opts.Platforms, "darwin/arm64")
+				boundary = "ctyun_" + opts.Version + "_linux_amd64.tar.gz"
+			} else {
+				index, count = "index", 3
+				prefix := strings.Repeat("p", 255-len("ctyun_plugin__1.0.0.tar.gz"))
+				boundary = "ctyun_plugin_" + prefix + "_1.0.0.tar.gz"
+				for _, name := range []string{prefix, prefix + "a", prefix + "b"} {
+					dir := filepath.Join("plugins", name)
+					releaseTestFile(t, filepath.Join(dir, "plugin.json"), `{"name":"`+name+`","version":"1.0.0","channel":"stable","quality":"reviewed","requires":{"ctyun":">=0.5.0"},"api":{"product":"sample","ctyun_product_id":1}}`)
+					releaseTestFile(t, filepath.Join(dir, "commands.json"), `{"commands":[]}`)
+					releaseTestFile(t, filepath.Join(dir, "tables.json"), `{"tables":{}}`)
+				}
+			}
+			// Rebuilding the same inputs must preserve the names and checksums.
+			var previous map[string]string
+			for range 2 {
+				if err := writeRelease(opts, key); err != nil {
+					t.Fatal(err)
+				}
+				archives, err := signedArchives(opts.OutDir, index, public)
+				if err != nil || len(archives) != count || archives[boundary] == "" {
+					t.Fatalf("unexpected %s archives %v: %v", index, archives, err)
+				}
+				if previous != nil && !maps.Equal(previous, archives) {
+					t.Fatalf("rebuild changed %s archives from %v to %v", index, previous, archives)
+				}
+				previous = archives
+				for name, digest := range archives {
+					if err := distribution.VerifySHA256(filepath.Join(opts.OutDir, name), digest); err != nil {
+						t.Fatal(err)
+					}
+				}
+				if kind == "plugin" {
+					mirror, err := signedArchives(opts.OutDir, "gitee/index", public)
+					if err != nil || len(mirror) != count {
+						t.Fatalf("unexpected mirror archives %v: %v", mirror, err)
+					}
+					for raw, digest := range mirror {
+						if archives[distribution.ArtifactBase(raw)] != digest {
+							t.Fatalf("mirror archive %q differs from the local index", raw)
+						}
+					}
+				}
+			}
+		})
+	}
+}
+
 // TestReleaseRejectsUnverifiedHistoryBeforeReplacement exercises the normal packaging entry point.
 func TestReleaseRejectsUnverifiedHistoryBeforeReplacement(t *testing.T) {
 	setUpRetentionRelease(t)
@@ -192,8 +255,8 @@ func TestCaseSensitivePrereleasePublication(t *testing.T) {
 		if err := distribution.VerifySHA256(filepath.Join(opts.OutDir, art.URL), art.SHA256); err != nil {
 			t.Fatal(err)
 		}
-		archives, err := filepath.Glob(filepath.Join(opts.OutDir, "*.tar.gz"))
-		if err != nil || len(archives) != 1 || filepath.Base(archives[0]) != art.URL {
+		archives, err := fs.Glob(os.DirFS(opts.OutDir), "*.tar.gz")
+		if err != nil || len(archives) != 1 || archives[0] != art.URL {
 			t.Fatalf("archives = %v, want %s: %v", archives, art.URL, err)
 		}
 		if i == 1 {
@@ -235,6 +298,29 @@ func TestLocalArchiveRetentionCasePolicies(t *testing.T) {
 	}
 }
 
+// TestPublicationPreservesArchiveSuffixVariant checks that a differently cased
+// extension cannot hide a collision with an unrelated local file.
+func TestPublicationPreservesArchiveSuffixVariant(t *testing.T) {
+	setUpRetentionRelease(t)
+	opts := releaseOptions{OutDir: t.TempDir(), Version: "1.0.0", Channel: "stable", Platforms: []string{"linux/amd64"}}
+	base := filepath.Join(opts.OutDir, "ctyun_1.0.0_linux_amd64")
+	local := base + ".TAR.GZ"
+	releaseTestFile(t, local, "local contents")
+	_, probeErr := os.Lstat(base + ".tar.gz")
+	if probeErr != nil && !os.IsNotExist(probeErr) {
+		t.Fatal(probeErr)
+	}
+	err := writeRelease(opts, releaseTestKey())
+	if probeErr == nil && err == nil {
+		t.Error("published an archive over a local file")
+	} else if probeErr != nil && err != nil {
+		t.Fatalf("distinct archive names should coexist: %v", err)
+	}
+	if data, err := os.ReadFile(local); err != nil || string(data) != "local contents" {
+		t.Fatalf("local file changed: size=%d, error=%v", len(data), err)
+	}
+}
+
 // TestCaseOnlyRollbackRestoresUploadNames fails after the new archive has been installed
 // and checks the exact directory entry and the bytes needed to retry the old upload.
 func TestCaseOnlyRollbackRestoresUploadNames(t *testing.T) {
@@ -261,11 +347,11 @@ func TestCaseOnlyRollbackRestoresUploadNames(t *testing.T) {
 	if err := writeRelease(opts, key); !errors.Is(err, io.ErrClosedPipe) {
 		t.Fatalf("publish error: %v", err)
 	}
-	archives, err := filepath.Glob(filepath.Join(opts.OutDir, "*.tar.gz"))
-	if err != nil || len(archives) != 1 || filepath.Base(archives[0]) != oldName {
+	archives, err := fs.Glob(os.DirFS(opts.OutDir), "*.tar.gz")
+	if err != nil || len(archives) != 1 || archives[0] != oldName {
 		t.Fatalf("rollback filenames: %v, %v", archives, err)
 	}
-	if content, err := os.ReadFile(archives[0]); err != nil || !bytes.Equal(content, prior) {
+	if content, err := os.ReadFile(filepath.Join(opts.OutDir, archives[0])); err != nil || !bytes.Equal(content, prior) {
 		t.Fatalf("rollback lost original archive bytes: %v", err)
 	}
 }

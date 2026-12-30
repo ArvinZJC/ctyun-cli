@@ -10,6 +10,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -19,6 +20,51 @@ import (
 	"github.com/ArvinZJC/ctyun-cli/internal/registry"
 	corerelease "github.com/ArvinZJC/ctyun-cli/internal/release"
 )
+
+// TestPublicationRejectsUnusableBundles protects the last installable release
+// when a misplaced manifest or an ineligible stable bundle would displace it.
+func TestPublicationRejectsUnusableBundles(t *testing.T) {
+	defer patchBuildBinary(func(opts buildOptions) error {
+		return os.WriteFile(opts.Output, []byte(opts.Version), 0o755)
+	})()
+	for _, tc := range []struct{ directory, quality string }{
+		{"other", "reviewed"},
+		{"sample", "generated"},
+	} {
+		t.Run(tc.directory+"-"+tc.quality, func(t *testing.T) {
+			t.Chdir(t.TempDir())
+			releaseTestFile(t, "install.sh", "sh")
+			releaseTestFile(t, "install.ps1", "ps")
+			writeBundle := func(directory, version, quality string) {
+				dir := filepath.Join("plugins", directory)
+				releaseTestFile(t, filepath.Join(dir, "plugin.json"), fmt.Sprintf(`{"name":"sample","version":%q,"channel":"stable","quality":%q,"requires":{"ctyun":">=0.3.1 <1.0.0"},"api":{"product":"sample","ctyun_product_id":1}}`, version, quality))
+				releaseTestFile(t, filepath.Join(dir, "commands.json"), `{"commands":[]}`)
+				releaseTestFile(t, filepath.Join(dir, "tables.json"), `{"tables":{}}`)
+			}
+			key := releaseTestKey()
+			opts := releaseOptions{OutDir: t.TempDir(), Version: "0.5.3", Channel: "stable", Platforms: []string{"linux/arm64"}}
+			writeBundle("sample", "0.1.0", "reviewed")
+			if err := writeRelease(opts, key); err != nil {
+				t.Fatal(err)
+			}
+			writeBundle(tc.directory, "0.2.0", tc.quality)
+			if err := writeRelease(opts, key); err == nil {
+				t.Error("published an unusable plugin")
+			}
+			raw, err := os.ReadFile(filepath.Join(opts.OutDir, "index.json"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			index, err := registry.LoadIndex(raw)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if current, ok := index.Find("sample", "stable"); !ok || current.Version != "0.1.0" {
+				t.Fatalf("previous stable plugin displaced: %v", index.Plugins)
+			}
+		})
+	}
+}
 
 // TestPublicationRejectsCrossChannelTagReuse protects both core and plugin archives referenced by retained channels.
 func TestPublicationRejectsCrossChannelTagReuse(t *testing.T) {
@@ -135,12 +181,12 @@ func TestStagedReleaseKeepsEachPlatformsNewestBuild(t *testing.T) {
 		if len(index.Releases) != wantReleases {
 			t.Fatalf("after %s, retained %d releases, want %d", version, len(index.Releases), wantReleases)
 		}
-		archives, err := filepath.Glob(filepath.Join(output, "*.tar.gz"))
+		archives, err := fs.Glob(os.DirFS(output), "*.tar.gz")
 		if err != nil || len(archives) != len(expected) {
 			t.Fatalf("after %s: got %v, want %v", version, archives, expected)
 		}
 		for _, archive := range archives {
-			if !expected[filepath.Base(archive)] {
+			if !expected[archive] {
 				t.Fatalf("unexpected release archive %s", archive)
 			}
 		}

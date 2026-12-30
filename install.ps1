@@ -41,6 +41,14 @@ if ($env:CTYUN_INSTALL_BASE_URL) {
     $Roots = @($env:CTYUN_INSTALL_BASE_URL)
 }
 
+$ChannelOrder = @("stable", "beta", "alpha")
+if ($Channel) {
+    if ($Channel -notin $ChannelOrder) {
+        Fail "CTYUN_INSTALL_CHANNEL must be stable, beta, or alpha"
+    }
+    $ChannelOrder = @($Channel)
+}
+
 $GoOS = "windows"
 $ArchText = if ($env:PROCESSOR_ARCHITEW6432) { $env:PROCESSOR_ARCHITEW6432 } else { $env:PROCESSOR_ARCHITECTURE }
 switch ($ArchText.ToLowerInvariant()) {
@@ -70,10 +78,11 @@ try {
         Fail "could not download core-index.json"
     }
 
-    $Index = Get-Content -Raw -LiteralPath $IndexPath | ConvertFrom-Json
+    # Release indexes are UTF-8 without a byte order mark. Windows PowerShell
+    # otherwise uses the system code page and can change an archive URL.
+    $Index = Get-Content -Raw -LiteralPath $IndexPath -Encoding UTF8 | ConvertFrom-Json
     $Release = $null
     $Artifact = $null
-    $ChannelOrder = if ($Channel) { @($Channel) } else { @("stable", "beta", "alpha") }
     foreach ($DesiredChannel in $ChannelOrder) {
         foreach ($CandidateRelease in $Index.releases) {
             if ($CandidateRelease.channel -ne $DesiredChannel) {
@@ -121,25 +130,48 @@ try {
         Fail "archive does not contain ctyun.exe"
     }
 
-    New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
+    $InstallDir = (New-Item -ItemType Directory -Path $InstallDir -Force).FullName
     $Target = Join-Path $InstallDir "ctyun.exe"
     if (Test-Path -LiteralPath $Target -PathType Container) {
         Fail "install target is a directory: $Target. Set CTYUN_INSTALL_DIR to another writable directory and retry."
     }
-    Copy-Item -LiteralPath $BinaryPath -Destination $Target -Force
+    # Stage on the destination volume. Replacing a hard link changes only this
+    # directory entry, while copying over it would change every linked file.
+    $Staged = Join-Path $InstallDir (".ctyun-install-" + [Guid]::NewGuid().ToString("N"))
+    try {
+        [IO.File]::Copy($BinaryPath, $Staged)
+        if (Test-Path -LiteralPath $Target) {
+            if ((Get-Item -LiteralPath $Target -Force).LinkType -eq "SymbolicLink") {
+                Fail "install target is a symbolic link. Check $Target before moving the link aside or choosing another directory."
+            }
+            [IO.File]::Replace($Staged, $Target, [NullString]::Value)
+        } else {
+            [IO.File]::Move($Staged, $Target)
+        }
+    } finally {
+        if (Test-Path -LiteralPath $Staged) {
+            Remove-Item -LiteralPath $Staged -Force
+        }
+    }
     Write-Host "Installed ctyun $($Release.version) to $Target"
     $InstalledFile = Get-Item -LiteralPath $Target
     $Command = Get-Command ctyun -ErrorAction SilentlyContinue
+    $Example = "ctyun"
     if ($Command.Path -ne $InstalledFile.FullName) {
         $QuotedDir = [System.Management.Automation.Language.CodeGeneration]::EscapeSingleQuotedStringContent($InstalledFile.DirectoryName)
-        Write-Host "For this PowerShell session, run the command below. For future sessions, add the installation directory to your user Path in Environment Variables."
-        Write-Host "  `$env:PATH = '$QuotedDir' + [IO.Path]::PathSeparator + `$env:PATH"
+        if ($QuotedDir.Contains([IO.Path]::PathSeparator)) {
+            Write-Host "A semicolon separates Path entries. Use the full path below or choose a directory without a semicolon."
+            $Example = "& '$QuotedDir\ctyun.exe'"
+        } else {
+            Write-Host "For this PowerShell session, run the command below. For future sessions, add the installation directory to your user Path in Environment Variables."
+            Write-Host "  `$env:PATH = '$QuotedDir' + [IO.Path]::PathSeparator + `$env:PATH"
+        }
     }
     Write-Host "Verify the installation and view the available commands:"
-    Write-Host "  ctyun --version"
-    Write-Host "  ctyun --help"
+    Write-Host "  $Example --version"
+    Write-Host "  $Example --help"
     Write-Host "To browse product plugins in all release channels, run:"
-    Write-Host "  ctyun plugin list --available --channel all"
+    Write-Host "  $Example plugin list --available --channel all"
 } finally {
     Remove-Item -LiteralPath $TempRoot -Recurse -Force -ErrorAction SilentlyContinue
 }

@@ -8,6 +8,7 @@ package main
 import (
 	"bytes"
 	"crypto/ed25519"
+	"debug/buildinfo"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
@@ -260,7 +261,8 @@ func TestReleaseToolMergesExistingIndexes(t *testing.T) {
 	assertPublishedVersion(t, registryBytes, []string{"ecs", "stable"}, "0.1.0")
 }
 
-// TestBashInstallerSelection exercises JSON decoding and platform/channel selection against a local release source.
+// TestBashInstallerSelection checks release selection, publication and shell
+// instructions for literal installation paths against a local release source.
 func TestBashInstallerSelection(t *testing.T) {
 	if runtime.GOOS != "darwin" && runtime.GOOS != "linux" || runtime.GOARCH != "amd64" && runtime.GOARCH != "arm64" {
 		t.Skipf("install.sh does not support %s/%s", runtime.GOOS, runtime.GOARCH)
@@ -268,7 +270,7 @@ func TestBashInstallerSelection(t *testing.T) {
 	// Expose only the bootstrap tools. Extra JSON parsers on a developer machine
 	// must not mask an undeclared installer dependency.
 	bin := t.TempDir()
-	for name := range strings.FieldsSeq("bash uname tr mktemp rm awk mkdir tar gzip cp chmod mv sed curl wget sha256sum shasum") {
+	for name := range strings.FieldsSeq("bash uname tr mktemp rm rmdir awk mkdir tar gzip cp chmod mv sed curl wget sha256sum shasum") {
 		if path, err := exec.LookPath(name); err == nil {
 			if err := os.Symlink(path, filepath.Join(bin, name)); err != nil {
 				t.Fatal(err)
@@ -309,11 +311,86 @@ func TestBashInstallerSelection(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// Change one of the paths after the copy but before the final move.
+	for _, kind := range []string{"directory", "directory link", "staging replacement"} {
+		t.Run("late "+kind, func(t *testing.T) {
+			if err := os.WriteFile(filepath.Join(root, "core-index.json"), []byte(compact), 0600); err != nil {
+				t.Fatal(err)
+			}
+			dest := t.TempDir()
+			incoming := filepath.Join(dest, "incoming")
+			if kind == "directory link" {
+				if err := os.Symlink(t.TempDir(), incoming); err != nil {
+					t.Fatal(err)
+				}
+			} else {
+				if err := os.Mkdir(incoming, 0700); err != nil {
+					t.Fatal(err)
+				}
+			}
+			hook := t.TempDir()
+			afterCopy := "#!/usr/bin/env bash\nset -eu\n\"$CTYUN_TEST_CHMOD\" \"$@\"\n"
+			if kind == "staging replacement" {
+				if err := os.WriteFile(filepath.Join(incoming, "ctyun"), []byte("unrelated"), 0600); err != nil {
+					t.Fatal(err)
+				}
+				afterCopy += `for stage in "$CTYUN_INSTALL_DIR"/.ctyun-install.*; do
+  mv "$stage" "$CTYUN_INSTALL_DIR/relocated"
+  mv "$CTYUN_INSTALL_DIR/incoming" "$stage"
+done
+`
+			} else {
+				afterCopy += "mv \"$CTYUN_INSTALL_DIR/incoming\" \"$CTYUN_INSTALL_DIR/ctyun\"\n"
+			}
+			if err := os.WriteFile(filepath.Join(hook, "chmod"), []byte(afterCopy), 0700); err != nil {
+				t.Fatal(err)
+			}
+			t.Setenv("PATH", hook+string(os.PathListSeparator)+bin)
+			t.Setenv("CTYUN_TEST_CHMOD", filepath.Join(bin, "chmod"))
+			t.Setenv("CTYUN_INSTALL_DIR", dest)
+			t.Setenv("CTYUN_INSTALL_BASE_URL", server.URL)
+			t.Setenv("CTYUN_INSTALL_CHANNEL", "stable")
+			t.Setenv("CTYUN_INSTALL_SOURCE", "auto")
+			out, err := exec.CommandContext(t.Context(), "bash", script).CombinedOutput()
+			if kind == "staging replacement" {
+				if err == nil || !strings.Contains(string(out), "staging directory changed") || strings.Contains(string(out), "Installed ctyun") {
+					t.Errorf("installation with a replaced staging directory: %v\n%s", err, out)
+				}
+				if _, err := os.Lstat(filepath.Join(dest, "ctyun")); !os.IsNotExist(err) {
+					t.Errorf("unexpected installation: %v", err)
+				}
+				if files, err := os.ReadDir(filepath.Join(dest, "relocated")); err != nil || len(files) != 0 {
+					t.Errorf("staged file left behind: %v, %v", files, err)
+				}
+				files, err := os.ReadDir(dest)
+				if err != nil || len(files) != 2 || !strings.HasPrefix(files[0].Name(), ".ctyun-install.") {
+					t.Fatalf("missing replacement: %v, %v", files, err)
+				}
+				if data, err := os.ReadFile(filepath.Join(dest, files[0].Name(), "ctyun")); err != nil || string(data) != "unrelated" {
+					t.Errorf("replacement changed: %q, %v", data, err)
+				}
+				return
+			}
+			if err == nil || !strings.Contains(string(out), "install target is a directory") || strings.Contains(string(out), "Installed ctyun") {
+				t.Errorf("installation with a late %s: %v\n%s", kind, err, out)
+			}
+			if files, err := os.ReadDir(dest); err != nil || len(files) != 1 || files[0].Name() != "ctyun" {
+				t.Errorf("unexpected files after failure: %v, %v", files, err)
+			}
+			if files, err := os.ReadDir(filepath.Join(dest, "ctyun")); err != nil || len(files) != 0 {
+				t.Errorf("directory contents changed: %v, %v", files, err)
+			}
+		})
+	}
 	for _, tc := range []struct {
 		name, index, channel, want, diagnostic string
 	}{
 		{name: "pretty", index: pretty.String(), want: "stable"},
 		{name: "compact", index: compact, want: "stable"},
+		{name: "parent of link target", index: compact, want: "stable"},
+		{name: "trailing newline in directory", index: compact, want: "stable"},
+		{name: "literal dash", index: compact, want: "stable"},
+		{name: "path separator", index: compact, want: "stable"},
 		{name: "escaped and nested", index: escaped, want: "stable"},
 		{name: "Unicode URL", index: unicodeURL, want: "镜像🚀"},
 		{name: "pinned", index: compact, channel: "beta", want: "beta"},
@@ -333,12 +410,43 @@ func TestBashInstallerSelection(t *testing.T) {
 				t.Fatal(err)
 			}
 			dest := t.TempDir()
+			requested := dest
+			cmd := exec.CommandContext(t.Context(), "bash", script)
+			var neighbour string
+			switch tc.name {
+			case "literal dash":
+				cmd.Dir = dest
+				requested = "-"
+				dest = filepath.Join(dest, requested)
+			case "path separator":
+				dest = filepath.Join(dest, "local:bin")
+				requested = dest
+			case "parent of link target", "trailing newline in directory":
+				dest = filepath.Join(dest, "owner's files")
+				neighbour = filepath.Join(dest, "bin", "ctyun")
+				releaseTestFile(t, neighbour, "unrelated file")
+				if tc.name == "parent of link target" {
+					target := filepath.Join(dest, "actual", "nested")
+					if err := os.MkdirAll(target, 0o755); err != nil {
+						t.Fatal(err)
+					}
+					if err := os.Symlink(target, filepath.Join(dest, "link")); err != nil {
+						t.Fatal(err)
+					}
+					// Preserve ".." so the filesystem resolves the preceding link.
+					requested = dest + "/link/../bin"
+					dest = filepath.Join(dest, "actual", "bin")
+				} else {
+					dest = filepath.Join(dest, "bin\n")
+					requested = dest
+				}
+			}
 			t.Setenv("TMPDIR", tmp)
 			t.Setenv("CTYUN_INSTALL_BASE_URL", server.URL)
-			t.Setenv("CTYUN_INSTALL_DIR", dest)
+			t.Setenv("CTYUN_INSTALL_DIR", requested)
 			t.Setenv("CTYUN_INSTALL_CHANNEL", tc.channel)
 			t.Setenv("CTYUN_INSTALL_SOURCE", "auto")
-			out, err := exec.CommandContext(t.Context(), "bash", script).CombinedOutput()
+			out, err := cmd.CombinedOutput()
 			if tc.diagnostic != "" {
 				if err == nil || !strings.Contains(string(out), tc.diagnostic) {
 					t.Fatalf("expected %q, got %v\n%s", tc.diagnostic, err, out)
@@ -350,6 +458,22 @@ func TestBashInstallerSelection(t *testing.T) {
 			}
 			if err != nil {
 				t.Fatalf("install.sh: %v\n%s", err, out)
+			}
+			if tc.name == "path separator" && (strings.Contains(string(out), "export PATH=") || !strings.Contains(string(out), "local:bin/ctyun' --version")) {
+				t.Errorf("expected full path instead of a split PATH entry:\n%s", out)
+			}
+			if neighbour != "" {
+				if data, err := os.ReadFile(neighbour); err != nil || string(data) != "unrelated file" {
+					t.Errorf("neighbouring file changed: %q, %v", data, err)
+				}
+				physical, err := filepath.EvalSymlinks(dest)
+				if err != nil {
+					t.Fatal(err)
+				}
+				quoted := strings.ReplaceAll(physical, "'", `'\''`)
+				if !strings.Contains(string(out), "export PATH='"+quoted+`':"$PATH"`) {
+					t.Errorf("wrong PATH advice for %q:\n%s", requested, out)
+				}
 			}
 			got, err := os.ReadFile(filepath.Join(dest, "ctyun"))
 			if err != nil || string(got) != tc.want {
@@ -456,38 +580,39 @@ func TestValidateReleaseOptionsRequiresSemanticVersion(t *testing.T) {
 	}
 }
 
-// TestDefaultBuildBinaryUsesTrimpath checks reproducible build arguments.
+// TestDefaultBuildBinaryUsesTrimpath verifies the recorded build setting on
+// the host platform and checks that the output path is passed literally.
 func TestDefaultBuildBinaryUsesTrimpath(t *testing.T) {
+	t.Chdir(t.TempDir())
+	t.Setenv("GOWORK", "off")
+	t.Setenv("GOFLAGS", "")
+	releaseTestFile(t, "go.mod", "module example.org/buildtest\n")
+	releaseTestFile(t, filepath.Join("cmd", "ctyun", "main.go"), "package main\nfunc main() {}\n")
+	output := `ctyun "$GOOS" [test]`
 	if runtime.GOOS == "windows" {
-		t.Skip("fake PATH executable uses a shell script")
+		output = "ctyun %GOOS% [test].exe"
 	}
-	binDir := t.TempDir()
-	argsPath := filepath.Join(t.TempDir(), "args.txt")
-	goPath := filepath.Join(binDir, "go")
-	script := "#!/bin/sh\nprintf '%s\\n' \"$@\" > \"" + argsPath + "\"\n"
-	if err := os.WriteFile(goPath, []byte(script), 0o755); err != nil {
-		t.Fatalf("write fake go: %v", err)
-	}
-	t.Setenv("PATH", binDir+string(os.PathListSeparator)+os.Getenv("PATH"))
-
 	err := defaultBuildBinary(buildOptions{
 		Version:          "0.2.0",
 		Channel:          "stable",
 		ReleasePublicKey: "public-key",
 		GOOS:             runtime.GOOS,
 		GOARCH:           runtime.GOARCH,
-		Output:           filepath.Join(t.TempDir(), "ctyun"),
+		Output:           output,
 	})
 	if err != nil {
-		t.Fatalf("defaultBuildBinary returned error: %v", err)
+		t.Fatal(err)
 	}
-	args, err := os.ReadFile(argsPath)
+	info, err := buildinfo.ReadFile(output)
 	if err != nil {
-		t.Fatalf("read fake go args: %v", err)
+		t.Fatal(err)
 	}
-	if !strings.Contains(string(args), "-trimpath\n") {
-		t.Fatalf("go build args missing -trimpath:\n%s", string(args))
+	for _, setting := range info.Settings {
+		if setting.Key == "-trimpath" && setting.Value == "true" {
+			return
+		}
 	}
+	t.Fatal("built executable lacks -trimpath")
 }
 
 // TestBuildFailureIncludesCompilerDiagnostic checks the real Go tool's platform failure on every host.

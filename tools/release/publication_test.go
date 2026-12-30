@@ -9,8 +9,11 @@ import (
 	"encoding/base64"
 	"errors"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -18,6 +21,85 @@ import (
 	"github.com/ArvinZJC/ctyun-cli/internal/distribution"
 	corerelease "github.com/ArvinZJC/ctyun-cli/internal/release"
 )
+
+// TestOutputDirectoryPolicy checks the host path rules independently of
+// the platforms for which the artefacts are built.
+func TestOutputDirectoryPolicy(t *testing.T) {
+	root := t.TempDir()
+	releaseTestDir(t, filepath.Join(root, "child"))
+	output := root + "/child/../dist"
+	for _, host := range []string{"windows", "linux"} {
+		got, err := prepareOutputDirectory(output, host)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := output
+		if host == "linux" {
+			want, err = filepath.EvalSymlinks(filepath.Join(root, "dist"))
+			if err != nil {
+				t.Fatal(err)
+			}
+		}
+		if got != want {
+			t.Errorf("output on %s = %q, want %q", host, got, want)
+		}
+	}
+}
+
+// TestPublicationTargetLookupError distinguishes a failed lookup from a free destination.
+func TestPublicationTargetLookupError(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "index\x00.json")
+	if exists, err := checkPublicationTarget(path, false); exists || err == nil || os.IsNotExist(err) {
+		t.Fatalf("bad destination reported as available: %v, %v", exists, err)
+	}
+}
+
+// TestReleaseOutputThroughDirectoryLink checks that the stage, indexes and
+// archives all land in the directory selected by the filesystem.
+func TestReleaseOutputThroughDirectoryLink(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows resolves parent segments before following directory links")
+	}
+	setUpRetentionRelease(t)
+	releaseTestDir(t, "actual/child")
+	if err := os.Symlink("actual/child", "link"); err != nil {
+		t.Fatal(err)
+	}
+	opts := releaseOptions{OutDir: "link/../artifacts", Version: "0.5.3", Channel: "stable", Platforms: []string{"linux/amd64"}}
+	if err := writeRelease(opts, releaseTestKey()); err != nil {
+		t.Fatal(err)
+	}
+	for _, file := range []string{"core-index.json", "index.json", "gitee/index.json", "ctyun_0.5.3_linux_amd64.tar.gz"} {
+		if _, err := os.Stat(filepath.Join("actual", "artifacts", file)); err != nil {
+			t.Error(err)
+		}
+	}
+	if _, err := os.Stat("artifacts"); !os.IsNotExist(err) {
+		t.Errorf("unexpected output beside the link: %v", err)
+	}
+}
+
+// TestPublicationRejectsAliasedMirror prevents the two distinct plugin indexes
+// from being installed under the same name when the mirror points at the root.
+func TestPublicationRejectsAliasedMirror(t *testing.T) {
+	stage, output := t.TempDir(), t.TempDir()
+	if err := os.Symlink(".", filepath.Join(output, "gitee")); err != nil {
+		t.Skipf("directory links unavailable: %v", err)
+	}
+	releaseTestFile(t, filepath.Join(output, "core-index.json"), "previous core")
+	releaseTestFile(t, filepath.Join(output, "index.json"), "previous plugins")
+	releaseTestFile(t, filepath.Join(stage, "core-index.json"), "new core")
+	releaseTestFile(t, filepath.Join(stage, "gitee", "index.json"), "Gitee plugins")
+	releaseTestFile(t, filepath.Join(stage, "index.json"), "GitHub plugins")
+	if err := publishReleaseFiles(stage, output, archiveRetention{}); err == nil {
+		t.Error("published two indexes to the same file")
+	}
+	for file, want := range map[string]string{"core-index.json": "previous core", "index.json": "previous plugins"} {
+		if data, err := os.ReadFile(filepath.Join(output, file)); err != nil || string(data) != want {
+			t.Errorf("%s after failed publication = %q, %v", file, data, err)
+		}
+	}
+}
 
 // TestConcurrentPublishersPreserveChannelsAndPlatforms interleaves an indexed platform rebuild with a new channel.
 func TestConcurrentPublishersPreserveChannelsAndPlatforms(t *testing.T) {
@@ -126,11 +208,14 @@ func TestPublicationRollsBackFiles(t *testing.T) {
 						if !errors.Is(err, io.ErrUnexpectedEOF) {
 							t.Fatalf("missing rollback error: %v", err)
 						}
-						backups, _ := filepath.Glob(filepath.Join(output, ".ctyun-previous-*", "c"))
-						if len(backups) != 1 || !strings.Contains(err.Error(), filepath.Dir(backups[0])) {
-							t.Fatalf("no recoverable backup: %v, %v", backups, err)
+						backups, globErr := fs.Glob(os.DirFS(output), ".ctyun-previous-*/c")
+						if globErr != nil || len(backups) != 1 {
+							t.Fatalf("expected one recoverable backup: %v, %v", backups, globErr)
 						}
-						p = backups[0]
+						p = filepath.Join(output, backups[0])
+						if !strings.Contains(err.Error(), strconv.Quote(filepath.Dir(p))) {
+							t.Fatalf("missing recovery directory: %v", err)
+						}
 					}
 				}
 				raw, err := os.ReadFile(p)

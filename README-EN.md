@@ -53,6 +53,7 @@ The table shows the resource pools visible to your account. Use `ctyun region li
 | I want to… | Guide |
 |---|---|
 | Install, upgrade or uninstall the CLI | [Installation](docs/en/installation.md) |
+| Check what changed before upgrading | [Core changelog](CHANGELOG.md) · [Plugin changelogs](docs/en/catalogue.md#plugins-by-product) |
 | Configure credentials, select a profile or diagnose a connection | [Configuration](docs/en/configuration.md) |
 | Find and update plugins, or check product coverage | [Plugin management](docs/en/plugins.md) · [Product catalogue](docs/en/catalogue.md) |
 | Read command help, filter tables, script queries or wait for a resource | [Running commands](docs/en/commands.md) |
@@ -68,4 +69,4 @@ If you are reading this README from a binary archive, the full guides are availa
 
 ## Related projects
 
-- [fengyucn/ctyun-cli](https://github.com/fengyucn/ctyun-cli): another unofficial CTyun CLI, written in Python, useful as a reference for users who prefer the Python ecosystem.
+- `fengyucn/ctyun-cli` is another unofficial CTyun CLI written in Python. See its [project page on PyPI](https://pypi.org/project/ctyun-cli/).

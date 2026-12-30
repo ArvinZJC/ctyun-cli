@@ -56,7 +56,9 @@ Windows PowerShell：
 
 ### 安装完成后
 
-如果安装脚本输出了设置 `PATH` 的命令，请将它复制到准备使用 `ctyun` 的终端中执行。该命令会使用实际安装目录，包括通过 `CTYUN_INSTALL_DIR` 指定的目录。要让设置对以后打开的终端也生效，Zsh 用户可将输出的 `export` 命令加入 `~/.zshrc`，Bash 用户可将其加入自己的 Bash 启动文件。Windows 用户可在“环境变量”中将安装目录加入**用户变量**的 Path，然后重新打开 PowerShell。
+如果安装脚本输出了设置 `PATH` 的命令，请在准备使用 `ctyun` 的终端中执行。要让设置对以后打开的终端也生效，Zsh 用户可将输出的 `export` 命令加入 `~/.zshrc`，Bash 用户可将其加入自己的 Bash 启动文件。Windows 用户可在“环境变量”中将安装目录加入**用户变量**的 Path，然后重新打开 PowerShell。
+
+Bash 安装脚本会先解析 `CTYUN_INSTALL_DIR` 中的符号链接，再处理后面的 `..`，因此输出的路径可能与输入的路径不同。如果目录名包含 `PATH` 条目之间的分隔符（macOS 和 Linux 为 `:`，Windows 为 `;`），请使用安装脚本输出的完整路径，或改用不含该字符的目录。
 
 先确认版本号与安装成功消息中的版本一致，再查看命令概览。这两条命令可以离线运行，无需配置凭据。
 
@@ -78,19 +80,29 @@ ctyun region list --help
 - **找不到命令或版本不符**：在 Bash 或 Zsh 中运行 `type -a ctyun`，在 PowerShell 中运行 `Get-Command ctyun -All`，将第一项与安装脚本输出的可执行文件路径对照。也可以通过完整路径直接运行已安装的程序；在 PowerShell 中，如果路径用引号括起，请在前面加上调用运算符 `&`。
 - **找不到可用版本**：检查报错中的操作系统、架构和通道。要恢复自动选择通道，请在 Bash 或 Zsh 中运行 `unset CTYUN_INSTALL_CHANNEL`，或在 PowerShell 中运行 `Remove-Item Env:CTYUN_INSTALL_CHANNEL -ErrorAction SilentlyContinue`，然后重新运行安装脚本。
 - **下载或校验失败**：检查能否访问所选发布源，然后重试。如需切换到本项目的另一个镜像，请替换上方安装命令中的主机名，并将 `CTYUN_INSTALL_SOURCE` 设为对应的发布源。如果仍然校验失败，请先反馈版本号及发布源。
-- **无法写入目标位置**：如果复制失败，请检查安装目录的可用空间。Bash 安装脚本会保留原有可执行文件，直到新文件准备就绪后才替换。如果没有目录写权限，或者可执行文件的名称已被目录占用，请换用其他安装目录。例如，在 Bash 或 Zsh 中运行 `export CTYUN_INSTALL_DIR="$HOME/ctyun-bin"`，或在 PowerShell 中运行 `$env:CTYUN_INSTALL_DIR = Join-Path $HOME 'ctyun-bin'`，然后重新运行安装脚本。
+- **无法写入目标位置**：两个安装脚本都会在安装目录中准备好新的可执行文件后再替换旧文件。请检查该目录的可用空间和写入权限。在 Windows 上，请关闭正在运行的 `ctyun.exe`。如果 `ctyun.exe` 是符号链接，Windows 安装脚本会保留该链接。移走链接前，请先核对它指向的文件。
+- **更换安装目录**：如果可执行文件的名称已被目录占用，或当前安装位置不可用，请在 Bash 或 Zsh 中运行 `export CTYUN_INSTALL_DIR="$HOME/ctyun-bin"`，或在 PowerShell 中运行 `$env:CTYUN_INSTALL_DIR = Join-Path $HOME 'ctyun-bin'`，然后重新运行安装脚本。
 
 ## 核心更新
 
-使用 `ctyun update --check` 检查核心更新，使用 `ctyun upgrade` 安装更新。指定 `--source auto` 时，CLI 先访问 GitHub；如果无法获取索引或签名，或者签名验证失败，则尝试 Gitee。CLI 下载所选索引引用的归档并验证其 SHA-256 校验和。可用 `--source github` 或 `--source gitee` 明确指定下载源。如果归档下载失败，可指定另一个源重新运行命令。发布版默认检查自身所在的通道。可用 `--channel` 检查其他通道，升级时只安装比当前可执行文件更新的版本。
+如果使用云助手或弹性云主机 ECS 插件的早期测试版，请先运行 `ctyun plugin list` 核对已安装的版本，再按[插件指南](plugins.md#修复无法加载的插件)更新受影响的插件，最后升级核心。这些版本的部分选项与全局选项同名。
 
-在 Windows 上，升级成功后，`ctyun.exe` 同级目录下的 `.ctyun.exe.previous` 会保留上一版可执行文件。下次升级时，CLI 会先校验这份备份再替换它。如果旧进程仍在运行，请关闭后重试。如果备份目录内有无法识别的文件，请先将其移出再重试。
+运行 `ctyun update --check` 可通过已签名的索引检查核心更新，不会下载归档。运行 `ctyun upgrade` 可安装更新，只有目标版本高于当前版本时才会升级。两条命令默认使用当前发布版所在的通道，可用 `--channel` 选择其他通道。
+
+指定 `--source auto` 时，CLI 先访问 GitHub。如果无法获取索引或签名，或者签名验证失败，CLI 会尝试 Gitee。找到更新版本后，`ctyun upgrade` 会下载所选索引中列出的归档并验证其 SHA-256 校验和。如果归档下载失败，可用 `--source github` 或 `--source gitee` 指定另一个源重新升级。
+
+替换可执行文件前，`ctyun` 会检查该文件自本次升级开始获取发布信息以来是否发生过变化。如果另一个升级进程已将其替换，请运行 `ctyun --version` 核对版本，仍需升级时再重试。
+
+在 Windows 上，升级成功后，CLI 会在新版可执行文件所在的目录中创建备份目录，保留上一版可执行文件。备份目录名取决于可执行文件名，例如 `ctyun.exe` 对应 `.ctyun.exe.previous`。如果目录名会超过 255 个 UTF-16 代码单元，CLI 会改用 `.ctyun-previous` 下与可执行文件同名的子目录。
+
+下次升级时，CLI 会先校验备份再替换它。如果旧进程仍在运行，请关闭后重试。如果备份目录内有无法识别的文件，请先将其移出再重试。
 
 ```sh
 ctyun update --check --source auto
 ctyun upgrade --source auto
-ctyun upgrade --source auto --channel alpha
 ```
+
+如需试用 `alpha` 通道的较新版本，请单独运行 `ctyun upgrade --source auto --channel alpha`。如果该通道没有适用于当前操作系统和架构的版本，命令会报错，已安装的版本保持不变。
 
 ## 卸载
 
@@ -115,7 +127,7 @@ ctyun config reset
 rm -f -- "${CTYUN_INSTALL_DIR:-$HOME/.local/bin}/ctyun"
 ```
 
-Windows PowerShell 默认安装到 `%LOCALAPPDATA%\Programs\ctyun-cli\ctyun.exe`；如果安装时设置过 `CTYUN_INSTALL_DIR`，请使用同一个目录：
+在 Windows 上，PowerShell 安装脚本默认将 `ctyun.exe` 安装到 `%LOCALAPPDATA%\Programs\ctyun-cli`。如果选择了其他目录，请先将 `CTYUN_INSTALL_DIR` 设为安装目录的绝对路径，再执行删除命令。切换工作目录后，相对路径可能指向另一个 `ctyun.exe`。
 
 ```powershell
 $InstallDir = if ($env:CTYUN_INSTALL_DIR) { $env:CTYUN_INSTALL_DIR } else { Join-Path $env:LOCALAPPDATA "Programs\ctyun-cli" }
@@ -124,3 +136,5 @@ if (Test-Path -LiteralPath $Target -PathType Leaf) {
     Remove-Item -LiteralPath $Target -Force -ErrorAction Stop
 }
 ```
+
+删除可执行文件后，原有的配置备份仍会保留，其中可能含有凭据。在 Windows 上，[由 `ctyun upgrade` 创建的备份目录](#核心更新)也会保留。请先检查备份，只删除不再需要的文件。

@@ -51,7 +51,7 @@ func writeGiteePluginRegistry(outDir, downloadRoot string, privateKey ed25519.Pr
 	if downloadRoot == "" {
 		downloadRoot = defaultGiteePluginDownloadRoot
 	}
-	canonicalBytes, err := os.ReadFile(filepath.Join(outDir, "index.json"))
+	canonicalBytes, err := readPublicationFile(filepath.Join(outDir, "index.json"))
 	if err != nil {
 		return err
 	}
@@ -110,13 +110,14 @@ func giteePluginDownloadURL(downloadRoot, tag, archive string) string {
 	return strings.TrimRight(downloadRoot, "/") + "/" + url.PathEscape(tag) + "/" + url.PathEscape(archive)
 }
 
-// validateGiteePluginDownloadRoot requires a credential-free HTTPS root.
+// validateGiteePluginDownloadRoot rejects even empty query and fragment
+// delimiters, which would move the appended tag out of the download path.
 func validateGiteePluginDownloadRoot(raw string) error {
 	if raw == "" {
 		return nil
 	}
 	parsed, err := url.Parse(raw)
-	if err != nil || parsed.Scheme != "https" || parsed.Host == "" || parsed.User != nil || parsed.RawQuery != "" || parsed.Fragment != "" {
+	if err != nil || parsed.Scheme != "https" || parsed.Hostname() == "" || parsed.User != nil || strings.ContainsAny(raw, "?#") {
 		return fmt.Errorf("--gitee-plugin-download-root must be an HTTPS URL without credentials, query, or fragment")
 	}
 	return nil

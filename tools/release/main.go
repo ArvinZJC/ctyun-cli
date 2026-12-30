@@ -21,6 +21,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"time"
@@ -28,6 +29,7 @@ import (
 	"github.com/ArvinZJC/ctyun-cli/internal/dirlock"
 	"github.com/ArvinZJC/ctyun-cli/internal/plugin"
 	"github.com/ArvinZJC/ctyun-cli/internal/registry"
+	"github.com/ArvinZJC/ctyun-cli/internal/regularfile"
 	corerelease "github.com/ArvinZJC/ctyun-cli/internal/release"
 	coreversion "github.com/ArvinZJC/ctyun-cli/internal/version"
 )
@@ -206,12 +208,24 @@ func privateKeyFromEnv(getenv func(string) string, envName string) (ed25519.Priv
 	return derived, nil
 }
 
+// prepareOutputDirectory follows the build host's path rules. On Unix a link
+// followed by ".." must be resolved before filepath.Join can discard it.
+func prepareOutputDirectory(path, hostOS string) (string, error) {
+	if err := os.MkdirAll(path, 0o755); err != nil {
+		return "", err
+	}
+	if hostOS == "windows" || filepath.Clean(path) == path {
+		return path, nil
+	}
+	return filepath.EvalSymlinks(path)
+}
+
 // writeRelease prepares a complete set of artifacts and signed metadata before replacing release files.
 func writeRelease(opts releaseOptions, privateKey ed25519.PrivateKey) (err error) {
-	if err := os.MkdirAll(opts.OutDir, 0o755); err != nil {
+	output, err := prepareOutputDirectory(opts.OutDir, runtime.GOOS)
+	if err != nil {
 		return err
 	}
-	output := opts.OutDir
 	stage, err := createReleaseStage(output, ".ctyun-release-*")
 	if err != nil {
 		return err
@@ -287,6 +301,17 @@ func writeReleaseMetadata(opts releaseOptions, privateKey ed25519.PrivateKey, pr
 	return writeGiteePluginRegistry(opts.OutDir, opts.GiteePluginDownloadRoot, privateKey)
 }
 
+// releaseArchiveName preserves the usual filename whenever it fits in a
+// 255-byte directory entry. The distinct "ctyun-" prefix keeps shortened
+// names separate from ordinary archives, including on a case-insensitive volume.
+func releaseArchiveName(parts ...string) string {
+	name := "ctyun_" + strings.Join(parts, "_") + ".tar.gz"
+	if len(name) <= 255 {
+		return name
+	}
+	return fmt.Sprintf("ctyun-%x.tar.gz", sha256.Sum256([]byte(name)))
+}
+
 // buildCoreArtifact builds and archives one platform-specific core artifact.
 func buildCoreArtifact(opts releaseOptions, publicKeyBase64, platform string) (corerelease.Artifact, error) {
 	goos, goarch, err := splitPlatform(platform)
@@ -305,7 +330,7 @@ func buildCoreArtifact(opts releaseOptions, publicKeyBase64, platform string) (c
 	if err := buildBinary(buildOptions{Version: opts.Version, Channel: opts.Channel, ReleasePublicKey: publicKeyBase64, GOOS: goos, GOARCH: goarch, Output: binaryPath}); err != nil {
 		return corerelease.Artifact{}, err
 	}
-	archiveName := fmt.Sprintf("ctyun_%s_%s_%s.tar.gz", opts.Version, goos, goarch)
+	archiveName := releaseArchiveName(opts.Version, goos, goarch)
 	archivePath := filepath.Join(opts.OutDir, archiveName)
 	if err := writeArchive(archivePath, binaryPath, binaryName); err != nil {
 		return corerelease.Artifact{}, err
@@ -327,7 +352,7 @@ func buildCoreArtifact(opts releaseOptions, publicKeyBase64, platform string) (c
 func mergeCoreIndex(outDir string, current corerelease.Index) (corerelease.Index, error) {
 	indexPath := filepath.Join(outDir, "core-index.json")
 	existing := corerelease.Index{Schema: current.Schema}
-	raw, err := os.ReadFile(indexPath)
+	raw, err := readPublicationFile(indexPath)
 	if err == nil {
 		existing, err = corerelease.LoadIndex(raw)
 	}
@@ -488,8 +513,8 @@ func writeTarGzArchive(archivePath string, write func(*tar.Writer) error) (err e
 	return write(tarWriter)
 }
 
-// writePluginRegistry writes bundled plugin archives and a signed registry
-// index.
+// writePluginRegistry packages each plugin under its directory name and
+// checks that clients can select it on the advertised channel before signing.
 func writePluginRegistry(opts releaseOptions, privateKey ed25519.PrivateKey, previousDir string) error {
 	pluginsRoot, err := projectFilePath("plugins")
 	if err != nil {
@@ -509,10 +534,17 @@ func writePluginRegistry(opts releaseOptions, privateKey ed25519.PrivateKey, pre
 		if err != nil {
 			return err
 		}
+		if err := bundle.Manifest.ValidateDirectoryName(entry.Name()); err != nil {
+			return fmt.Errorf("plugin directory %q declares plugin %q: %w", entry.Name(), bundle.Manifest.Name, err)
+		}
 		if err := validateVersionChannel(bundle.Manifest.Version, bundle.Manifest.Channel); err != nil {
 			return fmt.Errorf("plugin %q: %w", bundle.Manifest.Name, err)
 		}
-		archiveName := fmt.Sprintf("ctyun_plugin_%s_%s.tar.gz", bundle.Manifest.Name, bundle.Manifest.Version)
+		artifact := registry.ArtifactFromBundle(bundle)
+		if !artifact.MatchesChannel(artifact.Channel) {
+			return fmt.Errorf("plugin %q with quality %q is unavailable on channel %q", artifact.Name, artifact.Quality, artifact.Channel)
+		}
+		archiveName := releaseArchiveName("plugin", bundle.Manifest.Name, bundle.Manifest.Version)
 		archivePath := filepath.Join(opts.OutDir, archiveName)
 		chosen, err := writeDirectoryArchive(archivePath, bundlePath, bundle.Manifest.Name, filepath.Join(previousDir, archiveName))
 		if err != nil {
@@ -522,7 +554,6 @@ func writePluginRegistry(opts releaseOptions, privateKey ed25519.PrivateKey, pre
 		if err != nil {
 			return err
 		}
-		artifact := registry.ArtifactFromBundle(bundle)
 		artifact.URL = archiveName
 		artifact.SHA256 = sum
 		index.Plugins = append(index.Plugins, artifact)
@@ -546,7 +577,7 @@ func writePluginRegistry(opts releaseOptions, privateKey ed25519.PrivateKey, pre
 func mergeRegistryIndex(outDir string, current registry.Index) (registry.Index, error) {
 	indexPath := filepath.Join(outDir, "index.json")
 	existing := registry.Index{Plugins: []registry.Artifact{}}
-	raw, err := os.ReadFile(indexPath)
+	raw, err := readPublicationFile(indexPath)
 	if err == nil {
 		existing, err = registry.LoadIndex(raw)
 	}
@@ -633,7 +664,7 @@ func writeDirectoryArchive(archivePath, rootPath, rootName, previousPath string)
 
 // readArchivePayload decodes an archive without extracting its entries.
 func readArchivePayload(path string) (payload []byte, err error) {
-	data, err := os.ReadFile(path)
+	data, err := readPublicationFile(path)
 	if err != nil {
 		return nil, err
 	}
@@ -674,17 +705,18 @@ func writeDirectoryArchiveFile(archivePath, rootPath, rootName string) error {
 	})
 }
 
-// addFileToArchive appends one regular file to a tar archive.
-func addFileToArchive(tarWriter *tar.Writer, path, name string, mode int64) error {
-	data, err := os.ReadFile(path)
+// addFileToArchive streams a regular file into the archive and fails on a short read.
+func addFileToArchive(tarWriter *tar.Writer, path, name string, mode int64) (err error) {
+	file, size, err := regularfile.Open(path)
 	if err != nil {
 		return err
 	}
-	header := &tar.Header{Name: name, Mode: mode, Size: int64(len(data)), Typeflag: tar.TypeReg}
+	defer func() { err = closeWithError(err, file.Close) }()
+	header := &tar.Header{Name: name, Mode: mode, Size: size, Typeflag: tar.TypeReg}
 	if err := tarWriter.WriteHeader(header); err != nil {
 		return err
 	}
-	_, err = tarWriter.Write(data)
+	_, err = io.CopyN(tarWriter, file, size)
 	return err
 }
 
@@ -695,7 +727,7 @@ func copyInstallerScripts(outDir string) error {
 		if err != nil {
 			return err
 		}
-		data, err := os.ReadFile(path)
+		data, err := regularfile.Read(path)
 		if err != nil {
 			return err
 		}
@@ -710,7 +742,7 @@ func copyInstallerScripts(outDir string) error {
 	return nil
 }
 
-// projectFilePath finds a repository file from the current directory or a parent.
+// projectFilePath searches upwards from the working directory only while the path is missing.
 func projectFilePath(name string) (string, error) {
 	dir, err := workingDirectory()
 	if err != nil {
@@ -720,7 +752,7 @@ func projectFilePath(name string) (string, error) {
 		candidate := filepath.Join(dir, name)
 		if _, err := os.Stat(candidate); err == nil {
 			return candidate, nil
-		} else if err != nil && !os.IsNotExist(err) {
+		} else if !os.IsNotExist(err) {
 			return "", err
 		}
 		parent := filepath.Dir(dir)
@@ -733,15 +765,20 @@ func projectFilePath(name string) (string, error) {
 
 // checksumAndSize returns the SHA-256 digest and size of path.
 func checksumAndSize(path string) (sum string, size int64, err error) {
-	file, err := os.Open(path)
+	file, _, err := regularfile.Open(path)
 	if err != nil {
 		return "", 0, err
 	}
 	defer func() {
 		err = closeWithError(err, file.Close)
 	}()
+	return checksumContents(file)
+}
+
+// checksumContents returns a digest and size only after reading the entire input.
+func checksumContents(input io.Reader) (string, int64, error) {
 	hash := sha256.New()
-	size, err = io.Copy(hash, file)
+	size, err := io.Copy(hash, input)
 	if err != nil {
 		return "", 0, err
 	}

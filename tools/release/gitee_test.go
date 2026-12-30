@@ -196,8 +196,8 @@ func TestWriteGiteePluginRegistryCoversDefaultsAndFailures(t *testing.T) {
 	}
 }
 
-// TestValidateReleaseOptionsRejectsUnsafeGiteeDownloadRoot verifies that the
-// release tool accepts only credential-free HTTPS roots.
+// TestValidateReleaseOptionsRejectsUnsafeGiteeDownloadRoot checks that appending
+// a tag and archive name always extends the path on the configured HTTPS host.
 func TestValidateReleaseOptionsRejectsUnsafeGiteeDownloadRoot(t *testing.T) {
 	valid := releaseOptions{
 		Version:                 "0.4.0",
@@ -209,7 +209,12 @@ func TestValidateReleaseOptionsRejectsUnsafeGiteeDownloadRoot(t *testing.T) {
 	if err := validateReleaseOptions(valid); err != nil {
 		t.Fatalf("valid options: %v", err)
 	}
-	for _, root := range []string{"http://gitee.example.test/releases/download", "file:///tmp/releases", "://bad"} {
+	for _, root := range []string{
+		"http://gitee.example.test/releases/download", "file:///tmp/releases", "://bad",
+		"https://:443/releases", "https://user:secret@gitee.example.test/releases",
+		valid.GiteePluginDownloadRoot + "?", valid.GiteePluginDownloadRoot + "#",
+		valid.GiteePluginDownloadRoot + "?v=1", valid.GiteePluginDownloadRoot + "#section",
+	} {
 		t.Run(root, func(t *testing.T) {
 			invalid := valid
 			invalid.GiteePluginDownloadRoot = root
