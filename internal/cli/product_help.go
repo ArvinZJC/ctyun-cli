@@ -14,12 +14,17 @@ import (
 )
 
 // pluginCommandUsage formats the runtime usage line for one product command.
-func pluginCommandUsage(command plugin.Command, binary bool, language string) string {
+func pluginCommandUsage(command plugin.Command, binary, optionalRegion bool, language string) string {
 	var usage strings.Builder
 	usage.WriteString("  ctyun [")
 	usage.WriteString(helpText("usage.global", language))
 	usage.WriteString("] ")
-	usage.WriteString(pluginCommandPathUsage(command))
+	path := command.Path
+	if optionalRegion {
+		path = slices.Clone(path)
+		path[len(path)-1] = "[{region_id}]"
+	}
+	usage.WriteString(strings.Join(path, " "))
 	for _, parameter := range command.Parameters {
 		usage.WriteByte(' ')
 		usage.WriteString(parameterUsageToken(parameter))
@@ -40,23 +45,19 @@ func pluginCommandUsage(command plugin.Command, binary bool, language string) st
 	return usage.String()
 }
 
-// pluginCommandPathUsage formats path placeholders for a usage line.
-func pluginCommandPathUsage(command plugin.Command) string {
-	segments := make([]string, 0, len(command.Path))
-	for index, segment := range command.Path {
-		if optionalTrailingRegionArgument(command, index) {
-			segments = append(segments, "["+segment+"]")
-			continue
-		}
-		segments = append(segments, segment)
+// optionalTrailingRegionArgument checks that omitting the region still selects
+// this command. Use supplied arguments when a literal sibling could match them.
+func optionalTrailingRegionArgument(args []string, bundle plugin.Bundle, command plugin.Command, bundles []plugin.Bundle) bool {
+	last := len(command.Path) - 1
+	if last < 0 || !isRegionPathPlaceholder(command.Path[last]) {
+		return false
 	}
-	return strings.Join(segments, " ")
-}
-
-// optionalTrailingRegionArgument reports whether a trailing region_id path
-// argument can come from profile region instead.
-func optionalTrailingRegionArgument(command plugin.Command, index int) bool {
-	return index == len(command.Path)-1 && isRegionPathPlaceholder(command.Path[index])
+	prefix := command.Path[:last]
+	if len(args) >= last {
+		prefix = args[:last]
+	}
+	owner, selected, _, _, ok := matchProductCommand(bundles, prefix)
+	return ok && owner.Manifest.Name == bundle.Manifest.Name && selected.ID == command.ID
 }
 
 // parameterUsageToken formats one product-command option for a usage line.
@@ -141,16 +142,12 @@ func helpDeprecationSentence(kindKey string, deprecation *plugin.Deprecation, la
 	return helpPageDescription(strings.Join(parts, ". "), language)
 }
 
-// capitalizeHelpSentencePart gives standalone English help fragments sentence
-// casing without changing CJK text.
+// capitalizeHelpSentencePart capitalises only an initial lower-case ASCII letter.
 func capitalizeHelpSentencePart(part string) string {
-	for index, char := range part {
-		if char < 'a' || char > 'z' {
-			return part
-		}
-		return string(char-'a'+'A') + part[index+1:]
+	if part == "" || part[0] < 'a' || part[0] > 'z' {
+		return part
 	}
-	return part
+	return string(part[0]-'a'+'A') + part[1:]
 }
 
 // helpDeprecationMarks returns compact help-row markers for deprecated
@@ -166,39 +163,64 @@ func helpDeprecationMarks(deprecation *plugin.Deprecation, language string) []st
 	return marks
 }
 
-// parameterConditionalHint formats a conditional-required marker for one
-// product-command option.
+// parameterConditionalHint lists every rule for an option in declaration
+// order. Simple selectors can share a value list if the alternatives agree.
 func parameterConditionalHint(command plugin.Command, parameter plugin.Parameter, language string) string {
+	type selector struct {
+		flag, alternatives string
+	}
+	type group struct {
+		index  int
+		values []string
+	}
+	groups := make(map[selector]group)
+	var hints []string
 	for _, requirement := range command.ConditionalRequirements {
+		alternatives := ""
+		if !slices.Contains(requirement.Required, parameter.Name) {
+			if !slices.Contains(requirement.AnyOf, parameter.Name) {
+				continue
+			}
+			alternatives = conditionalRequirementFlags(command, requirement.AnyOf)
+		}
 		if requirement.When.Always || len(requirement.When.All) > 0 {
-			suffix := ""
+			hint := helpText("required", language)
+			if alternatives != "" {
+				hint = helpf("conditional.unconditional_any", language, alternatives)
+			}
 			if !requirement.When.Always {
-				suffix = helpf("conditional.when", language, parameterConditionDescription(command, requirement.When, language, true))
+				hint += helpf("conditional.when", language, parameterConditionDescription(command, requirement.When, language, true))
 			}
-			if containsName(requirement.Required, parameter.Name) {
-				return helpText("required", language) + suffix
-			}
-			if containsName(requirement.AnyOf, parameter.Name) {
-				return helpf("conditional.unconditional_any", language, conditionalRequirementFlags(command, requirement.AnyOf)) + suffix
-			}
+			hints = append(hints, hint)
 			continue
 		}
 		conditionParameter, ok := commandParameterByName(command, requirement.When.Parameter)
-		if !ok {
+		values := requirement.When.SelectorValues()
+		if !ok || len(values) == 0 {
 			continue
 		}
-		conditionValue := parameterConditionValue(requirement.When)
-		if conditionValue == "" {
-			continue
+		key := selector{conditionParameter.Flag, alternatives}
+		entry, exists := groups[key]
+		if !exists {
+			entry.index = len(hints)
+			hints = append(hints, "")
 		}
-		if containsName(requirement.Required, parameter.Name) {
-			return helpf("conditional.required", language, conditionParameter.Flag, conditionValue)
+		for _, value := range values {
+			if !slices.Contains(entry.values, value) {
+				entry.values = append(entry.values, value)
+			}
 		}
-		if containsName(requirement.AnyOf, parameter.Name) {
-			return helpf("conditional.any_of", language, conditionalRequirementFlags(command, requirement.AnyOf), conditionParameter.Flag, conditionValue)
+		groups[key] = entry
+	}
+	for key, entry := range groups {
+		value := strings.Join(entry.values, "|")
+		if key.alternatives == "" {
+			hints[entry.index] = helpf("conditional.required", language, key.flag, value)
+		} else {
+			hints[entry.index] = helpf("conditional.any_of", language, key.alternatives, key.flag, value)
 		}
 	}
-	return ""
+	return strings.Join(hints, "; ")
 }
 
 // commandParameterByName returns the parameter metadata with the requested
@@ -212,18 +234,6 @@ func commandParameterByName(command plugin.Command, name string) (plugin.Paramet
 	return plugin.Parameter{}, false
 }
 
-// parameterConditionValue formats the matching value part of a conditional
-// requirement.
-func parameterConditionValue(condition plugin.ParameterCondition) string {
-	if condition.Equals != "" {
-		return condition.Equals
-	}
-	if len(condition.In) > 0 {
-		return strings.Join(condition.In, "|")
-	}
-	return ""
-}
-
 // conditionalRequirementFlags formats the flags that can satisfy an any-of
 // conditional requirement.
 func conditionalRequirementFlags(command plugin.Command, names []string) string {
@@ -234,11 +244,6 @@ func conditionalRequirementFlags(command plugin.Command, names []string) string 
 		}
 	}
 	return strings.Join(flags, ", ")
-}
-
-// containsName reports whether names contains name.
-func containsName(names []string, name string) bool {
-	return slices.Contains(names, name)
 }
 
 // pluginCommandArgumentHelpRows returns positional argument help rows in path
@@ -317,7 +322,7 @@ func parameterConditionDescription(command plugin.Command, condition plugin.Para
 	if !ok {
 		return ""
 	}
-	return fmt.Sprintf(text("conditional.selector", language), parameter.Flag, parameterConditionValue(condition))
+	return fmt.Sprintf(text("conditional.selector", language), parameter.Flag, strings.Join(condition.SelectorValues(), "|"))
 }
 
 // binaryExample adds a local destination without changing the published API inputs.

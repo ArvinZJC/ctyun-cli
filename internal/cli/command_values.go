@@ -6,6 +6,7 @@
 package cli
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"net/url"
@@ -67,6 +68,27 @@ func resolveQueryMap(values map[string]string, profile coreconfig.Profile, comma
 	return resolved, nil
 }
 
+// resolveHeaderMap compacts multiline JSON options to fit a single HTTP header.
+// Text values pass through unchanged so the client still rejects line breaks.
+func resolveHeaderMap(bindings map[string]string, profile coreconfig.Profile, args, values map[string]string, parameters []plugin.Parameter, language string) (map[string]string, error) {
+	headers := resolveMap(bindings, profile, args, values, parameters, false)
+	for _, parameter := range parameters {
+		if parameter.ValueType == "" || parameter.ValueType == plugin.ParameterValueString {
+			continue
+		}
+		raw := values[parameter.Name]
+		if !strings.ContainsAny(raw, "\r\n") || headers[parameter.Target] != raw {
+			continue
+		}
+		var compact bytes.Buffer
+		if err := json.Compact(&compact, []byte(raw)); err != nil {
+			return nil, localizedInvalidOptionValueType(parameter, raw, language)
+		}
+		headers[parameter.Target] = compact.String()
+	}
+	return headers, nil
+}
+
 // compositeParameterValueType reports whether an option uses JSON syntax in
 // help and query serialization.
 func compositeParameterValueType(valueType plugin.ParameterValueType) bool {
@@ -85,6 +107,12 @@ func localizedInvalidOptionValueType(parameter plugin.Parameter, raw, language s
 	valueType := parameter.ValueType
 	if valueType == "" {
 		valueType = plugin.ParameterValueString
+	}
+	// An invalid document may contain credentials under arbitrary keys or be
+	// too incomplete to redact safely, even when passed to a scalar option.
+	trimmed := strings.TrimSpace(raw)
+	if compositeParameterValueType(valueType) || strings.HasPrefix(trimmed, "{") || strings.HasPrefix(trimmed, "[") {
+		return fmt.Errorf(messageText("error.invalid_structured_option", language), "--"+parameter.Flag, valueType)
 	}
 	return fmt.Errorf(messageText("error.invalid_option_value_type", language), raw, "--"+parameter.Flag, valueType)
 }

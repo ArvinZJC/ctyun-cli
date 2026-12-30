@@ -11,7 +11,28 @@ import (
 	"github.com/ArvinZJC/ctyun-cli/internal/output"
 )
 
+// defaultTerminalWidth is the fallback when an interactive terminal cannot report its width.
 const defaultTerminalWidth = 80
+
+// resolveTableControls checks user selections before confirmation or network
+// access. Build the localised columns only when a table control needs them.
+func (opts *globalOptions) resolveTableControls(columnsFor func(string) []output.Column) error {
+	if opts.Output != "table" || len(opts.Columns) == 0 && opts.Filter == "" && opts.Sort == "" {
+		return nil
+	}
+	columns := columnsFor(opts.Language)
+	var err error
+	opts.Filter, err = output.ResolveFilterExpression(columns, opts.Filter)
+	if err != nil {
+		return err
+	}
+	opts.Sort, err = output.ResolveSortExpression(columns, opts.Sort)
+	if err != nil {
+		return err
+	}
+	opts.Columns, err = output.ResolveColumnSelectors(columns, opts.Columns)
+	return err
+}
 
 // terminalDisplayWidth returns a positive interactive terminal width or zero
 // when output is not attached to a terminal.

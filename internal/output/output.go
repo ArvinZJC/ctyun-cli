@@ -320,10 +320,38 @@ func tableWidths(rows []map[string]string, columns []Column) []int {
 	return widths
 }
 
+// cellText keeps cursor movement inside the cell. The width calculation and
+// wrapping must see the same line breaks and tab stops, including in headers.
+func cellText(value string) string {
+	if strings.Contains(value, "\r") {
+		value = strings.ReplaceAll(value, "\r\n", "\n")
+		value = strings.ReplaceAll(value, "\r", "\n")
+	}
+	tabs := strings.Count(value, "\t")
+	if tabs == 0 {
+		return value
+	}
+	const tab = "        "
+	var expanded strings.Builder
+	expanded.Grow(len(value) + tabs*(len(tab)-1))
+	for {
+		part, rest, found := strings.Cut(value, "\t")
+		expanded.WriteString(part)
+		if !found {
+			return expanded.String()
+		}
+		// Both a line break and the previous tab put the cursor at a
+		// multiple of eight cells. Only the text since then affects the gap.
+		line := part[strings.LastIndexByte(part, '\n')+1:]
+		expanded.WriteString(tab[:len(tab)-displayWidth(line)%len(tab)])
+		value = rest
+	}
+}
+
 // widestCellLine measures each newline-delimited line independently.
 func widestCellLine(cell string) int {
 	width := 0
-	for line := range strings.SplitSeq(cell, "\n") {
+	for line := range strings.SplitSeq(cellText(cell), "\n") {
 		width = max(width, displayWidth(line))
 	}
 	return width
@@ -478,8 +506,9 @@ func wrappedTableCells(columns []Column, row map[string]string, widths []int, he
 // wrapDisplayText wraps prose at whitespace and common machine-token
 // separators before falling back to a hard display-width boundary.
 func wrapDisplayText(value string, width int) []string {
+	value = cellText(value)
 	if width <= 0 {
-		return []string{value}
+		return strings.Split(value, "\n")
 	}
 	var lines []string
 	for segment := range strings.SplitSeq(value, "\n") {

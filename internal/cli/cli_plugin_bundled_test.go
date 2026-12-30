@@ -7,6 +7,7 @@ package cli
 
 import (
 	"bytes"
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
@@ -14,6 +15,7 @@ import (
 	"testing"
 
 	"github.com/ArvinZJC/ctyun-cli/internal/plugin"
+	"github.com/ArvinZJC/ctyun-cli/internal/testenv"
 	"github.com/ArvinZJC/ctyun-cli/internal/version"
 )
 
@@ -237,13 +239,15 @@ func TestPluginManagementReportsUnreadableRoots(t *testing.T) {
 	bundled, installed := prepareBundledPluginRoots(t)
 	t.Cleanup(patchVersion(testCoreVersion() + "-dev"))
 	for _, dir := range []string{bundled, installed} {
-		if err := os.Chmod(dir, 0); err != nil {
+		restore, err := testenv.RestrictDirectory(dir, 0)
+		if err != nil {
 			t.Fatal(err)
 		}
-		t.Cleanup(func() { _ = os.Chmod(dir, 0o700) })
-		if _, err := os.ReadDir(dir); !os.IsPermission(err) {
-			t.Skipf("directory permission checks unavailable: %v", err)
-		}
+		t.Cleanup(func() {
+			if err := restore(); err != nil {
+				t.Error(err)
+			}
+		})
 	}
 	readable := t.TempDir()
 	for _, tc := range []struct {
@@ -262,7 +266,7 @@ func TestPluginManagementReportsUnreadableRoots(t *testing.T) {
 	} {
 		t.Run(strings.Join(tc.args, "_"), func(t *testing.T) {
 			err := Run(Config{Args: tc.args, PluginRoot: tc.root, Stdout: io.Discard, Stderr: io.Discard})
-			if err == nil || !strings.Contains(err.Error(), "permission denied") {
+			if !errors.Is(err, os.ErrPermission) {
 				t.Fatalf("expected an unreadable inventory error, got %v", err)
 			}
 		})

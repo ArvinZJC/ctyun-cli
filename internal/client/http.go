@@ -87,7 +87,7 @@ func Do(transport http.RoundTripper, spec RequestSpec) (*HTTPResponse, error) {
 			if attempt < spec.Retries {
 				continue
 			}
-			return nil, err
+			return nil, attemptSpec.redactError(err)
 		}
 		if resp == nil || resp.Body == nil {
 			cancel()
@@ -107,10 +107,10 @@ func Do(transport http.RoundTripper, spec RequestSpec) (*HTTPResponse, error) {
 		body, readErr := io.ReadAll(io.LimitReader(response.Body, 64<<10))
 		closeErr := response.Close()
 		if readErr != nil {
-			return nil, readErr
+			return nil, attemptSpec.redactError(readErr)
 		}
 		if closeErr != nil {
-			return nil, closeErr
+			return nil, attemptSpec.redactError(closeErr)
 		}
 		if err := writeDebugResponse(spec.Debug, resp.StatusCode, body, attemptSpec); err != nil {
 			return nil, err
@@ -118,7 +118,7 @@ func Do(transport http.RoundTripper, spec RequestSpec) (*HTTPResponse, error) {
 		if attempt < spec.Retries && isRetryableStatus(resp.StatusCode) {
 			continue
 		}
-		return nil, diagnostic.New("error.api_http", strconv.Itoa(resp.StatusCode), RedactHTTPDetails(string(body), spec.Credentials, attemptSpec.RequestID, spec.sensitiveValues()...))
+		return nil, diagnostic.New("error.api_http", strconv.Itoa(resp.StatusCode), attemptSpec.redactDetails(string(body)))
 	}
 	return nil, diagnostic.New("error.api_request_failed")
 }

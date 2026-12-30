@@ -77,6 +77,10 @@ func TestConfigShowRedactsCredentialValues(t *testing.T) {
       "region": "81f7728662dd11ec810800155d307d5b",
       "ak": "profile-ak",
       "sk": "profile-sk"
+    },
+    "utf8": {
+      "ak": "密钥abc",
+      "sk": "abc密钥"
     }
   }
 }`)
@@ -96,7 +100,7 @@ func TestConfigShowRedactsCredentialValues(t *testing.T) {
 			t.Fatalf("config show leaked %q in %s", secret, output)
 		}
 	}
-	for _, masked := range []string{`"ak": "gl*****ak"`, `"sk": "gl*****sk"`, `"ak": "pr*****ak"`, `"sk": "pr*****sk"`} {
+	for _, masked := range []string{`"ak": "gl*****ak"`, `"sk": "gl*****sk"`, `"ak": "pr*****ak"`, `"sk": "pr*****sk"`, `"ak": "*****"`, `"sk": "*****"`} {
 		if !strings.Contains(output, masked) {
 			t.Fatalf("config show missing masked credential %q in %s", masked, output)
 		}
@@ -822,13 +826,10 @@ func TestConfigWriteValidatesBeforePersisting(t *testing.T) {
 		t.Fatal("writeConfigFile accepted negative timeout_seconds")
 	}
 
-	if err := validateConfigBytes([]byte(`{"secret":"value"}`)); err == nil {
-		t.Fatal("validateConfigBytes accepted unsupported secret field")
-	}
-	if _, err := validatedConfigJSONWith(coreconfig.Config{}, func([]byte) error {
-		return errors.New("validation failed")
-	}); err == nil {
-		t.Fatal("validatedConfigJSONWith ignored serialized validation error")
+	for _, raw := range []string{`{`, `{"profiles":{"prod":42}}`, `{"secret":"value"}`} {
+		if _, err := validatedConfigJSON(coreconfig.Config{}, []byte(raw)); err == nil {
+			t.Fatalf("accepted invalid configuration during update: %s", raw)
+		}
 	}
 }
 
@@ -877,6 +878,18 @@ type ioDiscardForConfigTest struct{}
 // Write reports every supplied byte as written.
 func (ioDiscardForConfigTest) Write(p []byte) (int, error) {
 	return len(p), nil
+}
+
+// backupConfigFile opens a shared snapshot so several test writers can contend
+// for backup names without removing the configuration.
+func backupConfigFile(path string, data []byte) (string, error) {
+	var backup string
+	err := withLockedConfig(path, configCheckReadFlags, false, func(source *os.File) error {
+		var err error
+		backup, err = backupLockedConfig(source, data)
+		return err
+	})
+	return backup, err
 }
 
 // TestBackupConfigReservesUniqueNames checks concurrent backups of one configuration.

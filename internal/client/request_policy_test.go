@@ -15,6 +15,15 @@ import (
 	"github.com/ArvinZJC/ctyun-cli/internal/apicontract"
 )
 
+// TestConflictingHeaderSpellings rejects ambiguous values before HTTP
+// normalisation can select one according to map iteration order.
+func TestConflictingHeaderSpellings(t *testing.T) {
+	spec := RequestSpec{BaseURL: "https://example.test", Headers: map[string]string{"X-Route": "one", "x-route": "two"}}
+	if req, err := BuildRequest(spec); err == nil {
+		t.Fatalf("conflicting headers silently resolved to %q", req.Header.Get("X-Route"))
+	}
+}
+
 // TestPreparedRequestGuards protects signing-owned headers and the unique body source.
 func TestPreparedRequestGuards(t *testing.T) {
 	body, err := PrepareBody(BodyInput{Encoding: "json"})

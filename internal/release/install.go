@@ -15,7 +15,12 @@ import (
 	"strings"
 
 	"github.com/ArvinZJC/ctyun-cli/internal/diagnostic"
+	"github.com/ArvinZJC/ctyun-cli/internal/dirlock"
 )
+
+// maxBackupName limits each backup path component to 255 bytes on Unix
+// or 255 UTF-16 code units on Windows.
+const maxBackupName = 255
 
 // openArchiveOutput isolates archive destination writes for deterministic storage-failure tests.
 var openArchiveOutput = func(path string, flag int, mode os.FileMode) (io.WriteCloser, error) {
@@ -28,9 +33,12 @@ var chmodInstalledBinary = os.Chmod
 // InstallOptions controls replacement of the current ctyun executable.
 type InstallOptions struct {
 	CurrentExecutable string
-	ArchivePath       string
-	BinaryName        string
-	TempDir           string
+	// ExpectedExecutable records the image observed before fetching a release.
+	// Local callers can leave it unset to take the snapshot before extraction.
+	ExpectedExecutable os.FileInfo
+	ArchivePath        string
+	BinaryName         string
+	TempDir            string
 	// Rename overrides os.Rename for installation tests.
 	Rename func(oldPath, newPath string) error
 }
@@ -107,8 +115,22 @@ func ExtractBinary(archivePath, destDir, binaryName string) (binaryPath string, 
 	return binaryPath, nil
 }
 
-// InstallArtifact extracts an artifact archive and replaces the current
-// executable. If replacement fails, it attempts to restore the backup and reports any restoration error.
+// ExecutableSnapshot records a regular executable's identity and metadata
+// without keeping the file open during a network request.
+func ExecutableSnapshot(path string) (os.FileInfo, error) {
+	info, err := statExecutable(path)
+	if err != nil {
+		return nil, err
+	}
+	if !info.Mode().IsRegular() {
+		return nil, diagnostic.New("error.upgrade_executable_changed")
+	}
+	return info, nil
+}
+
+// InstallArtifact extracts the archive and replaces the original executable
+// only if it is still current. Failed publication attempts restore the backup
+// and report any restoration error.
 func InstallArtifact(opts InstallOptions) error {
 	if opts.CurrentExecutable == "" {
 		return diagnostic.New("error.current_executable_required")
@@ -118,6 +140,14 @@ func InstallArtifact(opts InstallOptions) error {
 	}
 	if opts.BinaryName == "" {
 		opts.BinaryName = filepath.Base(opts.CurrentExecutable)
+	}
+	expected := opts.ExpectedExecutable
+	if expected == nil {
+		var err error
+		expected, err = ExecutableSnapshot(opts.CurrentExecutable)
+		if err != nil {
+			return err
+		}
 	}
 
 	tempParent := opts.TempDir
@@ -144,7 +174,16 @@ func InstallArtifact(opts InstallOptions) error {
 	if renamePath == nil {
 		renamePath = os.Rename
 	}
-	return publishExecutable(opts.CurrentExecutable, newBinary, renamePath)
+	return dirlock.With(filepath.Dir(opts.CurrentExecutable), true, func() error {
+		current, err := ExecutableSnapshot(opts.CurrentExecutable)
+		if err != nil {
+			return err
+		}
+		if !os.SameFile(expected, current) || expected.Size() != current.Size() || !expected.ModTime().Equal(current.ModTime()) {
+			return diagnostic.New("error.upgrade_executable_changed")
+		}
+		return publishExecutable(opts.CurrentExecutable, newBinary, renamePath)
+	})
 }
 
 // replaceWithBackup moves the current image aside and restores it if publication fails.

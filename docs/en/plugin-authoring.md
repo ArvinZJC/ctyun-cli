@@ -20,11 +20,35 @@ From the repository root, run the same lookup in table and JSON modes. In the fi
 
 ```sh
 go run ./cmd/ctyun plugin lint ./plugins/region
-go run ./cmd/ctyun region list --name 保定 --offline
-go run ./cmd/ctyun region list --name 保定 --offline --output json
+go run ./cmd/ctyun region list --offline --name 保定
+go run ./cmd/ctyun region list --offline --name 保定 --output json
 ```
 
-For a path argument, bind `$arg.<name>`; the core escapes each substituted value as one path segment. For an operation that takes its region from the profile, expose the optional `--region` override. Keep request keys and payload values as published. Choose the table key and localised labels according to what the field means in that operation. Mark state-changing commands that require confirmation in the command metadata.
+In `plugin.json`, set `requires.ctyun` to a space-separated list of version bounds, such as `>=0.5.0 <1.0.0`. Use `>=` for an inclusive minimum and `<` for an exclusive upper bound. Give each bound a full semantic version.
+
+Give each command a distinct path. Renaming a placeholder from `{id}` to `{name}` does not distinguish two paths. For paths of equal length, the first match wins. Declare `sample list` before `sample {id}` so the latter does not capture `list` as an ID. The loader rejects a path if an earlier command already matches every possible value of its arguments.
+
+Check `ctyun --help` for built-in command names, global options and their aliases. A product command cannot start with a built-in command name or alias. Plugin flags cannot reuse global options, their aliases or the development options `--offline`, `--fixture` and `--bundled`.
+
+Within a command, keep positional argument names unique and give each option its own parameter name and flag. A flag cannot contain `=`, which separates an option from its value. For example, to send a request field named `filter`, keep the parameter name `filter` and set `flag` to `server-filter`. This leaves `--filter` available for local table filtering.
+
+For live OpenAPI calls, set `api.endpoint_url` in the manifest to an HTTPS base URL with a host and an optional path prefix. Omit query strings and fragments. Use `{name}` for a matching argument in an HTTP path and `$arg.<name>` to reference it in request fields. The core escapes each substituted value as one path segment.
+
+For a request field bound to `$profile.region`, expose the optional `--region` override. Set its `target` to the field name, including the part name for a multipart form. If the command already takes `{region_id}`, omit `--region`.
+
+A trailing `{region_id}` can default to the profile when a query parameter, header or body field uses `$arg.region_id` and the HTTP path does not require it. If omitting the argument selects another complete command, that command takes precedence. Supply the region ID to select the longer command.
+
+Keep request keys and payload values as published. Declare each field once per request location. The same name can appear in both the query and the body. Check that each `$arg.<name>` or `$param.<name>` reference in a request map matches an argument or parameter declared by a command for that operation.
+
+The CLI ignores case when checking for duplicate header names or multipart field names. It checks names produced by expanding a map, including native storage metadata, when it builds the request. Leave headers such as `Host`, `Content-Length` and `Eop-Authorization` to the HTTP client. When using `request.encoding`, use `content_type` for any media type override and let the encoder set the `Content-Type` header.
+
+For a form submission, set `request.encoding` as well as `content_type`. The CLI otherwise encodes mapped body fields as JSON. Use `form` for URL-encoded fields or `multipart` with ordered `request.parts` for multipart data. The encoder adds the multipart boundary. Check the outgoing request with a test transport because a response fixture alone cannot verify the encoding.
+
+When a header carries a JSON object, set the option's `value_type` to `json`. The CLI removes formatting whitespace from multiline JSON before sending it as a single header value. Header values cannot contain line breaks or other ASCII control characters except horizontal tabs.
+
+If an operation can return useful data with `statusCode` 900, set `required_path` in its `accepted_statuses` rule to the path of a result field. For example, the [Region demand check](../../plugins/region/apis.json) requires `returnObj.satisfied`. Both `true` and `false` answer the query. A missing or null field fails the check. The loader rejects paths such as `statusCode`, `success`, `message` and `httpresult.statusCode` because an error response can contain them even when it has no result.
+
+Choose the table key and localised labels according to what the field means in that operation. Mark state-changing commands that require confirmation in the command metadata.
 
 ## OpenAPI catalogue workflow
 
@@ -54,7 +78,7 @@ Keep these files under `openapi-catalogs/<name>/`:
 | `baseline.json`                     | Last accepted snapshot used to validate the promoted plugin   | Track; updated by promotion    |
 | `draft/`, `changes.md`, `review.md` | Generated bundle, change report and review results            | Ignore; regenerate when needed |
 
-A newer `source.json` may differ from `baseline.json` while changes await review. Until promotion, validate the existing plugin's source fingerprint and API scope against `baseline.json`. Keep routine history in git.
+Each catalogue file must contain a single JSON object whose `product.plugin_name` matches `<name>`. A newer `source.json` may differ from `baseline.json` while changes await review. Until promotion, validate the existing plugin's source fingerprint and API scope against `baseline.json`. Git records the change history.
 
 Start with the CTyun product and service index. For each service, enumerate every entry in `ctapiDocumOut/queryByserviceId/{serviceId}` and fetch each menu. Record its upstream label, ID, URL and operation count. Compare the promoted API IDs with the union of relevant menus, including secondary catalogues and operations owned by another product. Record a failed fetch as unverified. Mark an operation unlisted only after every relevant menu has been checked. Record deprecation separately, using the published notice and its exact scope.
 
@@ -68,11 +92,13 @@ When updating `source.json`:
 
 ### 2. Generate and review the draft
 
-Use `diff`, `generate` and `review` to rebuild the local outputs. `normalize-labels` can repair shared technical casing and reviewed phrases in `source.json`; uncertain labels stay unchanged and must be resolved before review can pass.
+Run `diff`, `generate` and `review` to rebuild the local outputs. The `normalize-labels` command corrects the capitalisation of known technical terms and applies reviewed phrases in `source.json`. Resolve any remaining label findings before promotion.
 
-Run the draft and compare its behaviour with the source catalogue. Check the API contract, command bindings, help, examples and fixtures:
+Run the draft and compare its behaviour with the source catalogue. Check the API contract, command bindings, help, examples and fixtures.
 
 - Ordinary JSON fixtures and HTTP response fixtures must match captured source evidence. Missing or changed fixture data blocks review.
+- If a response header occurs more than once, put its values in one array in the order received. Splitting them across keys that differ only in case loses that order and causes the CLI to reject the fixture.
+- Keep only the declared response files in `draft/fixtures/` and the three supported language files in `draft/i18n/`. Promotion copies both directories into the plugin. Review rejects unexpected files, including old fixtures and review notes. Keep the empty `fixtures/` directory when no operation has a usable response example.
 - Keep table row selectors, column keys and paths, and column deprecation metadata consistent with the source catalogue. You can change the layout and default columns during review.
 - Examples must add something beyond the Usage line: concrete arguments, meaningful options, structured values or other behaviour. Examples that only repeat the command path, including unresolved path placeholders, are rejected.
 - Check that the draft includes a command description in each supported language. Rewrite mechanically assembled English descriptions. Check examples for missing required options, undeclared options and values that do not match their parameter types.
@@ -115,8 +141,10 @@ Generation derives `source_fingerprint` from `source.json`. For existing plugins
 | Waiters, explicit transport policies, native storage, downloads or XML response tables | `0.5.0` |
 | Independent request-header, query and body bindings | `0.5.1` |
 
-Promote the reviewed draft to update the plugin metadata and copy the accepted source to `baseline.json`.
+Promote the reviewed draft to update the plugin metadata and save the accepted catalogue in `baseline.json`. The tool serialises the catalogue again, so empty or optional fields can differ from their representation in `source.json`.
 
 ```sh
 go run ./tools/openapi promote <name>
 ```
+
+Use regular files and directories for the draft and promotion targets. If copying the plugin or writing the baseline fails, the tool tries to restore the previous plugin. If restoration also fails, the error identifies the backup directory. Recover the affected files from there and check the plugin against `baseline.json` before retrying.

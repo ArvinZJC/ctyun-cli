@@ -96,7 +96,7 @@ func ValidateWaiterBindings(bundle Bundle) error {
 				}
 			}
 			if !found {
-				return diagnostic.New("error.waiter_invalid_binding", id, commandID)
+				return diagnostic.New("error.waiter_invalid_binding", id)
 			}
 		}
 	}

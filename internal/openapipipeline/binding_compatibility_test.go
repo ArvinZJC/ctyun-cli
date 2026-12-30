@@ -13,6 +13,22 @@ import (
 	"github.com/ArvinZJC/ctyun-cli/internal/plugin"
 )
 
+// TestCatalogueRequestHeaders prevents an upstream binding that the client
+// cannot send from entering a generated bundle.
+func TestCatalogueRequestHeaders(t *testing.T) {
+	op := loadCatalogFixture(t).Operations[0]
+	op.Parameters = append(op.Parameters, Parameter{Name: "X-Route", Type: "string", Location: "header", Constant: "fixed"})
+	if err := op.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"Host", "Bad Name", "Transfer-Encoding", "Eop-Authorization"} {
+		op.Parameters[len(op.Parameters)-1].Name = name
+		if err := op.Validate(); err == nil {
+			t.Errorf("accepted header %q", name)
+		}
+	}
+}
+
 // TestBindingIsolationCoreRequirement prevents generated bundles from claiming
 // compatibility with cores that leak or overwrite their explicitly bound inputs.
 func TestBindingIsolationCoreRequirement(t *testing.T) {

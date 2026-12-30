@@ -10,6 +10,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"mime"
@@ -19,9 +20,11 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strings"
+	"sync"
 
 	"github.com/ArvinZJC/ctyun-cli/internal/apicontract"
+	"github.com/ArvinZJC/ctyun-cli/internal/regularfile"
+	"github.com/ArvinZJC/ctyun-cli/internal/staging"
 )
 
 // snapshotFile is the filesystem boundary for preparing an immutable upload.
@@ -31,12 +34,6 @@ type snapshotFile interface {
 	Name() string
 	Stat() (os.FileInfo, error)
 }
-
-// createBodySnapshot opens the private spool file and provides the filesystem test seam.
-var createBodySnapshot = func() (snapshotFile, error) { return os.CreateTemp("", "ctyun-body-*") }
-
-// openBodySource is the regular-source opening seam for testing descriptor failures.
-var openBodySource = os.OpenFile
 
 // BodyInput contains resolved values for one explicit request encoder.
 type BodyInput struct {
@@ -61,57 +58,88 @@ type PreparedBody struct {
 	Length          int64
 	SHA256          string
 	ContentType     string
-	path            string
 	data            []byte
+	file            *os.File
+	mu              sync.Mutex
+	readers         int
 	closed          bool
 }
 
-// Open starts an independent reader at the beginning of the prepared snapshot.
-func (body *PreparedBody) Open() (io.ReadCloser, error) {
-	if body.closed {
-		return nil, apicontract.Invalid("request.closed")
-	}
-	if body.path != "" {
-		return os.Open(body.path)
-	}
-	return io.NopCloser(bytes.NewReader(body.data)), nil
+// snapshotReader has its own offset on the verified upload file. The transport
+// may still be using it when the command releases its prepared body.
+type snapshotReader struct {
+	*io.SectionReader
+	body   *PreparedBody
+	closed bool
 }
 
-// Close removes the snapshot once all request attempts have completed.
-func (body *PreparedBody) Close() error {
-	if body.closed {
+// Close releases this reader's share of the file exactly once.
+func (reader *snapshotReader) Close() error {
+	body := reader.body
+	body.mu.Lock()
+	defer body.mu.Unlock()
+	if reader.closed {
 		return nil
 	}
-	body.closed = true
-	if body.path != "" {
-		return os.Remove(body.path)
+	reader.closed = true
+	body.readers--
+	if body.closed && body.readers == 0 {
+		return body.file.Close()
 	}
 	return nil
 }
 
-// PrepareBody serializes once, hashes the exact bytes, and bounds file-transfer memory.
-func PrepareBody(input BodyInput) (_ *PreparedBody, err error) {
+// Open starts an independent reader at the beginning of the prepared snapshot.
+func (body *PreparedBody) Open() (io.ReadCloser, error) {
+	body.mu.Lock()
+	defer body.mu.Unlock()
+	if body.closed {
+		return nil, apicontract.Invalid("request.closed")
+	}
+	if body.file != nil {
+		body.readers++
+		return &snapshotReader{SectionReader: io.NewSectionReader(body.file, 0, body.Length), body: body}, nil
+	}
+	return io.NopCloser(bytes.NewReader(body.data)), nil
+}
+
+// Close retires the snapshot without interrupting readers still owned by the transport.
+func (body *PreparedBody) Close() error {
+	body.mu.Lock()
+	defer body.mu.Unlock()
+	if body.closed {
+		return nil
+	}
+	body.closed = true
+	if body.file != nil && body.readers == 0 {
+		return body.file.Close()
+	}
+	return nil
+}
+
+// PrepareBody serialises once and retires the temporary name before the first
+// request. All attempts read the same snapshot, even if the name is reused.
+func PrepareBody(input BodyInput) (*PreparedBody, error) {
+	if input.Encoding != "file" && input.Encoding != "multipart" {
+		return encodeBody(input, nil)
+	}
+	var body *PreparedBody
+	err := staging.WithFile(os.TempDir()+string(os.PathSeparator), "ctyun-body-", func(file staging.File) error {
+		var err error
+		body, err = encodeBody(input, file.File)
+		return err
+	})
+	return body, err
+}
+
+// encodeBody hashes the bytes sent to the memory buffer or private staging file.
+// The caller owns cleanup of the staging file on failure.
+func encodeBody(input BodyInput, file snapshotFile) (_ *PreparedBody, err error) {
 	body := &PreparedBody{ContentType: input.ContentType}
 	var buffer bytes.Buffer
 	var destination io.Writer = &buffer
-	var file snapshotFile
-	if input.Encoding == "file" || input.Encoding == "multipart" {
-		file, err = createBodySnapshot()
-		if err != nil {
-			return nil, err
-		}
-		body.path = file.Name()
+	if file != nil {
 		destination = file
-		defer func() {
-			if file != nil {
-				// Preserve the primary failure while releasing this resource.
-				_ = file.Close()
-			}
-			if err != nil {
-				// Preserve the primary failure while releasing this resource.
-				_ = body.Close()
-			}
-		}()
 	}
 	hash := sha256.New()
 	writer := io.MultiWriter(destination, hash)
@@ -170,14 +198,10 @@ func PrepareBody(input BodyInput) (_ *PreparedBody, err error) {
 	case "multipart":
 		multipartWriter := multipart.NewWriter(writer)
 		body.ContentType = multipartWriter.FormDataContentType()
-		seen := map[string]bool{}
+		seen := apicontract.MultipartNames{}
 		for _, part := range input.Parts {
-			if seen[strings.ToLower(part.Name)] {
-				return nil, apicontract.Invalid("request.parts.duplicate")
-			}
-			seen[strings.ToLower(part.Name)] = true
-			if part.Name == "" || strings.ContainsAny(part.Name, "\r\n\x00") {
-				return nil, apicontract.Invalid("request.parts")
+			if err := seen.Add(part.Name); err != nil {
+				return nil, err
 			}
 			if !part.File && sensitiveFieldName.MatchString(part.Name) {
 				body.sensitiveValues = append(body.sensitiveValues, part.Value)
@@ -188,7 +212,7 @@ func PrepareBody(input BodyInput) (_ *PreparedBody, err error) {
 			}
 			header := textproto.MIMEHeader{"Content-Disposition": {mime.FormatMediaType("form-data", params)}}
 			if part.ContentType != "" {
-				if media, _, parseErr := mime.ParseMediaType(part.ContentType); parseErr != nil || !strings.Contains(media, "/") || strings.ContainsAny(part.ContentType, "\r\n") {
+				if !apicontract.MediaTypeHeader(part.ContentType) {
 					return nil, apicontract.Invalid("request.parts.content_type")
 				}
 				header.Set("Content-Type", part.ContentType)
@@ -224,10 +248,16 @@ func PrepareBody(input BodyInput) (_ *PreparedBody, err error) {
 			return nil, err
 		}
 		body.Length = info.Size()
-		err = file.Close()
-		file = nil
+		if err = file.Close(); err != nil {
+			return nil, err
+		}
+		body.file, err = openSnapshotReader(file.Name())
 		if err != nil {
 			return nil, err
+		}
+		opened, statErr := body.file.Stat()
+		if statErr != nil || !os.SameFile(info, opened) || opened.Size() != body.Length {
+			return nil, errors.Join(apicontract.Invalid("request.file"), statErr, body.file.Close())
 		}
 	} else {
 		body.data = buffer.Bytes()
@@ -248,22 +278,11 @@ func copyBodyFile(destination io.Writer, path string) error {
 	return err
 }
 
-// OpenRegularFile rejects special files without waiting for FIFO peers.
+// OpenRegularFile reports special inputs as request file errors.
 func OpenRegularFile(path string) (*os.File, error) {
-	file, err := openBodySource(path, os.O_RDONLY|regularOpenFlags, 0)
-	if err != nil {
-		return nil, err
-	}
-	info, err := file.Stat()
-	if err != nil {
-		// Preserve the primary failure while releasing this resource.
-		_ = file.Close()
-		return nil, err
-	}
-	if !info.Mode().IsRegular() {
-		// Preserve the primary failure while releasing this resource.
-		_ = file.Close()
+	file, _, err := regularfile.Open(path)
+	if errors.Is(err, regularfile.ErrNotRegular) {
 		return nil, apicontract.Invalid("request.file")
 	}
-	return file, nil
+	return file, err
 }

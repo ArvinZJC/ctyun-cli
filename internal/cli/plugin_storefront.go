@@ -12,7 +12,6 @@ import (
 
 	"github.com/ArvinZJC/ctyun-cli/internal/diagnostic"
 	"github.com/ArvinZJC/ctyun-cli/internal/output"
-	"github.com/ArvinZJC/ctyun-cli/internal/plugin"
 	"github.com/ArvinZJC/ctyun-cli/internal/registry"
 	"github.com/ArvinZJC/ctyun-cli/internal/version"
 )
@@ -84,7 +83,7 @@ func bundledPluginIndex() (registry.Index, error) {
 	}
 	artifacts := make([]registry.Artifact, 0, len(dirs))
 	for _, dir := range dirs {
-		bundle, err := plugin.LoadBundle(dir, version.Version)
+		bundle, err := readNamedBundle(dir)
 		if err != nil {
 			return registry.Index{}, err
 		}

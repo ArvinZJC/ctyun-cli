@@ -84,6 +84,8 @@ func Evaluate(spec Spec, payload map[string]any) (State, error) {
 			return Pending, nil
 		}
 		root = selected
+	} else {
+		spec.Path = apicontract.ResponsePath(payload, spec.Path)
 	}
 	value, err := valueAtPath(root, spec.Path)
 	if err != nil {
@@ -133,7 +135,7 @@ type Selector struct {
 // collectionRows requires a JSON array rather than treating object or null
 // responses as empty collections and hiding response-shape errors.
 func collectionRows(payload map[string]any, path string) ([]any, error) {
-	value, err := valueAtPath(payload, path)
+	value, err := valueAtPath(payload, apicontract.ResponsePath(payload, path))
 	if err != nil {
 		return nil, err
 	}
@@ -144,16 +146,16 @@ func collectionRows(payload map[string]any, path string) ([]any, error) {
 	return rows, nil
 }
 
-// scalarText preserves JSON scalar spellings without accepting objects or
-// arrays as lifecycle states or resource identities.
+// scalarText formats a state or resource identity, preserving exact JSON
+// numbers and normalising equivalent integer spellings.
 func scalarText(value any, path string) (string, error) {
-	switch value.(type) {
+	switch typed := value.(type) {
 	case float64:
-		return strconv.FormatFloat(value.(float64), 'f', -1, 64), nil
+		return strconv.FormatFloat(typed, 'f', -1, 64), nil
 	case json.Number:
-		return jsonvalue.NumberText(value.(json.Number)), nil
+		return jsonvalue.NumberText(typed), nil
 	case string, bool, int, int64:
-		return fmt.Sprint(value), nil
+		return fmt.Sprint(typed), nil
 	default:
 		return "", diagnostic.New("error.waiter_expected_scalar", path)
 	}

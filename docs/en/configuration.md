@@ -13,7 +13,13 @@ For each missing environment value, `ctyun` reads the corresponding `ak` or `sk`
 
 ## Configuration and profiles
 
-The CLI takes the configuration path from `--config` if supplied. Otherwise, it uses `CTYUN_CONFIG` or, if that is unset, `~/.ctyun/config.json`. The `--profile` option overrides `active_profile`. If neither is set and there is only one profile, the CLI selects it automatically. If several profiles exist, choose one with `--profile` or set an active profile. Omit `--config` or `--profile` to use its default. An explicitly empty value for either option stops the command.
+The CLI uses the path in `--config` if supplied. Otherwise, it reads `CTYUN_CONFIG`. If that variable is unset or empty, the CLI uses `~/.ctyun/config.json`. Run `ctyun config path` to check which file the CLI will use.
+
+Use a regular file for your configuration. On macOS and Linux, a command that needs to read the configuration fails if the path points to a named pipe with no writer.
+
+If you edit the JSON file by hand, save it as UTF-8. If a Unicode escape contains an unpaired surrogate, replace it with the intended character. Use `ak` and `sk` at the top level or directly inside a profile. The CLI rejects variants such as `a_k` and `s_k`. Correct them in the file before retrying.
+
+The `--profile` option overrides `active_profile`. If neither is set and only one profile exists, the CLI selects it automatically. If several profiles exist, choose one with `--profile` or set an active profile. To use the default path or profile, omit the corresponding option. Passing an empty value to `--config` or `--profile` stops the command with an error.
 
 The base region, endpoint override, and request timeout come from the selected profile. To see which source supplies a setting, run `ctyun config explain {key}`.
 
@@ -36,9 +42,17 @@ Security recommendations:
 - Do not store AK/SK in scripts, shell history, or logs.
 - Use least-privilege IAM user AK/SK for `ctyun` and rotate them regularly.
 - Avoid exposing environment variables on shared machines or in CI logs.
-- When using `--debug`, inspect logs again before sharing them.
+- Review logs before sharing them. The CLI masks known credential fields, PEM private keys and KMS plaintext in `--debug` HTTP traces and error details. Other fields and free text can still contain sensitive information. The command's JSON output remains unchanged.
 
-Config files can hold resource pool, language, timeout, advanced API endpoint overrides for testing or private environments, warning preferences, and fallback values for `CTYUN_AK`/`CTYUN_SK`. Global keys are `active_profile`, `ak`, `sk`, `warn_config_credentials`, and `warn_deprecated`. Profile keys are `region`, `language`, `endpoint_url`, `timeout_seconds`, `ak`, `sk`, `warn_config_credentials`, and `warn_deprecated`; command help lists their accepted value shapes and fixed defaults.
+Use the table to check where to set each key. Run `ctyun config set --help` to see accepted values and fixed defaults.
+
+| Scope | Keys |
+|---|---|
+| Global only | `active_profile` |
+| Profile only | `region`, `language`, `endpoint_url`, `timeout_seconds` |
+| Global or per profile | `ak`, `sk`, `warn_config_credentials`, `warn_deprecated` |
+
+Use `endpoint_url` to override the API endpoint for all OpenAPI requests made with a profile, for example in a test or private environment. Supply an HTTP or HTTPS base URL with a host and an optional path prefix, such as `https://api.example.test/gateway`. Omit any query string or fragment so the CLI can append each operation's path. Both `ctyun doctor local` and `ctyun doctor network` require HTTPS for this check, even if you use HTTP for local testing. Native storage commands use their own endpoint.
 
 ```json
 {
@@ -68,9 +82,11 @@ printf '%s\n' "$CTYUN_AK" | ctyun config profile set-secret prod ak --from-stdin
 printf '%s\n' "$CTYUN_SK" | ctyun config profile set-secret prod sk --from-stdin
 ```
 
-`set-secret` removes trailing line endings. If nothing remains, the command fails and leaves the configuration unchanged. To remove a saved credential, use `ctyun config profile unset prod ak` or `ctyun config profile unset prod sk`. The corresponding top-level credential can then take effect.
+`set-secret` removes trailing line endings. If the remaining input is empty or contains invalid UTF-8, the command fails and leaves the configuration unchanged. To remove a saved credential, use `ctyun config profile unset prod ak` or `ctyun config profile unset prod sk`. The corresponding top-level credential can then take effect.
 
-`ctyun config show` displays the stored configuration as JSON. It masks saved AK/SK values (for example, `aa*****dd`) and omits unset values. `ctyun config explain` reports the effective settings and their sources. For AK/SK, it shows whether each credential is configured and where it came from, without displaying any part of the value.
+`ctyun config show` displays the recognised settings saved in the file as JSON. It omits unset values and masks saved AK/SK values (for example, `aa*****dd`). The CLI shows only `*****` for credentials of up to four bytes and whenever a partial mask would split a UTF-8 character. `ctyun config explain` reports the effective settings and their sources. For AK/SK, it shows whether each credential is configured and where it came from, without displaying any part of the value.
+
+If you add metadata such as a `notes` field to the JSON file, the CLI preserves it when you edit settings or switch profiles. `ctyun config show` omits these extra fields. Removing a profile also removes its metadata.
 
 Use `ctyun doctor local` to check configuration, credentials, resource pool settings, and installed plugins without network requests or local changes. It reports all independent findings and exits with status 1 if any check fails; warnings and skipped checks exit with status 0. Use `ctyun doctor network` for online source and API endpoint diagnostics.
 
@@ -78,9 +94,9 @@ To remove one profile, run `ctyun config profile reset {name}`. The other profil
 
 `ctyun config reset` affects the **entire configuration file**, even when you specify `--profile`. After confirmation, it saves a backup beside the file, then deletes the original. It uses the first available suffix in the sequence `.bak`, `.bak.2`, `.bak.3` and so on. Both reset commands accept `--yes` or `-y` to skip confirmation.
 
-Backups contain the original file, including any saved credentials. Protect them as you would the active configuration file.
+Backups preserve the full contents of the original file, including any saved credentials. Protect them as you would the active configuration file.
 
-If another `ctyun` process changes the configuration during a save or reset, the command can report a conflict. Check the current settings with `ctyun config show` before retrying.
+If the configuration file changes or its directory moves during a save or reset, the command may report a conflict. A reset can also report a conflict if the backup changes before the original is removed. Before retrying, check the path with `ctyun config path`, review the stored settings with `ctyun config show` and check for a backup in the same directory.
 
 ## Language
 

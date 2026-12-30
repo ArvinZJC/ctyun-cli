@@ -8,9 +8,8 @@ package localdoctor
 import (
 	"errors"
 	"io/fs"
-	"net/url"
-	"strings"
 
+	"github.com/ArvinZJC/ctyun-cli/internal/apicontract"
 	coreconfig "github.com/ArvinZJC/ctyun-cli/internal/config"
 	"github.com/ArvinZJC/ctyun-cli/internal/doctor"
 )
@@ -189,7 +188,8 @@ func regionFinding(inspection coreconfig.Inspection, profileBlocked bool) Findin
 	return finding
 }
 
-// endpointFinding validates only the syntax of an optional endpoint override.
+// endpointFinding checks the same base URL syntax as API requests, with the
+// additional HTTPS requirement for diagnostics. Reports omit URL credentials.
 func endpointFinding(inspection coreconfig.Inspection, profileBlocked bool) Finding {
 	finding := Finding{Key: CheckEndpoint}
 	if profileBlocked || inspection.ProfileError != nil {
@@ -199,19 +199,20 @@ func endpointFinding(inspection coreconfig.Inspection, profileBlocked bool) Find
 		return finding
 	}
 	setting, _ := inspection.Resolution.Setting("endpoint_url")
-	finding.Target = setting.Value
 	if !setting.Configured {
 		finding.Status = doctor.StatusSkipped
 		finding.DetailKey = "doctor.local.detail.endpoint_missing"
 		return finding
 	}
-	parsed, err := url.Parse(setting.Value)
-	if err != nil || !strings.EqualFold(parsed.Scheme, "https") || parsed.Host == "" {
+	parsed := apicontract.ParseEndpointURL(setting.Value)
+	if parsed == nil || parsed.Scheme != "https" {
 		finding.Status = doctor.StatusFailed
 		finding.Category = FailureEndpoint
 		finding.DetailKey = "doctor.local.detail.endpoint_invalid"
 		return finding
 	}
+	parsed.User = nil
+	finding.Target = parsed.String()
 	finding.Status = doctor.StatusPassed
 	finding.DetailKey = "doctor.local.detail.endpoint_passed"
 	return finding

@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/ArvinZJC/ctyun-cli/internal/commandline"
 	coreconfig "github.com/ArvinZJC/ctyun-cli/internal/config"
 	"github.com/ArvinZJC/ctyun-cli/internal/diagnostic"
 	"github.com/ArvinZJC/ctyun-cli/internal/output"
@@ -41,9 +42,9 @@ func runCompletion(stdout io.Writer, args []string) error {
   for ((i=0; i<=COMP_CWORD; i++)); do
     word=${COMP_WORDS[i]}
     last=$((${#arguments[@]} - 1))
-    # Bash versions differ in whether they split inline options at word breaks.
-    # Join only adjacent pieces of an option; whitespace still separates arguments.
-    if (( last >= 0 )) && [[ -n $word && $remaining == "$word"* && ${arguments[last]} == -* && ( $word == '=' || ${arguments[last]} == *=* ) ]]; then
+    # Bash can split words such as name=ecs at punctuation. Rejoin fragments
+    # only when they are adjacent in the original command line.
+    if (( last >= 0 )) && [[ -n $word && $remaining == "$word"* ]]; then
       arguments[last]+=$word
     elif (( i > 0 )); then
       arguments+=("$word")
@@ -206,7 +207,7 @@ func completionContextFor(tokens []string, installedRoot string) completionConte
 	if len(path) == 0 {
 		return context
 	}
-	if slices.Contains(coreCompletionCommands(), path[0]) {
+	if slices.Contains(commandline.CoreNames, path[0]) {
 		context.Path = context.consumeOptions(path, completionOptions(context))
 	} else if bundle, command, args, rest, ok := matchProductCommand(bundles, path); ok && emptyPathArgument(command, args) == "" {
 		context.Bundle = bundle
@@ -431,7 +432,7 @@ func configOptionNames(options []pluginOptionSummary) []string {
 
 // topLevelCompletionCommands returns core commands plus top-level plugin words.
 func topLevelCompletionCommands(bundles []plugin.Bundle) []string {
-	seen := completionSet(coreCompletionCommands()...)
+	seen := completionSet(commandline.CoreNames...)
 	for _, bundle := range bundles {
 		for _, command := range bundle.Commands.Commands {
 			if len(command.Path) > 0 && !isPathPlaceholder(command.Path[0]) {
@@ -520,8 +521,8 @@ func (context *completionContext) consumeOptions(tokens []string, options []comp
 // completionOptions returns global, plugin-manager, and product-command options
 // for context.
 func completionOptions(context completionContext) []completionOption {
-	options := make([]completionOption, 0, len(globalOptionsHelp)+8)
-	for _, option := range globalOptionsHelp {
+	options := make([]completionOption, 0, len(commandline.GlobalOptions)+8)
+	for _, option := range commandline.GlobalOptions {
 		if context.CommandFound && !productGlobalOptionAllowed(context.Bundle.APIs.Operations[context.Command.Operation], strings.TrimPrefix(option.Long, "--")) {
 			continue
 		}
@@ -532,7 +533,7 @@ func completionOptions(context completionContext) []completionOption {
 			continue
 		}
 		options = append(options, completionOption{
-			Names:         globalCompletionOptionNames(option),
+			Names:         option.Names(),
 			RequiresValue: option.Value != "",
 			Values:        globalCompletionOptionValues(option.Long),
 		})
@@ -576,17 +577,6 @@ func completionOptions(context completionContext) []completionOption {
 		}
 	}
 	return options
-}
-
-// globalCompletionOptionNames returns long, short, and alias names for a global
-// option.
-func globalCompletionOptionNames(option globalOptionHelp) []string {
-	names := []string{option.Long}
-	if option.Short != "" {
-		names = append(names, option.Short)
-	}
-	names = append(names, option.Aliases...)
-	return names
 }
 
 // globalCompletionOptionValues returns known value completions for a global
@@ -739,11 +729,6 @@ func findCompletionOption(name string, context completionContext) (completionOpt
 	return completionOption{}, false
 }
 
-// coreCompletionCommands returns built-in command words.
-func coreCompletionCommands() []string {
-	return []string{"completion", "config", "doctor", "help", "plugin", "plugins", "update", "upgrade", "version"}
-}
-
 // completionShells returns shells supported by ctyun completion.
 func completionShells() []string {
 	return []string{"bash", "fish", "powershell", "zsh"}
@@ -763,7 +748,7 @@ func pluginCompletionSubcommands() []string {
 
 // allCompletionWords returns every static word the completion system can emit.
 func allCompletionWords(installedRoot string) []string {
-	seen := completionSet(coreCompletionCommands()...)
+	seen := completionSet(commandline.CoreNames...)
 	for _, word := range pluginCompletionSubcommands() {
 		seen[word] = struct{}{}
 	}

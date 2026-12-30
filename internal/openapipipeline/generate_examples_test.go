@@ -469,7 +469,7 @@ func TestGeneratedExampleHelpersCoverEvidenceFallbacks(t *testing.T) {
 	if name, ok := examplePathArgument("{}"); ok || name != "" {
 		t.Fatalf("empty path argument = %q %v", name, ok)
 	}
-	if plugin.ParameterConditionMatches(plugin.ParameterCondition{Parameter: "mode", In: []string{"one", "two"}}, nil, map[string]string{"mode": "two"}) != true {
+	if value, matches := plugin.MatchParameterCondition(plugin.ParameterCondition{Parameter: "mode", In: []string{"one", "two"}}, nil, map[string]string{"mode": "two"}); !matches || value != "two" {
 		t.Fatal("in-list example condition did not match")
 	}
 	if got := operationArgumentExample(Operation{}, "id"); got != "{id}" {

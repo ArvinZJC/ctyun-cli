@@ -231,7 +231,8 @@ func TestMissingFixtureSourcePreservesDestination(t *testing.T) {
 	if err := os.WriteFile(path, []byte(`{"accepted":true}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	err := syncJSONTree(filepath.Join(t.TempDir(), "missing"), destination)
+	p := promotion{backup: t.TempDir()}
+	err := p.syncJSONTree(filepath.Join(t.TempDir(), "missing"), destination)
 	if !errors.Is(err, fs.ErrNotExist) {
 		t.Fatalf("missing source error = %v", err)
 	}

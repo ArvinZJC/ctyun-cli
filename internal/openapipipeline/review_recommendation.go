@@ -50,8 +50,7 @@ func (workspace Workspace) readTrackedCatalogs() ([]Catalog, error) {
 		if !entry.IsDir() {
 			continue
 		}
-		path := filepath.Join(root, entry.Name(), "source.json")
-		catalog, err := readCatalog(path)
+		catalog, err := workspace.ReadSource(entry.Name())
 		if os.IsNotExist(err) {
 			continue
 		}

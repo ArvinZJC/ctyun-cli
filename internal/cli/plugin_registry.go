@@ -273,21 +273,13 @@ func installPluginsFromHostedSourceWithProgress(stdout, stderr io.Writer, root s
 // installVerifiedRegistryArtifact prepares, verifies, and installs one selected
 // registry artifact.
 func installVerifiedRegistryArtifact(root string, selectedSource distribution.Source, artifact registry.Artifact, transport http.RoundTripper, expectedVersion string) error {
-	artifactSource, cleanup, err := prepareRegistryArtifact(selectedSource.URL, artifact, transport)
-	if err != nil {
-		return err
-	}
-	defer cleanup()
-	if err := verifyArtifact(artifactSource, artifact); err != nil {
-		return err
-	}
 	stagingRoot, err := os.MkdirTemp("", "ctyun-registry-verify-*")
 	if err != nil {
 		return err
 	}
 	// Removing verification scratch files must not change the installation result.
-	defer func() { _ = os.RemoveAll(stagingRoot) }()
-	staged, err := plugin.InstallVerifiedLocalBundle(artifactSource, stagingRoot, version.Version)
+	defer func() { _ = plugin.RemoveBundleTree(stagingRoot) }()
+	staged, err := stageRegistryBundle(stagingRoot, selectedSource.URL, artifact, transport)
 	if err != nil {
 		return err
 	}
@@ -300,6 +292,20 @@ func installVerifiedRegistryArtifact(root string, selectedSource distribution.So
 		_, err = plugin.ReplaceInstalledBundle(staged, root, version.Version, expectedVersion)
 	}
 	return err
+}
+
+// stageRegistryBundle releases the download and its directory handles as soon
+// as the verified archive has been unpacked into private storage.
+func stageRegistryBundle(stage, source string, artifact registry.Artifact, transport http.RoundTripper) (string, error) {
+	path, cleanup, err := prepareRegistryArtifact(source, artifact, transport)
+	if err != nil {
+		return "", err
+	}
+	defer cleanup()
+	if err := verifyArtifact(path, artifact); err != nil {
+		return "", err
+	}
+	return plugin.StageBundleSource(path, stage)
 }
 
 // verifyRegistryBundleIdentity validates a staged bundle and binds its release identity

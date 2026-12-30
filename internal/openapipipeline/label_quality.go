@@ -7,10 +7,14 @@ package openapipipeline
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
 )
 
-// NormalizeDisplayLabel returns source-faithful label text with recognized
+// webURLScheme identifies embedded HTTP and HTTPS links in upstream labels.
+var webURLScheme = regexp.MustCompile("https?://")
+
+// NormalizeDisplayLabel returns source-faithful label text with recognised
 // technical tokens rendered in their canonical casing and spacing.
 func NormalizeDisplayLabel(language string, label string) string {
 	label = strings.TrimSpace(label)
@@ -33,9 +37,7 @@ func DisplayLabelQualityFinding(language string, label string) string {
 	if label == "" {
 		return "is empty"
 	}
-	// These scheme literals detect URL text; they are not network destinations.
-	//goland:noinspection HttpUrlsUsage
-	if strings.Contains(label, "http://") || strings.Contains(label, "https://") {
+	if webURLScheme.MatchString(label) {
 		return "contains a URL"
 	}
 	if labelLooksLikeProse(language, label) {

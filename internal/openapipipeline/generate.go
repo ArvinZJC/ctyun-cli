@@ -17,6 +17,7 @@ import (
 
 	"github.com/ArvinZJC/ctyun-cli/internal/jsonvalue"
 	"github.com/ArvinZJC/ctyun-cli/internal/plugin"
+	"github.com/ArvinZJC/ctyun-cli/internal/regularfile"
 )
 
 // GenerateDraft writes candidate plugin metadata under
@@ -64,7 +65,7 @@ func writeDraft(draftDir string, catalog Catalog, manifest plugin.Manifest) erro
 func (workspace Workspace) buildDraftManifest(catalog Catalog) (plugin.Manifest, error) {
 	manifest := buildManifest(catalog)
 	path := filepath.Join(workspace.Root, "plugins", catalog.Product.PluginName, "plugin.json")
-	data, err := os.ReadFile(path)
+	data, err := regularfile.Read(path)
 	switch {
 	case err == nil:
 	case os.IsNotExist(err):
@@ -379,18 +380,10 @@ func generatedChineseParameterDescription(description string) bool {
 		(strings.Contains(description, "获取：") && (strings.Contains(description, " 查 ") || strings.Contains(description, " 创 "))) {
 		return true
 	}
-	// These scheme literals detect URL text; they are not network destinations.
-	//goland:noinspection HttpUrlsUsage
-	if strings.Contains(description, "http://") || strings.Contains(description, "https://") {
-		return true
-	}
-	if containsNonTechnicalASCIIWord(description) {
-		return true
-	}
 	if strings.ContainsAny(description, "，。；;：:") {
 		return true
 	}
-	return len([]rune(description)) > 24
+	return containsNonTechnicalASCIIWord(description) || len([]rune(description)) > 24
 }
 
 // commandPath derives the canonical plugin command path for an operation.
@@ -610,10 +603,7 @@ func writeRawJSON(path string, raw json.RawMessage) error {
 	}
 	data := collapseIndentedScalarArrays(buffer.String())
 	data = append(data, '\n')
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		return err
-	}
-	return os.WriteFile(path, data, 0o644)
+	return writeWorkspaceFile(path, data)
 }
 
 // collapseIndentedScalarArrays keeps short fixture scalar lists on one line.

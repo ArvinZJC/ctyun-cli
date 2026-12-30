@@ -203,6 +203,49 @@ func TestUpgradeInstallsExplicitSignedSource(t *testing.T) {
 	}
 }
 
+// TestUpgradePreservesConcurrentReplacement simulates another installer
+// finishing while a slower process is fetching a signed release.
+func TestUpgradePreservesConcurrentReplacement(t *testing.T) {
+	t.Cleanup(patchVersion("0.1.0"))
+	for _, stage := range []string{"core-index.json", "ctyun.tar.gz"} {
+		t.Run(stage, func(t *testing.T) {
+			current, key, transport := signedUpgradeFixture(t)
+			original, err := os.Stat(current)
+			if err != nil {
+				t.Fatal(err)
+			}
+			// Even with the same size and timestamp, the new image is distinct.
+			winner := filepath.Join(filepath.Dir(current), "replacement")
+			if err := os.WriteFile(winner, []byte("win"), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Chtimes(winner, original.ModTime(), original.ModTime()); err != nil {
+				t.Fatal(err)
+			}
+			var stdout, stderr bytes.Buffer
+			err = Run(Config{
+				Args:   []string{"--lang", "en-GB", "upgrade", "--source", "github"},
+				Stdout: &stdout, Stderr: &stderr, Config: []byte("{}"), Env: releasePublicKeyEnv(key),
+				CurrentExecutable: func() (string, error) { return current, nil },
+				HTTPTransport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+					if filepath.Base(r.URL.Path) == stage {
+						if err := os.Rename(winner, current); err != nil {
+							t.Fatal(err)
+						}
+					}
+					return transport.RoundTrip(r)
+				}),
+			})
+			if err == nil || !strings.Contains(stderr.String(), "executable changed") || !strings.Contains(stdout.String(), "upgraded 0") {
+				t.Errorf("stale upgrade: error=%v, stdout=%q, stderr=%q", err, stdout.String(), stderr.String())
+			}
+			if data, readErr := os.ReadFile(current); readErr != nil || string(data) != "win" {
+				t.Fatalf("concurrent replacement overwritten: %q, %v", data, readErr)
+			}
+		})
+	}
+}
+
 // TestUpgradeApplyReportsProgressPhases reports download, verification, and install phases before clearing progress.
 func TestUpgradeApplyReportsProgressPhases(t *testing.T) {
 	t.Cleanup(patchVersion("0.1.0"))

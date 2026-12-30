@@ -13,7 +13,13 @@ export CTYUN_SK=...
 
 ## 配置与配置档案
 
-配置文件按 `--config`、`CTYUN_CONFIG`、`~/.ctyun/config.json` 的顺序选择。`--profile` 优先于 `active_profile`。两者都未设置时，如果仅有一个配置档案，CLI 会自动选用它。如果有多个，请用 `--profile` 指定一个，或设置当前配置档案。要使用默认设置，请省略相应的选项。如果显式为 `--config` 或 `--profile` 传入空值，命令会报错并停止执行。
+CLI 优先使用 `--config` 指定的路径。省略该选项时，CLI 会读取 `CTYUN_CONFIG`。如果这个环境变量未设置或为空，CLI 会使用 `~/.ctyun/config.json`。可以运行 `ctyun config path` 核对实际使用的路径。
+
+请使用普通文件保存配置。在 macOS 和 Linux 上，如果配置路径指向没有写入端的命名管道，需要读取配置的命令会报错并退出。
+
+手动编辑 JSON 文件时，请以 UTF-8 编码保存。如果 Unicode 转义序列中有未配对的代理项，请将其替换为原本要输入的字符。请将凭据字段 `ak` 和 `sk` 放在顶层或直接放在某个配置档案中。CLI 会拒绝 `a_k`、`s_k` 等写法。请先在文件中更正字段名，再重试。
+
+`--profile` 优先于 `active_profile`。两者都未设置时，如果仅有一个配置档案，CLI 会自动选用它。如果有多个，请用 `--profile` 指定一个，或设置当前配置档案。要使用默认路径或配置档案，请省略相应的选项。如果为 `--config` 或 `--profile` 传入空值，命令会报错并停止执行。
 
 默认资源池、自定义 API 端点和请求超时来自选定的配置档案。要查看某项设置的实际来源，请运行 `ctyun config explain {key}`。
 
@@ -36,9 +42,17 @@ export CTYUN_SK=...
 - 不要把 AK/SK 写入脚本、命令历史或日志。
 - 为 `ctyun` 使用最小权限的 IAM 用户 AK/SK，并定期轮换。
 - 避免在共享机器或 CI 日志中暴露环境变量。
-- 使用 `--debug` 排查请求时，分享日志前仍应再次检查敏感信息。
+- 分享日志前请先检查内容。CLI 会在 `--debug` 输出的 HTTP 诊断信息和错误详情中遮蔽已知的凭据字段、PEM 格式的私钥和 KMS 明文。其他字段和自由文本中仍可能含有敏感信息。命令的 JSON 输出保持不变。
 
-配置文件适合保存资源池、语言、超时、用于测试或私有环境的高级 API 终端节点覆盖、警告偏好，也可以作为 `CTYUN_AK`/`CTYUN_SK` 的后备来源。全局键包括 `active_profile`、`ak`、`sk`、`warn_config_credentials` 和 `warn_deprecated`；配置档案键包括 `region`、`language`、`endpoint_url`、`timeout_seconds`、`ak`、`sk`、`warn_config_credentials` 和 `warn_deprecated`，命令帮助会列出其值格式和固定默认值。
+下表列出各配置键的适用范围。运行 `ctyun config set --help` 可查看可用值和固定默认值。
+
+| 适用范围 | 配置键 |
+|---|---|
+| 仅限全局 | `active_profile` |
+| 仅限配置档案 | `region`、`language`、`endpoint_url`、`timeout_seconds` |
+| 全局或配置档案 | `ak`、`sk`、`warn_config_credentials`、`warn_deprecated` |
+
+在测试或私有环境中，可通过 `endpoint_url` 自定义 API 端点。该设置对使用此配置档案的所有 OpenAPI 请求生效。请填写包含主机名的 HTTP 或 HTTPS 基础 URL，可保留路径前缀，例如 `https://api.example.test/gateway`。为便于 CLI 追加各操作的路径，URL 中不得包含查询字符串或片段。即使本地测试使用 HTTP，`ctyun doctor local` 和 `ctyun doctor network` 仍要求该端点使用 HTTPS 才能通过检查。原生存储命令使用独立的端点。
 
 ```json
 {
@@ -68,9 +82,11 @@ printf '%s\n' "$CTYUN_AK" | ctyun config profile set-secret prod ak --from-stdin
 printf '%s\n' "$CTYUN_SK" | ctyun config profile set-secret prod sk --from-stdin
 ```
 
-`set-secret` 会去掉输入末尾的换行符。如果剩余内容为空，命令会报错并保留原有配置。要删除已保存的凭据，请使用 `ctyun config profile unset prod ak` 或 `ctyun config profile unset prod sk`。删除后，全局配置中的对应凭据可能会生效。
+`set-secret` 会去掉输入末尾的换行符。如果剩余内容为空或含有无效的 UTF-8 字节序列，命令会报错并保留原有配置。要删除已保存的凭据，请使用 `ctyun config profile unset prod ak` 或 `ctyun config profile unset prod sk`。删除后，全局配置中的对应凭据可能会生效。
 
-`ctyun config show` 显示已存储的 JSON，将已保存的 AK/SK 以 `aa*****dd` 这样的掩码形式显示，并省略未配置的值。`ctyun config explain` 显示生效的设置及其来源。对于 AK/SK，该命令只显示各项凭据是否已配置及其来源，不显示凭据值的任何部分。
+`ctyun config show` 以 JSON 格式显示文件中 CLI 能识别的配置项，省略未设置的值。已保存的 AK/SK 会以 `aa*****dd` 这样的掩码形式显示。如果凭据长度不超过四个字节，或掩码会截断 UTF-8 字符，CLI 就只显示 `*****`。`ctyun config explain` 显示生效的设置及其来源。对于 AK/SK，该命令只显示各项凭据是否已配置及其来源，不显示凭据值的任何部分。
+
+如果你在 JSON 文件中添加了 `notes` 等元数据字段，CLI 会在修改配置或切换配置档案时保留这些字段。`ctyun config show` 不显示这些额外字段。删除配置档案时，该档案的元数据也会一并删除。
 
 使用 `ctyun doctor local` 检查配置、凭据、资源池设置和已安装插件，不访问网络或修改本地状态。它会输出所有独立检查结果；存在失败项时退出码为 1，只有警告或跳过项时为 0。使用 `ctyun doctor network` 检查在线下载源和 API 端点。
 
@@ -80,7 +96,7 @@ printf '%s\n' "$CTYUN_SK" | ctyun config profile set-secret prod sk --from-stdin
 
 备份保留原文件的全部内容，包括已保存的凭据。请像保护当前配置文件一样保护备份。
 
-如果另一个 `ctyun` 进程在保存或重置期间修改了配置，命令可能会提示冲突。请先运行 `ctyun config show` 查看当前配置，再决定是否重试。
+保存或重置期间，如果配置文件被修改或所在目录被移动，命令可能会提示冲突。重置时，如果备份在原文件删除前被修改，命令也可能会提示冲突。重试前，请先运行 `ctyun config path` 核对路径，再用 `ctyun config show` 查看已保存的配置，并检查同一目录中是否有备份。
 
 ## 语言
 

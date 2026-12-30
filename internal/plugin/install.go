@@ -11,10 +11,13 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/ArvinZJC/ctyun-cli/internal/diagnostic"
@@ -24,6 +27,10 @@ import (
 var openArchiveOutput = func(path string, flag int, mode os.FileMode) (io.WriteCloser, error) {
 	return os.OpenFile(path, flag, mode)
 }
+
+// workDirPrefix limits the plugin name in private directories to leave room
+// for the staging or backup suffix even when the installed name barely fits.
+const workDirPrefix = ".%.64s-"
 
 // installWorkDirName matches the private staging and rollback directories created next to installed bundles.
 var installWorkDirName = regexp.MustCompile(`^\..+-(tmp|old)-[0-9]+$`)
@@ -111,24 +118,45 @@ func installVerifiedBundle(srcDir, destRoot, coreVersion string, publish func(sr
 	return copyBundleIntoPlace(bundleRoot, destRoot, bundle.Manifest.Name, publish)
 }
 
+// isBundleArchive distinguishes a compressed file from a directory whose
+// plugin name happens to end in an archive suffix.
+func isBundleArchive(source string) bool {
+	if !strings.HasSuffix(source, ".tar.gz") && !strings.HasSuffix(source, ".tgz") {
+		return false
+	}
+	info, err := os.Stat(source)
+	return err != nil || !info.IsDir()
+}
+
+// StageBundleSource places a private copy in an empty staging directory.
+// The caller must validate the returned bundle before publishing it.
+func StageBundleSource(source, stage string) (string, error) {
+	if !isBundleArchive(source) {
+		return stage, copyDir(source, stage)
+	}
+	return unpackBundle(source, stage)
+}
+
+// unpackBundle accepts either a flat archive or a single enclosing directory.
+func unpackBundle(source, stage string) (string, error) {
+	if err := extractTarGz(source, stage); err != nil {
+		return "", err
+	}
+	return findExtractedBundleRoot(stage)
+}
+
 // prepareLocalBundleSource returns the directory containing plugin.json for a
 // plugin source path.
 func prepareLocalBundleSource(srcDir string) (string, func(), error) {
-	if strings.HasSuffix(srcDir, ".tar.gz") || strings.HasSuffix(srcDir, ".tgz") {
+	if isBundleArchive(srcDir) {
 		tmpDir, err := os.MkdirTemp("", "ctyun-plugin-*")
 		if err != nil {
 			return "", func() {}, err
 		}
 		cleanup := func() {
-			_ = os.RemoveAll(tmpDir)
+			_ = RemoveBundleTree(tmpDir)
 		}
-		if err := extractTarGz(srcDir, tmpDir); err != nil {
-			cleanup()
-			return "", func() {}, err
-		}
-		// Archives may wrap the bundle in one top-level directory; normalize to
-		// the directory that actually contains plugin.json before validation.
-		bundleRoot, err := findExtractedBundleRoot(tmpDir)
+		bundleRoot, err := unpackBundle(srcDir, tmpDir)
 		if err != nil {
 			cleanup()
 			return "", func() {}, err
@@ -180,14 +208,14 @@ func copyBundleIntoPlace(srcDir, destRoot, name string, publish func(src, dest s
 		return "", err
 	}
 	destDir := filepath.Join(destRoot, name)
-	tmpDir, err := os.MkdirTemp(destRoot, "."+name+"-tmp-*")
+	tmpDir, err := os.MkdirTemp(destRoot, fmt.Sprintf(workDirPrefix+"tmp-*", name))
 	if err != nil {
 		return "", err
 	}
 	cleanupTmp := true
 	defer func() {
 		if cleanupTmp {
-			_ = os.RemoveAll(tmpDir)
+			_ = RemoveBundleTree(tmpDir)
 		}
 	}()
 	if err := copyDir(srcDir, tmpDir); err != nil {
@@ -195,15 +223,44 @@ func copyBundleIntoPlace(srcDir, destRoot, name string, publish func(src, dest s
 	}
 	// Copy into a sibling temp directory first so a failed installation does not
 	// leave a partially replaced plugin.
-	if err := WithStoreLock(destRoot, true, func() error { return publish(tmpDir, destDir) }); err != nil {
+	if err := WithStoreLock(destRoot, true, func() error {
+		if _, err := BundleDirExists(destDir); err != nil {
+			return err
+		}
+		return publish(tmpDir, destDir)
+	}); err != nil {
 		return "", err
 	}
 	cleanupTmp = false
 	return destDir, nil
 }
 
+// BundleDirExists checks a named entry under the store lock. Only a missing
+// entry is available for installation. Files and links are not bundle directories.
+func BundleDirExists(path string) (bool, error) {
+	info, err := os.Lstat(path)
+	if os.IsNotExist(err) {
+		return false, nil
+	}
+	if err == nil && !info.IsDir() {
+		return false, diagnostic.New("error.plugin_invalid_destination", path)
+	}
+	return err == nil, err
+}
+
 // renameBundlePath is the filesystem boundary for bundle replacement and rollback.
 var renameBundlePath = os.Rename
+
+// DetachBundle moves an installed bundle to a private sibling under the store
+// lock. The caller owns the returned directory until deletion or rollback.
+func DetachBundle(path string) (string, error) {
+	name := fmt.Sprintf(workDirPrefix+"old-%d", filepath.Base(path), time.Now().UnixNano())
+	backup := filepath.Join(filepath.Dir(path), name)
+	if err := renameBundlePath(path, backup); err != nil {
+		return "", err
+	}
+	return backup, nil
+}
 
 // replaceDir stages the existing bundle in a backup and attempts to restore it if replacement fails.
 func replaceDir(src, dest string) error {
@@ -213,14 +270,79 @@ func replaceDir(src, dest string) error {
 		return err
 	}
 
-	backup := filepath.Join(filepath.Dir(dest), "."+filepath.Base(dest)+"-old-"+fmt.Sprint(time.Now().UnixNano()))
-	if err := renameBundlePath(dest, backup); err != nil {
+	backup, err := DetachBundle(dest)
+	if err != nil {
 		return err
 	}
 	if err := renameBundlePath(src, dest); err != nil {
 		return errors.Join(err, renameBundlePath(backup, dest))
 	}
-	return os.RemoveAll(backup)
+	return RemoveBundleTree(backup)
+}
+
+// removeTree isolates a descriptor limit reached partway through recursive deletion.
+var removeTree = os.RemoveAll
+
+// RemoveBundleTree deletes a private staging or retired directory. On systems
+// where recursive removal holds a descriptor for each ancestor, retry with
+// one open root and close each directory before descending into the next.
+func RemoveBundleTree(path string) error {
+	err := removeTree(path)
+	if !errors.Is(err, syscall.EMFILE) && !errors.Is(err, syscall.ENFILE) {
+		return err
+	}
+	root, openErr := os.OpenRoot(path)
+	if openErr != nil {
+		return err
+	}
+	// A retry must never traverse a link in place of the discarded directory.
+	opened, statErr := root.Stat(".")
+	if statErr != nil || !sameBundleDirectory(path, opened) {
+		_ = root.Close()
+		return err
+	}
+	if err := errors.Join(clearBundleTree(root), root.Close()); err != nil {
+		return err
+	}
+	return removeClearedDirectory(path, opened)
+}
+
+// sameBundleDirectory compares the name itself with the opened directory.
+func sameBundleDirectory(path string, opened os.FileInfo) bool {
+	current, err := os.Lstat(path)
+	return err == nil && os.SameFile(opened, current)
+}
+
+// removeClearedDirectory checks the name again after closing the directory.
+// Some systems prevent a rename only while the handle is open.
+func removeClearedDirectory(path string, opened os.FileInfo) error {
+	if !sameBundleDirectory(path, opened) {
+		return &os.PathError{Op: "remove", Path: path, Err: os.ErrExist}
+	}
+	return os.Remove(path)
+}
+
+// removeBundleEntry lets tests fail a single removal after a successful walk.
+var removeBundleEntry = (*os.Root).Remove
+
+// clearBundleTree visits directories before their children, then removes the
+// entries in reverse order. The root itself must stay open until the last entry.
+func clearBundleTree(root *os.Root) error {
+	var entries []string
+	if err := fs.WalkDir(root.FS(), ".", func(name string, _ fs.DirEntry, err error) error {
+		if name != "." {
+			entries = append(entries, name)
+		}
+		return err
+	}); err != nil {
+		return err
+	}
+	for _, name := range slices.Backward(entries) {
+		if err := removeBundleEntry(root, name); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // extractTarGz extracts a plugin archive while rejecting unsafe entry types and

@@ -25,7 +25,8 @@ type Progress struct {
 // Observer receives serialized progress events from the runner coordinator.
 type Observer func(Progress) error
 
-// Run executes a diagnostic plan with concurrent dependency waves.
+// Run executes a diagnostic plan in concurrent dependency waves. If progress
+// stops, the partial report covers only checks recorded before the error.
 func Run(ctx context.Context, plan Plan, timeout time.Duration, dependencies Dependencies, observer Observer) (Report, error) {
 	dependencies = defaultDependencies(dependencies)
 	if timeout <= 0 {
@@ -49,7 +50,7 @@ func Run(ctx context.Context, plan Plan, timeout time.Duration, dependencies Dep
 		if len(ready) == 0 {
 			return buildReport(plan, completed), diagnostic.New("error.doctor_dependency_cycle")
 		}
-		outputs := runWave(ctx, ready, plan, timeout, dependencies, data)
+		outputs := runWave(ctx, ready, plan, timeout, dependencies, data, completed)
 		for _, output := range outputs {
 			completed[output.result.Check.ID] = output.result
 			if output.data != nil {
@@ -113,13 +114,14 @@ func readyChecks(checks []Check, completed map[string]Result) ([]Check, []Result
 	return ready, skipped
 }
 
-// runWave executes independent ready checks concurrently and returns planned order.
-func runWave(ctx context.Context, checks []Check, plan Plan, timeout time.Duration, dependencies Dependencies, data map[string][]byte) []probeOutput {
+// runWave runs independent checks concurrently and returns them in plan order.
+// The coordinator updates data and completed only after the whole wave returns.
+func runWave(ctx context.Context, checks []Check, plan Plan, timeout time.Duration, dependencies Dependencies, data map[string][]byte, completed map[string]Result) []probeOutput {
 	results := make(chan probeOutput, len(checks))
 	for _, check := range checks {
 		go func() {
 			if check.Kind == CheckCapability {
-				results <- probeOutput{result: evaluateCapabilityCheck(check, data, nil)}
+				results <- probeOutput{result: evaluateCapabilityCheck(check, completed)}
 				return
 			}
 			checkContext, cancel := context.WithTimeout(ctx, timeout)
@@ -137,15 +139,13 @@ func runWave(ctx context.Context, checks []Check, plan Plan, timeout time.Durati
 	return outputs
 }
 
-// evaluateCapabilityCheck reports full, degraded, or unavailable alternatives.
-func evaluateCapabilityCheck(check Check, _ map[string][]byte, completed map[string]Result) Result {
+// evaluateCapabilityCheck counts only confirmed successes. An alternative
+// missing from an interrupted run provides no evidence of availability.
+func evaluateCapabilityCheck(check Check, completed map[string]Result) Result {
 	result := Result{Check: check, Status: StatusPassed, DetailKey: "doctor.detail.passed"}
-	if completed == nil {
-		return result
-	}
 	passed := 0
 	for _, dependency := range check.DependsOn {
-		if completed[dependency].Status == StatusPassed {
+		if alternative, ok := completed[dependency]; ok && alternative.Status == StatusPassed {
 			passed++
 		}
 	}
@@ -167,92 +167,25 @@ func observeProgress(observer Observer, completed map[string]Result, checks []Ch
 	return observer(Progress{Completed: len(completed), Total: len(checks), Check: check})
 }
 
-// buildReport orders completed results and derives final capability state.
+// buildReport preserves the order of completed checks and records only
+// capabilities whose checks ran. A progress error can interrupt a wave after
+// a mirror has been verified but before its capability has been evaluated.
 func buildReport(plan Plan, completed map[string]Result) Report {
-	internalResults := make([]Result, 0, len(completed))
-	for _, check := range plan.Checks {
-		if result, ok := completed[check.ID]; ok {
-			internalResults = append(internalResults, result)
-		}
-	}
-	evaluatedResults := evaluateCapabilityResults(plan, slices.Clone(internalResults))
+	available := make(map[string]bool, len(plan.Capabilities))
 	failedCapabilities := make([]string, 0)
-	for _, result := range evaluatedResults {
-		if result.Check.Kind == CheckCapability && result.Status == StatusFailed {
-			failedCapabilities = append(failedCapabilities, result.Check.Capability)
+	for _, check := range plan.Checks {
+		if check.Kind != CheckCapability {
+			continue
+		}
+		result, done := completed[check.ID]
+		if !done {
+			result = evaluateCapabilityCheck(check, completed)
+		}
+		available[check.Capability] = result.Status != StatusFailed
+		if done && result.Status == StatusFailed {
+			failedCapabilities = append(failedCapabilities, check.Capability)
 		}
 	}
-	results := visibleResults(plan, internalResults, evaluatedResults)
+	results := visibleResults(plan.Checks, completed, available)
 	return Report{Results: results, Counts: countResults(results), FailedCapabilities: failedCapabilities}
-}
-
-// evaluateCapabilityResults computes capability rows and alternative warnings.
-func evaluateCapabilityResults(plan Plan, results []Result) []Result {
-	byID := make(map[string]Result, len(results))
-	for _, result := range results {
-		byID[result.Check.ID] = result
-	}
-	for index := range results {
-		if results[index].Check.Kind != CheckCapability {
-			continue
-		}
-		results[index] = evaluateCapabilityCheck(results[index].Check, nil, byID)
-		byID[results[index].Check.ID] = results[index]
-	}
-	for index := range results {
-		if results[index].Status != StatusFailed || results[index].Check.Kind == CheckCapability {
-			continue
-		}
-		capabilities := dependentCapabilities(plan, results[index].Check.ID)
-		if len(capabilities) == 0 {
-			continue
-		}
-		usable := true
-		for _, capabilityID := range capabilities {
-			if byID["capability-"+stableID(capabilityID)].Status == StatusFailed {
-				usable = false
-				break
-			}
-		}
-		if usable {
-			results[index].Status = StatusWarning
-		}
-	}
-	return results
-}
-
-// dependentCapabilities returns capabilities transitively affected by a check.
-func dependentCapabilities(plan Plan, checkID string) []string {
-	var capabilities []string
-	for _, capability := range plan.Capabilities {
-		for _, alternative := range capability.Alternatives {
-			if checkDependsOn(plan.Checks, alternative, checkID, make(map[string]bool)) {
-				capabilities = append(capabilities, capability.ID)
-				break
-			}
-		}
-	}
-	return capabilities
-}
-
-// checkDependsOn reports whether one check transitively requires another.
-func checkDependsOn(checks []Check, checkID, dependencyID string, visited map[string]bool) bool {
-	if checkID == dependencyID {
-		return true
-	}
-	if visited[checkID] {
-		return false
-	}
-	visited[checkID] = true
-	for _, check := range checks {
-		if check.ID != checkID {
-			continue
-		}
-		for _, dependency := range check.DependsOn {
-			if checkDependsOn(checks, dependency, dependencyID, visited) {
-				return true
-			}
-		}
-	}
-	return false
 }

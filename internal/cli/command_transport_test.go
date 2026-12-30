@@ -23,16 +23,16 @@ func TestTransportFixtureUnavailableUsesSharedDiagnostic(t *testing.T) {
 	bundle := plugin.Bundle{Dir: t.TempDir(), APIs: plugin.APIs{Operations: map[string]plugin.Operation{
 		command.Operation: {Method: "GET", Response: &apicontract.Response{Variants: []apicontract.Variant{{Status: 200, Format: "json"}}}},
 	}}}
-	err := runTransportCommand(io.Discard, io.Discard, bundle, command, nil, nil, globalOptions{Fixture: true}, coreconfig.Profile{}, nil, nil, nil, "")
+	err := runTransportCommand(io.Discard, io.Discard, bundle, command, nil, commandInputs{}, globalOptions{Fixture: true}, coreconfig.Profile{}, nil, nil, nil, "")
 	requireDiagnosticKey(t, err, "error.command_missing_fixture_response")
 }
 
 // TestTransferOptionsAreCommandOwned tests command capability based parsing.
 func TestTransferOptionsAreCommandOwned(t *testing.T) {
 	command := plugin.Command{Download: true}
-	values, err := parseCommandParameters(command, []string{"--output-file", "download.bin", "--overwrite"}, "en-US")
-	if err != nil || values["__ctyun_output_file"] != "download.bin" || values["__ctyun_overwrite"] != "true" {
-		t.Fatalf("%v %v", values, err)
+	inputs, err := parseCommandParameters(command, []string{"--output-file", "download.bin", "--overwrite"}, "en-US")
+	if err != nil || inputs.outputFile != "download.bin" || !inputs.overwrite || len(inputs.values) != 0 {
+		t.Fatalf("%v %v", inputs, err)
 	}
 	if _, err := parseCommandParameters(plugin.Command{}, []string{"--output-file", "download.bin"}, "en-US"); err == nil {
 		t.Fatal("unrelated command accepted transfer flags")

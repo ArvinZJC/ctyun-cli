@@ -7,17 +7,25 @@
 package config
 
 import (
+	"bytes"
 	"encoding/json"
+	"reflect"
+	"strconv"
 	"strings"
+	"unicode/utf16"
+	"unicode/utf8"
 
 	"github.com/ArvinZJC/ctyun-cli/internal/diagnostic"
+	"github.com/ArvinZJC/ctyun-cli/internal/jsonvalue"
 )
 
 // CredentialSource records where one resolved credential value came from.
 type CredentialSource string
 
 const (
-	credentialSourceEnv    CredentialSource = "env"
+	// credentialSourceEnv identifies a key supplied by CTYUN_AK or CTYUN_SK.
+	credentialSourceEnv CredentialSource = "env"
+	// credentialSourceConfig covers keys saved in a profile or inherited from the top level.
 	credentialSourceConfig CredentialSource = "config"
 )
 
@@ -34,7 +42,8 @@ func (c Credentials) UsesConfig() bool {
 	return c.AccessKeySource == credentialSourceConfig || c.SecretKeySource == credentialSourceConfig
 }
 
-// Config is the on-disk profile configuration after JSON decoding.
+// Config holds the settings the CLI supports. Other JSON fields stay out of
+// configuration displays and are recovered from the original file on save.
 type Config struct {
 	ActiveProfileName     string             `json:"active_profile,omitempty"`
 	AccessKey             string             `json:"ak,omitempty"`
@@ -113,8 +122,12 @@ func (c Config) ApplyProfileDefaults(profile Profile) Profile {
 	return profile
 }
 
-// Load decodes profile configuration and rejects unsupported secret material.
+// Load rejects lossy text conversions and unsupported secret material before
+// returning the decoded profile configuration.
 func Load(raw []byte) (Config, error) {
+	if !validConfigText(raw) {
+		return Config{}, diagnostic.New("error.config_invalid_unicode")
+	}
 	if containsUnsupportedSecret(raw) {
 		return Config{}, diagnostic.New("error.config_unsupported_secret")
 	}
@@ -126,6 +139,97 @@ func Load(raw []byte) (Config, error) {
 		cfg.Profiles = make(map[string]Profile)
 	}
 	return cfg, nil
+}
+
+// MarshalUpdate keeps unrelated JSON fields in the file without exposing them
+// through Config, Profile or their normal JSON representations.
+func (c Config) MarshalUpdate(previous []byte) ([]byte, error) {
+	var top map[string]json.RawMessage
+	var stored struct {
+		Profiles map[string]map[string]json.RawMessage `json:"profiles"`
+	}
+	if len(previous) != 0 {
+		if err := json.Unmarshal(previous, &top); err != nil {
+			return nil, diagnostic.Wrap("error.parse_config", err)
+		}
+		// Decode the profile map with the same case matching and merge rules as Load.
+		if err := json.Unmarshal(previous, &stored); err != nil {
+			return nil, diagnostic.Wrap("error.parse_config", err)
+		}
+	}
+	removeKnownSettings[Config](top)
+	for name, fields := range stored.Profiles {
+		removeKnownSettings[Profile](fields)
+		if _, keep := c.Profiles[name]; !keep || len(fields) == 0 {
+			delete(stored.Profiles, name)
+		}
+	}
+	if len(top) == 0 && len(stored.Profiles) == 0 {
+		return json.MarshalIndent(c, "", "  ")
+	}
+
+	// Config and its retained profiles always encode as JSON objects. Decode
+	// only this typed data. Leave the extra values as raw JSON, including any
+	// numbers outside the range of float64.
+	data, _ := json.Marshal(c)
+	decoded, _ := jsonvalue.Decode(data)
+	document := decoded.(map[string]any)
+	for key, value := range top {
+		document[key] = value
+	}
+	for name, fields := range stored.Profiles {
+		profile := document["profiles"].(map[string]any)[name].(map[string]any)
+		for key, value := range fields {
+			profile[key] = value
+		}
+	}
+	return json.MarshalIndent(document, "", "  ")
+}
+
+// removeKnownSettings drops every spelling that the JSON decoder accepts for
+// a setting so that a mixed-case key cannot restore a value after an unset.
+func removeKnownSettings[T Config | Profile](fields map[string]json.RawMessage) {
+	for field := range reflect.TypeFor[T]().Fields() {
+		key, _, _ := strings.Cut(field.Tag.Get("json"), ",")
+		for name := range fields {
+			if strings.EqualFold(name, key) {
+				delete(fields, name)
+			}
+		}
+	}
+}
+
+// validConfigText checks the two cases where encoding/json silently substitutes
+// U+FFFD. Leave ordinary JSON syntax errors to the decoder.
+func validConfigText(raw []byte) bool {
+	if !utf8.Valid(raw) {
+		return false
+	}
+	for {
+		i := bytes.IndexByte(raw, '\\')
+		if i < 0 || len(raw)-i < 6 {
+			return true
+		}
+		raw = raw[i:]
+		if raw[1] != 'u' {
+			// Consume both bytes so an escaped backslash cannot start a pair.
+			raw = raw[2:]
+			continue
+		}
+		first, err := strconv.ParseUint(string(raw[2:6]), 16, 16)
+		raw = raw[6:]
+		if err != nil || !utf16.IsSurrogate(rune(first)) {
+			continue
+		}
+		if len(raw) < 6 || raw[0] != '\\' || raw[1] != 'u' {
+			return false
+		}
+		second, err := strconv.ParseUint(string(raw[2:6]), 16, 16)
+		if err != nil || utf16.DecodeRune(rune(first), rune(second)) == utf8.RuneError {
+			return false
+		}
+		raw = raw[6:]
+	}
 }
 
 // ActiveProfile returns the explicitly configured profile, or the only profile
@@ -176,18 +280,18 @@ func parseWarningBool(value string, fallback bool) bool {
 	}
 }
 
-// containsUnsupportedSecret reports whether raw config JSON contains
-// unsupported secret-like key names.
+// containsUnsupportedSecret checks all fields, including metadata whose
+// numbers can exceed the range of float64. Load reports malformed JSON.
 func containsUnsupportedSecret(raw []byte) bool {
-	var decoded any
-	if err := json.Unmarshal(raw, &decoded); err != nil {
+	decoded, err := jsonvalue.Decode(raw)
+	if err != nil {
 		return false
 	}
 	return valueContainsSecretKey(decoded, nil)
 }
 
-// valueContainsSecretKey recursively searches decoded config values for
-// forbidden secret-bearing keys.
+// valueContainsSecretKey checks credential locations and spellings. JSON
+// decoding ignores case for struct fields but does not strip underscores.
 func valueContainsSecretKey(value any, path []string) bool {
 	object, ok := value.(map[string]any)
 	if !ok {
@@ -208,7 +312,7 @@ func valueContainsSecretKey(value any, path []string) bool {
 		if len(path) != 1 || path[0] != "profiles" {
 			normalized := strings.ToLower(strings.ReplaceAll(key, "_", ""))
 			if normalized == "ak" || normalized == "sk" {
-				if !allowedCredentialPath(path) {
+				if !strings.EqualFold(key, normalized) || !allowedCredentialPath(path) {
 					return true
 				}
 			} else if normalized == "accesskey" || strings.Contains(normalized, "secret") {

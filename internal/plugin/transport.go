@@ -6,6 +6,7 @@
 package plugin
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/ArvinZJC/ctyun-cli/internal/apicontract"
@@ -18,8 +19,11 @@ func UsesTransport(operation Operation) bool {
 	return operation.Native != nil || operation.Request != nil || operation.Response != nil || operation.Method == "HEAD" || operation.Method == "OPTIONS"
 }
 
-// validateTransport prevents mixing legacy and explicit HTTP success policies.
+// validateTransport checks the wire representation and prevents conflicting header bindings.
 func validateTransport(operation Operation) error {
+	if err := apicontract.ValidateRequestHeaders(operation.Headers, operation.Request != nil); err != nil {
+		return err
+	}
 	if operation.Native != nil && operation.Native.PolicyAuth && (operation.Request == nil || operation.Request.PostPolicy == nil) {
 		return apicontract.Invalid("native.policy_auth")
 	}
@@ -39,7 +43,8 @@ func validateTransport(operation Operation) error {
 }
 
 // validateTransportBindings checks sources and CLI file roles before file access.
-func validateTransportBindings(command Command, operation Operation) error {
+// Commands sharing an operation may expose different subsets of its ordinary fields.
+func validateTransportBindings(command Command, operation Operation, commands ...Command) error {
 	parameters := map[string]Parameter{}
 	for _, parameter := range command.Parameters {
 		if parameter.Input != "" && parameter.Input != "value" && parameter.Input != "file" {
@@ -114,28 +119,34 @@ func validateTransportBindings(command Command, operation Operation) error {
 			sources = append(sources, part.Source)
 		}
 	}
-	for _, source := range sources {
-		if source == "" {
-			continue
-		}
+	declared := func(source string) bool {
 		if name, ok := strings.CutPrefix(source, "$param."); ok {
-			if _, exists := parameters[name]; !exists {
-				return apicontract.Invalid("request.source")
-			}
-			continue
+			_, exists := parameters[name]
+			return exists
 		}
 		if name, ok := strings.CutPrefix(source, "$arg."); ok {
-			found := false
-			for _, part := range command.Path {
-				found = found || part == "{"+name+"}"
+			return slices.Contains(command.Path, "{"+name+"}")
+		}
+		return source == "$profile.region"
+	}
+	for _, source := range sources {
+		if source != "" && !declared(source) {
+			return apicontract.Invalid("request.source")
+		}
+	}
+	// Ordinary request maps also allow literal values. Only reserved binding
+	// prefixes identify references to command or profile inputs.
+	for _, fields := range []map[string]string{operation.Query, operation.Body, operation.Headers} {
+		for _, source := range fields {
+			if !strings.HasPrefix(source, "$param.") && !strings.HasPrefix(source, "$arg.") && !strings.HasPrefix(source, "$profile.") {
+				continue
 			}
-			if !found {
+			if !declared(source) && !sharedFieldSource(commands, command.Operation, source) {
 				return apicontract.Invalid("request.source")
 			}
-			continue
-		}
-		if source != "$profile.region" {
-			return apicontract.Invalid("request.source")
+			if name, ok := strings.CutPrefix(source, "$param."); ok && parameters[name].Input == "file" {
+				return apicontract.Invalid("request.file_source")
+			}
 		}
 	}
 	for _, parameter := range command.Parameters {
@@ -145,13 +156,6 @@ func validateTransportBindings(command Command, operation Operation) error {
 		used := false
 		for _, source := range sources {
 			used = used || source == "$param."+parameter.Name
-		}
-		for _, fields := range []map[string]string{operation.Query, operation.Body, operation.Headers} {
-			for _, source := range fields {
-				if source == "$param."+parameter.Name {
-					return apicontract.Invalid("request.file_source")
-				}
-			}
 		}
 		if !used || parameter.ValueType != "" && parameter.ValueType != ParameterValueString {
 			return apicontract.Invalid("parameter.input")
@@ -168,6 +172,25 @@ func validateTransportBindings(command Command, operation Operation) error {
 		}
 	}
 	return nil
+}
+
+// sharedFieldSource looks beyond the current command only when its operation
+// declares a field that this command cannot supply.
+func sharedFieldSource(commands []Command, operation, source string) bool {
+	for _, other := range commands {
+		if other.Operation != operation {
+			continue
+		}
+		if name, ok := strings.CutPrefix(source, "$arg."); ok && slices.Contains(other.Path, "{"+name+"}") {
+			return true
+		}
+		for _, parameter := range other.Parameters {
+			if source == "$param."+parameter.Name {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // validateTransportCore requires an explicit minimum that older loaders enforce.
@@ -190,7 +213,7 @@ func validateTransportCore(bundle Bundle, coreVersion string) error {
 	}
 	floor := false
 	for part := range strings.FieldsSeq(bundle.Manifest.Requires.Ctyun) {
-		if minimum, ok := strings.CutPrefix(part, ">="); ok && coreversion.IsSemanticVersion(minimum) && coreversion.CompareSemanticVersions(minimum, "0.5.0") >= 0 {
+		if minimum, lower := parseVersionBound(part); lower && coreversion.CompareSemanticVersions(minimum, "0.5.0") >= 0 {
 			floor = true
 		}
 	}

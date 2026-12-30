@@ -7,9 +7,11 @@ package client
 
 import (
 	"bytes"
+	"encoding/base64"
 	"encoding/json"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 
@@ -36,12 +38,21 @@ func (b *failingBody) Close() error { b.closes++; return b.closeErr }
 
 // TestHTTPFixtureValidation rejects incomplete or unsafe envelopes and preserves exact bytes.
 func TestHTTPFixtureValidation(t *testing.T) {
-	for _, data := range []string{`{`, `{"unknown":1}`, `{"schema_version":1,"status":200} {}`, `{"schema_version":2,"status":200}`, `{"schema_version":1,"status":99}`, `{"schema_version":1,"status":600}`, `{"schema_version":1,"status":200,"headers":{"bad name":["x"]}}`, `{"schema_version":1,"status":200,"headers":{"X-Test":["bad\nvalue"]}}`, `{"schema_version":1,"status":200,"body_base64":"@@"}`} {
+	for _, data := range []string{
+		`{`, `{"unknown":1}`, `{"schema_version":1,"status":200} {}`, `{"schema_version":2,"status":200}`,
+		`{"schema_version":1,"status":99}`, `{"schema_version":1,"status":600}`,
+		`{"schema_version":1,"status":200,"headers":{"bad name":["x"]}}`,
+		`{"schema_version":1,"status":200,"headers":{"X-Test":["bad\nvalue"]}}`,
+		`{"schema_version":1,"status":200,"headers":{"X-Test":["bad\u007fvalue"]}}`,
+		`{"schema_version":1,"status":200,"headers":{"X-Tag":["one"],"x-tag":["two"]}}`,
+		`{"schema_version":1,"status":303,"headers":{"Location":[""],"location":["https://example.test/done"]}}`,
+		`{"schema_version":1,"status":200,"body_base64":"@@"}`,
+	} {
 		if _, err := DecodeFixture([]byte(data)); err == nil {
 			t.Errorf("accepted %s", data)
 		}
 	}
-	response, err := DecodeFixture([]byte(`{"schema_version":1,"status":200,"headers":{"x-test":["one","two"]},"body_base64":"AP8K"}`))
+	response, err := DecodeFixture([]byte(`{"schema_version":1,"status":200,"headers":{"x-test":["one","two"],"X-Empty":[]},"body_base64":"AP8K"}`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,8 +62,42 @@ func TestHTTPFixtureValidation(t *testing.T) {
 		}
 	}()
 	data, err := io.ReadAll(response.Body)
-	if err != nil || !bytes.Equal(data, []byte{0, 255, 10}) || len(response.Headers.Values("X-Test")) != 2 {
+	if err != nil || !bytes.Equal(data, []byte{0, 255, 10}) || len(response.Headers) != 1 || !slices.Equal(response.Headers.Values("X-Test"), []string{"one", "two"}) {
 		t.Fatalf("%v %v %#v", data, err, response.Headers)
+	}
+}
+
+// TestDecodeFixturePayload checks that offline polling honours HTTP and
+// application errors and retains identifiers that exceed float64 precision.
+func TestDecodeFixturePayload(t *testing.T) {
+	spec := RequestSpec{Response: &apicontract.Response{
+		Variants: []apicontract.Variant{{Status: 200, Format: "json"}},
+		Success:  []apicontract.Check{{Path: "code", Values: []string{"ok"}}},
+	}}
+	if payload, err := DecodeFixturePayload([]byte("{"), spec); err == nil || payload != nil {
+		t.Fatalf("malformed fixture returned %v, %v", payload, err)
+	}
+	for _, tc := range []struct {
+		status int
+		body   string
+		valid  bool
+	}{
+		{200, `{"code":"ok","id":9007199254740993}`, true},
+		{201, `{"code":"ok"}`, false},
+		{200, `{"code":"failed"}`, false},
+	} {
+		data, err := json.Marshal(HTTPFixture{SchemaVersion: 1, Status: tc.status, BodyBase64: base64.StdEncoding.EncodeToString([]byte(tc.body))})
+		if err != nil {
+			t.Fatal(err)
+		}
+		payload, err := DecodeFixturePayload(data, spec)
+		if tc.valid {
+			if err != nil || payload["id"] != json.Number("9007199254740993") {
+				t.Errorf("expected the exact identifier, got %v, %v", payload, err)
+			}
+		} else if err == nil || payload != nil {
+			t.Errorf("HTTP %d %s returned %v, %v", tc.status, tc.body, payload, err)
+		}
 	}
 }
 
@@ -111,7 +156,8 @@ func TestSuccessChecksPreserveScalarTypesAndPrecision(t *testing.T) {
 		if err := decoder.Decode(&payload); err != nil {
 			t.Fatal(err)
 		}
-		err := validateSuccess(payload, []apicontract.Check{{Path: tc.path, Values: tc.values}})
+		contract := apicontract.Response{Success: []apicontract.Check{{Path: tc.path, Values: tc.values}}}
+		err := validateSuccess(payload, RequestSpec{Response: &contract})
 		if (err == nil) != tc.valid {
 			t.Errorf("%s: %v", tc.body, err)
 		}

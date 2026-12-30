@@ -14,8 +14,8 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-// diagnosticConfigReadFlags open a config for best-effort error formatting.
-const diagnosticConfigReadFlags = os.O_RDONLY | unix.O_NONBLOCK
+// configCheckReadFlags let configuration reads open a FIFO without waiting for a writer.
+const configCheckReadFlags = os.O_RDONLY | unix.O_NONBLOCK
 
 // openConfigHandle opens a config without truncating or replacing the selected inode.
 var openConfigHandle = os.OpenFile

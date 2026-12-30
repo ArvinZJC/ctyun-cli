@@ -9,6 +9,7 @@ import (
 	"archive/tar"
 	"compress/gzip"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -16,9 +17,12 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/ArvinZJC/ctyun-cli/internal/testenv"
 	coreversion "github.com/ArvinZJC/ctyun-cli/internal/version"
 )
 
+// TestAPIInfoJSONOmitsEmptyAPIScope checks that a manifest without a scope
+// does not acquire an empty api_scope field when written to JSON.
 func TestAPIInfoJSONOmitsEmptyAPIScope(t *testing.T) {
 	data, err := json.Marshal(APIInfo{})
 	if err != nil {
@@ -29,6 +33,31 @@ func TestAPIInfoJSONOmitsEmptyAPIScope(t *testing.T) {
 	}
 }
 
+// TestReadFixture distinguishes a missing declaration from a missing file and
+// checks that the initial buffer size does not limit the response.
+func TestReadFixture(t *testing.T) {
+	bundle := Bundle{Dir: t.TempDir()}
+	_, err := bundle.ReadFixture(Command{})
+	requireDiagnosticKey(t, err, "error.command_missing_fixture_response")
+
+	command := Command{FixtureResponse: "response.json"}
+	if _, err := bundle.ReadFixture(command); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("missing fixture: %v", err)
+	}
+	path := filepath.Join(bundle.Dir, command.FixtureResponse)
+	body := `{"message":"` + strings.Repeat("例", 400_000) + `"}`
+	mustWrite(t, path, body)
+	data, err := bundle.ReadFixture(command)
+	if err != nil || string(data) != body {
+		t.Fatalf("read %d of %d bytes: %v", len(data), len(body), err)
+	}
+	if err := os.Remove(path); err != nil {
+		t.Fatalf("remove fixture after reading: %v", err)
+	}
+}
+
+// TestLoadBundleAllowsOptionalMetadataAndMissingI18N checks that a command
+// without an operation can omit API definitions, waiters and translations.
 func TestLoadBundleAllowsOptionalMetadataAndMissingI18N(t *testing.T) {
 	dir := writeBundle(t, "ecs", testCompatibleCoreConstraint())
 	if err := os.Remove(filepath.Join(dir, "apis.json")); err != nil {
@@ -59,6 +88,8 @@ func TestLoadBundleAllowsOptionalMetadataAndMissingI18N(t *testing.T) {
 	}
 }
 
+// TestLoadBundleReportsReadAndParseErrors distinguishes a missing manifest
+// from malformed JSON in required and optional metadata.
 func TestLoadBundleReportsReadAndParseErrors(t *testing.T) {
 	if _, err := LoadBundle(filepath.Join(t.TempDir(), "missing"), testCoreVersion()); err == nil {
 		t.Fatal("LoadBundle returned nil error for missing plugin.json")
@@ -91,6 +122,8 @@ func TestLoadBundleReportsReadAndParseErrors(t *testing.T) {
 	}
 }
 
+// TestLoadBundleRejectsDuplicateCommandIDs checks that different command
+// paths cannot share an ID.
 func TestLoadBundleRejectsDuplicateCommandIDs(t *testing.T) {
 	dir := writeBundle(t, "ecs", testCompatibleCoreConstraint())
 	mustWrite(t, filepath.Join(dir, "commands.json"), `{
@@ -107,6 +140,25 @@ func TestLoadBundleRejectsDuplicateCommandIDs(t *testing.T) {
 	}
 }
 
+// TestManifestEndpointBase rejects URLs that cannot take an operation path.
+func TestManifestEndpointBase(t *testing.T) {
+	m := Manifest{Name: "demo", Version: "1.0.0", Channel: "stable", Quality: "reviewed",
+		Requires: Requirements{Ctyun: ">=0.1.0"}, API: APIInfo{Product: "demo", CtyunProductID: 1}}
+	for _, endpoint := range []string{"https://", "https://:443", "https://host:bad", "https://host/%zz", "https://host/?q=one", "https://host?", "https://host/#part", "https://host#"} {
+		m.API.EndpointURL = endpoint
+		if err := validateManifest(m); err == nil {
+			t.Errorf("accepted endpoint %q", endpoint)
+		} else {
+			requireDiagnosticKey(t, err, "error.plugin_invalid_api_endpoint_url")
+		}
+	}
+	m.API.EndpointURL = "https://[::1]:8443/gateway/"
+	if err := validateManifest(m); err != nil {
+		t.Fatalf("valid endpoint with path prefix: %v", err)
+	}
+}
+
+// TestValidateManifestRejectsMissingFieldsAndInvalidEndpoint checks the manifest requirements.
 func TestValidateManifestRejectsMissingFieldsAndInvalidEndpoint(t *testing.T) {
 	cases := []struct {
 		name     string
@@ -140,6 +192,8 @@ func TestValidateManifestRejectsMissingFieldsAndInvalidEndpoint(t *testing.T) {
 	}
 }
 
+// TestValidationHelpersCoverPathAndParameterShapes checks the accepted names,
+// placeholders, fixture paths and parameter declarations before dispatch.
 func TestValidationHelpersCoverPathAndParameterShapes(t *testing.T) {
 	for _, name := range []string{"", ".hidden", "bad/name", "bad\\name", "bad..name", "-bad"} {
 		if ValidName(name) {
@@ -199,6 +253,7 @@ func TestValidationHelpersCoverPathAndParameterShapes(t *testing.T) {
 	}
 }
 
+// TestValidateOperationsTablesAndWaitersRejectMissingShapes checks metadata diagnostics and a valid status guard.
 func TestValidateOperationsTablesAndWaitersRejectMissingShapes(t *testing.T) {
 	operationCases := []struct {
 		apis APIs
@@ -263,14 +318,6 @@ func TestValidateOperationsTablesAndWaitersRejectMissingShapes(t *testing.T) {
 	}
 	if err := validateOperations(APIs{Operations: map[string]Operation{"op": {Method: "GET", Path: "/v4/demo", AcceptedStatuses: []AcceptedStatusRule{{Code: "900", RequiredPath: "returnObj.satisfied"}}}}}); err != nil {
 		t.Fatalf("validateOperations valid accepted status returned error: %v", err)
-	}
-	for _, path := range []string{".returnObj", "returnObj.", "returnObj.9bad", "returnObj.bad-name"} {
-		if validResponsePath(path) {
-			t.Fatalf("validResponsePath accepted invalid path %q", path)
-		}
-	}
-	if !validResponsePath("return_obj.satisfied_1") {
-		t.Fatal("validResponsePath rejected underscores and digits")
 	}
 }
 
@@ -343,6 +390,8 @@ func TestCommandMatchingHelpersSupportArgumentsAndPrefixes(t *testing.T) {
 	}
 }
 
+// TestVersionHelpersAndEqualStrings checks compatibility bounds, pre-release
+// ordering and exact matches between ordered lists of strings.
 func TestVersionHelpersAndEqualStrings(t *testing.T) {
 	if !versionMatches("0.1.0", "") {
 		t.Fatal("versionMatches rejected empty constraint")
@@ -378,6 +427,8 @@ func TestVersionHelpersAndEqualStrings(t *testing.T) {
 	}
 }
 
+// TestReadI18NSkipsDirectoriesAndNonJSONFiles checks that unrelated files
+// and subdirectories can coexist with a translation catalogue.
 func TestReadI18NSkipsDirectoriesAndNonJSONFiles(t *testing.T) {
 	dir := t.TempDir()
 	if err := os.Mkdir(filepath.Join(dir, "nested"), 0o755); err != nil {
@@ -395,6 +446,7 @@ func TestReadI18NSkipsDirectoriesAndNonJSONFiles(t *testing.T) {
 	}
 }
 
+// TestReadOptionalJSONReturnsReadErrors distinguishes missing metadata from paths of the wrong type.
 func TestReadOptionalJSONReturnsReadErrors(t *testing.T) {
 	if err := readOptionalJSON(t.TempDir(), &APIs{}); err == nil {
 		t.Fatal("readOptionalJSON returned nil error for directory path")
@@ -405,16 +457,21 @@ func TestReadOptionalJSONReturnsReadErrors(t *testing.T) {
 	if _, err := readI18N(t.TempDir()); err != nil {
 		t.Fatalf("readI18N empty dir returned error: %v", err)
 	}
-	unreadable := t.TempDir()
-	if err := os.Chmod(unreadable, 0); err != nil {
-		t.Fatalf("chmod unreadable i18n dir: %v", err)
+	file := filepath.Join(t.TempDir(), "i18n")
+	mustWrite(t, file, "not a directory")
+	if _, err := readI18N(file); err == nil {
+		t.Fatal("readI18N accepted a regular file as a catalogue directory")
 	}
-	t.Cleanup(func() { _ = os.Chmod(unreadable, 0o755) })
-	if _, err := readI18N(unreadable); err == nil {
-		t.Fatal("readI18N returned nil error for unreadable dir")
+	link := filepath.Join(t.TempDir(), "i18n")
+	if err := os.Symlink(filepath.Join(t.TempDir(), "missing"), link); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := readI18N(link); err == nil {
+		t.Fatal("readI18N silently ignored a broken catalogue link")
 	}
 }
 
+// TestInstallHelpersHandleArchiveAndFilesystemErrors checks extraction and publication failures independently.
 func TestInstallHelpersHandleArchiveAndFilesystemErrors(t *testing.T) {
 	destRoot := t.TempDir()
 
@@ -422,13 +479,18 @@ func TestInstallHelpersHandleArchiveAndFilesystemErrors(t *testing.T) {
 		t.Fatal("InstallLocalBundle returned nil error for missing archive")
 	}
 
-	tmpFile := filepath.Join(t.TempDir(), "tmp-file")
-	mustWrite(t, tmpFile, "not a dir")
-	t.Setenv("TMPDIR", tmpFile)
-	if _, err := InstallLocalBundle(filepath.Join(t.TempDir(), "bundle.tar.gz"), destRoot); err == nil {
-		t.Fatal("InstallLocalBundle returned nil error when TMPDIR is a file")
-	}
-	t.Setenv("TMPDIR", "")
+	t.Run("cannot create extraction directory", func(t *testing.T) {
+		archive := filepath.Join(t.TempDir(), "valid.tar.gz")
+		writeCustomTarGz(t, archive, []tarEntry{{name: "plugin.json", body: minimalManifest("ecs")}})
+		tmpFile := filepath.Join(t.TempDir(), "tmp-file")
+		mustWrite(t, tmpFile, "not a directory")
+		for _, name := range []string{"TMPDIR", "TMP", "TEMP", "SystemTemp"} {
+			t.Setenv(name, tmpFile)
+		}
+		if _, err := InstallLocalBundle(archive, destRoot); err == nil {
+			t.Fatal("installed an archive without a usable temporary directory")
+		}
+	})
 
 	badArchive := filepath.Join(t.TempDir(), "bad.tar.gz")
 	mustWrite(t, badArchive, "not gzip")
@@ -473,16 +535,21 @@ func TestInstallHelpersHandleArchiveAndFilesystemErrors(t *testing.T) {
 		t.Fatal("InstallLocalBundle returned nil error without plugin.json")
 	}
 
-	unwritableRoot := filepath.Join(t.TempDir(), "plugins")
-	if err := os.Mkdir(unwritableRoot, 0o555); err != nil {
-		t.Fatalf("create unwritable root: %v", err)
+	source := writeBundle(t, "demo", testCompatibleCoreConstraint())
+	restore, err := testenv.RestrictDirectory(destRoot, 0o500)
+	if err != nil {
+		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = os.Chmod(unwritableRoot, 0o755) })
-	if _, err := InstallLocalBundle(writeBundle(t, "ecs", testCompatibleCoreConstraint()), unwritableRoot); err == nil {
-		t.Fatal("InstallLocalBundle returned nil error when temp dir could not be created")
+	_, installErr := InstallLocalBundle(source, destRoot)
+	if err := restore(); err != nil {
+		t.Fatal(err)
+	}
+	if !errors.Is(installErr, os.ErrPermission) {
+		t.Fatalf("expected staging to fail in a read-only directory, got %v", installErr)
 	}
 }
 
+// TestFindExtractedBundleRootAndReplaceDirHelpers covers discovery and recovery when a replacement cannot proceed.
 func TestFindExtractedBundleRootAndReplaceDirHelpers(t *testing.T) {
 	root := t.TempDir()
 	mustWrite(t, filepath.Join(root, "plugin.json"), minimalManifest("root"))
@@ -510,12 +577,13 @@ func TestFindExtractedBundleRootAndReplaceDirHelpers(t *testing.T) {
 	if err := os.Mkdir(candidate, 0o755); err != nil {
 		t.Fatalf("create candidate: %v", err)
 	}
-	if err := os.Chmod(candidate, 0); err != nil {
-		t.Fatalf("chmod candidate: %v", err)
+	if err := os.Symlink("plugin.json", filepath.Join(candidate, "plugin.json")); err != nil {
+		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = os.Chmod(candidate, 0o755) })
-	if _, err := findExtractedBundleRoot(unreadableCandidateRoot); err == nil {
-		t.Fatal("findExtractedBundleRoot returned nil error for unreadable candidate")
+	if _, err := findExtractedBundleRoot(unreadableCandidateRoot); err == nil || os.IsNotExist(err) {
+		t.Fatalf("expected an inaccessible manifest, got %v", err)
+	} else if _, ok := errors.AsType[*os.PathError](err); !ok {
+		t.Fatalf("lost manifest lookup failure: %v", err)
 	}
 
 	parent := t.TempDir()
@@ -554,20 +622,20 @@ func TestFindExtractedBundleRootAndReplaceDirHelpers(t *testing.T) {
 	if err := replaceDir(filepath.Join(t.TempDir(), "missing-src"), dest); err == nil {
 		t.Fatal("replaceDir returned nil error when replacement source disappeared")
 	}
-	unwritableParent := t.TempDir()
-	dest = filepath.Join(unwritableParent, "dest")
-	if err := os.Mkdir(dest, 0o755); err != nil {
-		t.Fatalf("create dest in unwritable parent: %v", err)
+	original := renameBundlePath
+	t.Cleanup(func() { renameBundlePath = original })
+	renameBundlePath = func(from, to string) error {
+		return &os.LinkError{Op: "rename", Old: from, New: to, Err: os.ErrPermission}
 	}
-	if err := os.Chmod(unwritableParent, 0o555); err != nil {
-		t.Fatalf("chmod parent: %v", err)
+	if err := replaceDir(t.TempDir(), dest); !errors.Is(err, os.ErrPermission) {
+		t.Fatalf("expected backup rename error, got %v", err)
 	}
-	t.Cleanup(func() { _ = os.Chmod(unwritableParent, 0o755) })
-	if err := replaceDir(t.TempDir(), dest); err == nil {
-		t.Fatal("replaceDir returned nil error when backup rename could not be created")
+	if _, err := os.Stat(dest); err != nil {
+		t.Fatalf("lost original directory after backup failure: %v", err)
 	}
 }
 
+// TestExtractTarGzRejectsEscapingPathsAndCopyFileErrors checks invalid archives and filesystem errors during copying.
 func TestExtractTarGzRejectsEscapingPathsAndCopyFileErrors(t *testing.T) {
 	archive := filepath.Join(t.TempDir(), "escape.tar.gz")
 	writeCustomTarGz(t, archive, []tarEntry{{name: "../evil.txt", body: "evil"}})
@@ -626,29 +694,24 @@ func TestExtractTarGzRejectsEscapingPathsAndCopyFileErrors(t *testing.T) {
 	if err := copyFile(source, destDir); err == nil {
 		t.Fatal("copyFile returned nil error when destination is a directory")
 	}
-	unreadableSrc := filepath.Join(t.TempDir(), "src")
-	if err := os.MkdirAll(filepath.Join(unreadableSrc, "blocked"), 0o755); err != nil {
-		t.Fatalf("create blocked dir: %v", err)
-	}
-	if err := os.Chmod(filepath.Join(unreadableSrc, "blocked"), 0); err != nil {
-		t.Fatalf("chmod blocked dir: %v", err)
-	}
-	t.Cleanup(func() { _ = os.Chmod(filepath.Join(unreadableSrc, "blocked"), 0o755) })
-	if err := copyDir(unreadableSrc, t.TempDir()); err == nil {
-		t.Fatal("copyDir returned nil error for unreadable source tree")
+	if err := copyDir(filepath.Join(t.TempDir(), "missing"), t.TempDir()); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("missing source directory error = %v", err)
 	}
 }
 
+// allLabels supplies the same test label for every supported locale.
 func allLabels(value string) map[string]string {
 	return map[string]string{"zh-CN": value, "en-US": value, "en-GB": value}
 }
 
+// tarEntry describes one test archive member. A zero type denotes a regular file.
 type tarEntry struct {
 	name string
 	body string
 	typ  byte
 }
 
+// writeCustomTarGz preserves the order and types of the supplied archive members.
 func writeCustomTarGz(t *testing.T, archivePath string, entries []tarEntry) {
 	t.Helper()
 
@@ -681,6 +744,7 @@ func writeCustomTarGz(t *testing.T, archivePath string, entries []tarEntry) {
 	}
 }
 
+// writeOversizedTarGz advertises a file larger than its body to force a short read.
 func writeOversizedTarGz(t *testing.T, archivePath string) {
 	t.Helper()
 
@@ -701,6 +765,8 @@ func writeOversizedTarGz(t *testing.T, archivePath string) {
 	// Leave the tar writer open so the archive advertises a larger body than it contains.
 }
 
+// writeTruncatedGzip creates a complete gzip stream whose contents are too
+// short to hold even the first tar header.
 func writeTruncatedGzip(t *testing.T, archivePath string) {
 	t.Helper()
 
@@ -720,10 +786,12 @@ func writeTruncatedGzip(t *testing.T, archivePath string) {
 	}
 }
 
+// minimalManifest gives archive fixtures a compatible core version constraint.
 func minimalManifest(name string) string {
 	return `{"name":"` + name + `","version":"0.1.0","channel":"stable","quality":"reviewed","requires":{"ctyun":"` + testCompatibleCoreConstraint() + `"},"api":{"product":"ecs","ctyun_product_id":25}}`
 }
 
+// closeTestResource reports deferred write and close failures in archive fixtures.
 func closeTestResource(t *testing.T, name string, close func() error) {
 	t.Helper()
 
@@ -740,5 +808,27 @@ func TestWaitIntervalRepresentableSeconds(t *testing.T) {
 	}
 	if err := validateWaiters(Waiters{Waiters: map[string]Waiter{"w": {IntervalSeconds: n}}}); err == nil {
 		t.Fatal("accepted overflowing polling interval")
+	}
+}
+
+// TestInvalidCoreRequirementsCannotBeInstalled makes sure a malformed lower
+// bound cannot be treated as version zero when validating a local bundle.
+func TestInvalidCoreRequirementsCannotBeInstalled(t *testing.T) {
+	for _, tc := range []struct{ constraint, key string }{
+		{"   ", "error.plugin_missing_requires_ctyun"},
+		{">=", "error.plugin_invalid_requires_ctyun"},
+		{">=2.0 <3.0.0", "error.plugin_invalid_requires_ctyun"},
+		{">=invalid", "error.plugin_invalid_requires_ctyun"},
+		{">=0.1.0 <2.0", "error.plugin_invalid_requires_ctyun"},
+	} {
+		t.Run(tc.constraint, func(t *testing.T) {
+			dir := writeBundle(t, "ecs", tc.constraint)
+			root := t.TempDir()
+			_, err := InstallNewVerifiedLocalBundle(dir, root, "0.5.3")
+			if _, statErr := os.Stat(filepath.Join(root, "ecs")); !os.IsNotExist(statErr) {
+				t.Errorf("unexpected installed plugin after checking %q: %v", tc.constraint, statErr)
+			}
+			requireDiagnosticKey(t, err, tc.key)
+		})
 	}
 }

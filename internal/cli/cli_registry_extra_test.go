@@ -15,6 +15,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -88,7 +89,8 @@ func TestPluginDiscoveryDuringInstall(t *testing.T) {
 	}
 }
 
-// TestRegistryArtifactHelpersAndHTTPUtilities checks artifact paths, checksums, and HTTP helper failures.
+// TestRegistryArtifactHelpersAndHTTPUtilities distinguishes invalid registry inputs
+// from HTTP status errors and transport failures.
 func TestRegistryArtifactHelpersAndHTTPUtilities(t *testing.T) {
 	registryRoot := t.TempDir()
 	mustWrite(t, filepath.Join(registryRoot, "index.json"), `{"plugins":[{"name":"ecs","version":"0.1.0","channel":"stable","quality":"reviewed","url":"ecs.tar.gz"}]}`)
@@ -109,26 +111,38 @@ func TestRegistryArtifactHelpersAndHTTPUtilities(t *testing.T) {
 		t.Fatal("searchPlugins returned nil error for invalid plugin root")
 	}
 
-	artifact := registry.Artifact{Name: "ecs", URL: "https://registry.example.test/ecs.tar.gz"}
-	if _, _, err := prepareRegistryArtifact("", artifact, nil); err == nil {
-		t.Fatal("prepareRegistryArtifact returned nil error for HTTP artifact without sha256")
-	}
-	artifact = registry.Artifact{Name: "ecs", URL: "ecs.tar.gz", SHA256: "bad"}
-	if _, _, err := prepareRegistryArtifact("https://registry.example.test", artifact, nil); err == nil {
-		t.Fatal("prepareRegistryArtifact returned nil error for HTTP registry relative artifact without transport")
-	}
-	if _, _, err := prepareRegistryArtifact("https://registry.example.test", registry.Artifact{Name: "ecs", URL: "ecs.tar.gz"}, nil); err == nil {
-		t.Fatal("prepareRegistryArtifact returned nil error for HTTP registry artifact without sha256")
-	}
-	if _, _, err := prepareRegistryArtifact("https://registry.example.test", artifact, roundTripFunc(func(*http.Request) (*http.Response, error) {
-		return nil, errors.New("network")
-	})); err == nil {
-		t.Fatal("prepareRegistryArtifact returned nil error for failed download")
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		if req.Method != http.MethodGet || req.URL.Path != "/ecs.tar.gz" {
+			t.Errorf("unexpected request: %s %s", req.Method, req.URL.Path)
+		}
+		w.WriteHeader(http.StatusServiceUnavailable)
+	}))
+	defer server.Close()
+	artifact := registry.Artifact{Name: "ecs", URL: server.URL + "/ecs.tar.gz"}
+	_, cleanup, err := prepareRegistryArtifact("", artifact, nil)
+	cleanup()
+	requireDiagnosticKey(t, err, "error.artifact_requires_sha256")
+	artifact.URL = "ecs.tar.gz"
+	_, cleanup, err = prepareRegistryArtifact(server.URL, artifact, nil)
+	cleanup()
+	requireDiagnosticKey(t, err, "error.artifact_requires_sha256")
+
+	artifact.SHA256 = strings.Repeat("0", sha256.Size*2)
+	_, cleanup, err = prepareRegistryArtifact(server.URL, artifact, nil)
+	cleanup()
+	requireDiagnosticKey(t, err, "error.http_get_status")
+
+	offline := errors.New("network unavailable")
+	_, cleanup, err = prepareRegistryArtifact(server.URL, artifact, roundTripFunc(func(*http.Request) (*http.Response, error) {
+		return nil, offline
+	}))
+	cleanup()
+	if !errors.Is(err, offline) {
+		t.Fatalf("expected the transport error, got %v", err)
 	}
 	if err := verifyArtifact(filepath.Join(t.TempDir(), "missing"), registry.Artifact{SHA256: "bad"}); err == nil {
 		t.Fatal("verifyArtifact returned nil error for missing path")
 	}
-
 }
 
 // TestPluginReinstallRegistryErrorPaths propagates registry preparation and reinstall failures.

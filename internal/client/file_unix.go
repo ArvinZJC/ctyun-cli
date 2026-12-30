@@ -7,7 +7,5 @@
 
 package client
 
-import "syscall"
-
-// regularOpenFlags keeps opening a FIFO nonblocking before the file-type check.
-const regularOpenFlags = syscall.O_NONBLOCK
+// openSnapshotReader rejects a replacement pipe without waiting for a writer.
+var openSnapshotReader = OpenRegularFile

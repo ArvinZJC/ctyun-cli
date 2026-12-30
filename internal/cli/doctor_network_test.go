@@ -40,6 +40,62 @@ func TestParseDoctorNetworkOptions(t *testing.T) {
 	}
 }
 
+// TestReportControlsPrecedeNetworkWork checks that a local table error stops
+// diagnostic probes and registry requests, even when the network is unavailable.
+func TestReportControlsPrecedeNetworkWork(t *testing.T) {
+	disableDevelopmentBundledPluginsForTest(t)
+	original := runNetworkDoctor
+	t.Cleanup(func() { runNetworkDoctor = original })
+	unavailable := errors.New("unexpected network access")
+	calls := 0
+	runNetworkDoctor = func(context.Context, networkdoctor.Plan, time.Duration, networkdoctor.Dependencies, networkdoctor.Observer) (networkdoctor.Report, error) {
+		calls++
+		return networkdoctor.Report{}, unavailable
+	}
+	transport := roundTripFunc(func(*http.Request) (*http.Response, error) {
+		calls++
+		return nil, unavailable
+	})
+	root := t.TempDir()
+	for _, command := range [][]string{
+		{"doctor", "network"},
+		{"plugin", "search", "sample"},
+		{"plugin", "list", "--available"},
+		{"plugins", "list", "--updates"},
+	} {
+		for _, tc := range []struct{ flag, value, key string }{
+			{"--cols", "status,missing", "error.unknown_column"},
+			{"--filter", "status", "error.invalid_filter_syntax"},
+			{"--sort", "-missing", "error.unknown_sort_key"},
+		} {
+			t.Run(strings.Join(command, " ")+"/"+tc.flag, func(t *testing.T) {
+				calls = 0
+				err := Run(Config{
+					Args:   slices.Concat(command, []string{"--source", "github", tc.flag, tc.value}),
+					Config: []byte("{}"), Env: hostedPluginEnv(""), PluginRoot: root,
+					HTTPTransport: transport, Stdout: io.Discard, Stderr: io.Discard,
+				})
+				if calls != 0 {
+					t.Errorf("unexpected network calls = %d", calls)
+				}
+				requireDiagnosticKey(t, err, tc.key)
+			})
+		}
+	}
+}
+
+// TestDoctorRejectsInvalidProfileEndpoints prevents a probe of a different
+// URL from reporting success for a profile that cannot issue API requests.
+func TestDoctorRejectsInvalidProfileEndpoints(t *testing.T) {
+	_, installed := prepareBundledPluginRoots(t)
+	for _, raw := range []string{"https://:443", "https://api.example.test?token=secret", "https://api.example.test#", "  "} {
+		endpoints, err := resolveDoctorEndpointURLs(installed, coreconfig.Profile{EndpointURL: raw})
+		if err == nil || strings.Contains(err.Error(), "secret") || len(endpoints) != 0 {
+			t.Errorf("invalid endpoint %q resolved to %v with error %v", raw, endpoints, err)
+		}
+	}
+}
+
 // TestDoctorEndpointURLsUseDocumentedPrecedence prefers explicit profile endpoints over discovered metadata.
 func TestDoctorEndpointURLsUseDocumentedPrecedence(t *testing.T) {
 	bundles := []plugin.Bundle{

@@ -9,13 +9,12 @@ import (
 	"bytes"
 	"io"
 	"net/http"
-	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 
 	"github.com/ArvinZJC/ctyun-cli/internal/apicontract"
 	"github.com/ArvinZJC/ctyun-cli/internal/client"
+	"github.com/ArvinZJC/ctyun-cli/internal/commandline"
 	coreconfig "github.com/ArvinZJC/ctyun-cli/internal/config"
 	"github.com/ArvinZJC/ctyun-cli/internal/diagnostic"
 	"github.com/ArvinZJC/ctyun-cli/internal/output"
@@ -30,17 +29,14 @@ func productTransferOptions(command plugin.Command) []commandOption {
 	return []commandOption{{Name: "output-file", TakesValue: true}, {Name: "overwrite"}}
 }
 
-// transferParameter maps command-owned options to private parsed-value keys.
-func transferParameter(name string) string { return "__ctyun_" + strings.ReplaceAll(name, "-", "_") }
-
 // structuredOutputControls require a decoded response for table rendering or polling.
 var structuredOutputControls = []string{"cols", "filter", "sort", "no-header", "table", "wait"}
 
 // validateTransportOutput rejects incompatible controls before IO or confirmation.
-func validateTransportOutput(bundle plugin.Bundle, command plugin.Command, values map[string]string, opts globalOptions) error {
+func validateTransportOutput(bundle plugin.Bundle, command plugin.Command, inputs commandInputs, opts globalOptions) error {
 	operation := bundle.APIs.Operations[command.Operation]
-	destination := values[transferParameter("output-file")]
-	if values[transferParameter("overwrite")] != "" && destination == "" {
+	destination := inputs.outputFile
+	if inputs.overwrite && destination == "" {
 		return apicontract.Invalid("overwrite")
 	}
 	if opts.Output == "raw" && operation.Response == nil {
@@ -117,8 +113,16 @@ func prepareCommandBody(operation plugin.Operation, command plugin.Command, args
 			}
 		}
 	}
+	var regions map[string]string
+	if bindings := multipartRegionBindings(operation); len(bindings) > 0 {
+		parameters := requestLocationParameters(operation, bindings, command.Parameters)
+		regions = resolveMap(bindings, profile, args, values, parameters, false)
+	}
 	for _, part := range request.Parts {
-		value := resolve(part.Source)
+		value, bound := regions[part.Name]
+		if !bound {
+			value = resolve(part.Source)
+		}
 		name, parameter := strings.CutPrefix(part.Source, "$param.")
 		_, present := values[name]
 		if parameter && !present {
@@ -137,17 +141,15 @@ func prepareCommandBody(operation plugin.Operation, command plugin.Command, args
 	return client.PrepareBody(input)
 }
 
-// runTransportCommand shares response validation between fixtures and live calls.
-func runTransportCommand(stdout, stderr io.Writer, bundle plugin.Bundle, command plugin.Command, args, values map[string]string, opts globalOptions, profile coreconfig.Profile, getenv func(string) string, transport http.RoundTripper, debug io.Writer, selectorValue string) error {
+// runTransportCommand shares response validation between fixtures and live
+// calls. Only a live request supplies an HTTP debug writer.
+func runTransportCommand(stdout, stderr io.Writer, bundle plugin.Bundle, command plugin.Command, args map[string]string, inputs commandInputs, opts globalOptions, profile coreconfig.Profile, getenv func(string) string, transport http.RoundTripper, debug io.Writer, selectorValue string) error {
 	operation := bundle.APIs.Operations[command.Operation]
-	spec := client.RequestSpec{Method: operation.Method, Response: operation.Response, AcceptedStatuses: acceptedStatusRules(operation.AcceptedStatuses), Language: opts.Language, Debug: debug}
+	spec := client.RequestSpec{Method: operation.Method, Response: operation.Response, AcceptedStatuses: acceptedStatusRules(operation.AcceptedStatuses), Language: opts.Language}
 	var response *client.HTTPResponse
 	var err error
 	if opts.Fixture {
-		if command.FixtureResponse == "" {
-			return diagnostic.New("error.command_missing_fixture_response")
-		}
-		data, readErr := os.ReadFile(filepath.Join(bundle.Dir, command.FixtureResponse))
+		data, readErr := bundle.ReadFixture(command)
 		if readErr != nil {
 			return readErr
 		}
@@ -160,7 +162,7 @@ func runTransportCommand(stdout, stderr io.Writer, bundle plugin.Bundle, command
 		if opts.Timeout > 0 {
 			profile.TimeoutSeconds = opts.Timeout
 		}
-		spec, err = buildAPIRequest(bundle, command, args, values, profile, getenv, stderr, debug, opts.Language)
+		spec, err = buildAPIRequest(bundle, command, args, inputs.values, profile, getenv, stderr, debug, opts.Language)
 		if err != nil {
 			return err
 		}
@@ -175,7 +177,7 @@ func runTransportCommand(stdout, stderr io.Writer, bundle plugin.Bundle, command
 	}
 	// Decode/copy helpers report close errors; this also covers early validation failures.
 	defer func() { _ = response.Close() }()
-	destination := values[transferParameter("output-file")]
+	destination := inputs.outputFile
 	binary := false
 	if operation.Response != nil {
 		for _, variant := range operation.Response.Variants {
@@ -187,7 +189,7 @@ func runTransportCommand(stdout, stderr io.Writer, bundle plugin.Bundle, command
 	if binary {
 		copyBody := func(writer io.Writer) error { _, err := client.CopyHTTPResponse(writer, response, spec); return err }
 		if destination != "" {
-			return output.WriteFile(destination, values[transferParameter("overwrite")] != "", copyBody)
+			return output.WriteFile(destination, inputs.overwrite, copyBody)
 		}
 		return copyBody(stdout)
 	}
@@ -196,16 +198,16 @@ func runTransportCommand(stdout, stderr io.Writer, bundle plugin.Bundle, command
 		return err
 	}
 	if destination != "" {
-		return output.WriteFile(destination, values[transferParameter("overwrite")] != "", func(writer io.Writer) error { _, err := writer.Write(result.Raw); return err })
+		return output.WriteFile(destination, inputs.overwrite, func(writer io.Writer) error { _, err := writer.Write(result.Raw); return err })
 	}
 	if opts.Output == "raw" {
 		_, err := stdout.Write(result.Raw)
 		return err
 	}
 	reload := func() (map[string]any, error) {
-		return loadCommandResponse(bundle, command, args, values, opts, profile, getenv, transport, stderr, debug)
+		return loadCommandResponse(bundle, command, args, inputs.values, opts, profile, getenv, transport, stderr, debug)
 	}
-	return renderCommandPayload(stdout, stderr, bundle, command, values, opts, result.Payload, reload, selectorValue, profile, getenv)
+	return renderCommandPayload(stdout, stderr, bundle, command, inputs.values, opts, result.Payload, reload, selectorValue, profile, getenv)
 }
 
 // printProductGlobalOptions keeps help output values aligned with runtime capabilities.
@@ -216,7 +218,8 @@ func printProductGlobalOptions(writer *outputWriter, language string, args []str
 	})
 	for i := range rows {
 		if rows[i].SortKey == "--output" {
-			option := globalOptionHelp{Short: "-o", Long: "--output", Value: strings.Join(plugin.OutputFormats(operation), "|")}
+			option := *commandline.GlobalByName["--output"]
+			option.Value = strings.Join(plugin.OutputFormats(operation), "|")
 			rows[i].Name = formatGlobalOptionNames(option)
 			if plugin.HasBinaryResponse(operation) {
 				rows[i].Description = helpText("option.output.binary", language)

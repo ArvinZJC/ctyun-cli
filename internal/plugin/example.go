@@ -185,7 +185,7 @@ func ValidateCommandExample(command Command, example string) error {
 		}
 	}
 	for _, requirement := range command.ConditionalRequirements {
-		if !ParameterConditionMatches(requirement.When, command.Parameters, values) {
+		if _, matches := MatchParameterCondition(requirement.When, command.Parameters, values); !matches {
 			continue
 		}
 		for _, name := range requirement.Required {

@@ -84,10 +84,11 @@ func TestPluginParameterDefaultDoesNotPopulateOmittedRequestInput(t *testing.T) 
 			Default: "CrossAZ",
 		}},
 	}
-	values, err := parseCommandParameters(command, nil, "en-US")
+	inputs, err := parseCommandParameters(command, nil, "en-US")
 	if err != nil {
 		t.Fatalf("parseCommandParameters returned error: %v", err)
 	}
+	values := inputs.values
 	if len(values) != 0 {
 		t.Fatalf("parsed omitted values = %#v, want empty", values)
 	}

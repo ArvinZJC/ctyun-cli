@@ -19,7 +19,8 @@ import (
 	"time"
 )
 
-// TestDiagnosticPathsDoNotWaitForConfigPipe exercises help, path reporting, and scope errors with no config producer.
+// TestDiagnosticPathsDoNotWaitForConfigPipe covers an initial read from an
+// unattended pipe and a pipe that replaces the configuration before reset.
 func TestDiagnosticPathsDoNotWaitForConfigPipe(t *testing.T) {
 	const pipeEnv = "CTYUN_TEST_DIAGNOSTIC_PIPE"
 	if path := os.Getenv(pipeEnv); path != "" {
@@ -45,6 +46,32 @@ func TestDiagnosticPathsDoNotWaitForConfigPipe(t *testing.T) {
 				t.Fatalf("%v: exit %d, stdout %q stderr %q", pathArgs, code, stdout.String(), stderr.String())
 			}
 		}
+		for _, command := range [][]string{
+			{"config", "reset", "--yes"},
+			{"config", "profile", "set", "prod", "region", "test"},
+			{"config", "show"},
+		} {
+			var stdout bytes.Buffer
+			stderr.Reset()
+			args := append([]string{"--config", path}, command...)
+			code := Execute(Config{Args: args, Stdout: &stdout, Stderr: &stderr})
+			if code != 1 || stdout.Len() != 0 || stderr.Len() == 0 {
+				t.Fatalf("%v with an unattended pipe: exit %d, stdout %q stderr %q", command, code, stdout.String(), stderr.String())
+			}
+		}
+		err := Run(Config{
+			Args:   []string{"--config", path, "config", "reset", "--yes"},
+			Config: []byte("{}"), Stdout: io.Discard, Stderr: io.Discard,
+		})
+		if err == nil || err.Error() != errConfigChanged.Error() {
+			t.Fatalf("reset after replacement = %v, want a configuration conflict", err)
+		}
+		if info, statErr := os.Stat(path); statErr != nil || info.Mode()&os.ModeNamedPipe == 0 {
+			t.Fatalf("reset removed or replaced the pipe: %v", statErr)
+		}
+		if _, statErr := os.Stat(path + ".bak"); !os.IsNotExist(statErr) {
+			t.Fatalf("reset created a backup after replacement: %v", statErr)
+		}
 		return
 	}
 	mkfifo, err := exec.LookPath("mkfifo")
@@ -60,7 +87,49 @@ func TestDiagnosticPathsDoNotWaitForConfigPipe(t *testing.T) {
 	cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestDiagnosticPathsDoNotWaitForConfigPipe$")
 	cmd.Env = append(os.Environ(), pipeEnv+"="+path)
 	if output, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("reading help, path or scope diagnostics with an unread config pipe: %v (%v), %s", err, ctx.Err(), output)
+		t.Fatalf("diagnostics or reset blocked on a config pipe: %v (%v), %s", err, ctx.Err(), output)
+	}
+}
+
+// TestConfigPipeSnapshot preserves data from a connected pipe without treating
+// an absent writer as permission to use the default configuration.
+func TestConfigPipeSnapshot(t *testing.T) {
+	for _, input := range []string{"{}", ""} {
+		reader, writer, err := os.Pipe()
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = reader.Close() })
+		if _, err := writer.WriteString(input); err != nil {
+			_ = writer.Close()
+			t.Fatal(err)
+		}
+		if err := writer.Close(); err != nil {
+			t.Fatal(err)
+		}
+		data, err := readConfigSnapshot(reader)
+		if string(data) != input || (err != nil) != (input == "") {
+			t.Fatalf("pipe input %q returned %q, %v", input, data, err)
+		}
+	}
+}
+
+// TestEmptyConfigFileReset checks that an empty regular file still counts as
+// an existing configuration and is backed up before removal.
+func TestEmptyConfigFileReset(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.json")
+	mustWrite(t, path, "")
+	if err := Run(Config{
+		Args:   []string{"--config", path, "config", "reset", "--yes"},
+		Stdout: io.Discard, Stderr: io.Discard,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if data, err := os.ReadFile(path + ".bak"); err != nil || len(data) != 0 {
+		t.Fatalf("empty backup: %q, %v", data, err)
+	}
+	if _, err := os.Stat(path); !os.IsNotExist(err) {
+		t.Fatalf("original after reset: %v", err)
 	}
 }
 

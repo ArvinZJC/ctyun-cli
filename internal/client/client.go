@@ -61,17 +61,8 @@ type AcceptedStatusRule struct {
 
 // BuildRequest creates an HTTP request using explicit native storage signing or EOP headers.
 func BuildRequest(spec RequestSpec) (*http.Request, error) {
-	for name, value := range spec.Headers {
-		if !apicontract.HeaderName(name) || strings.ContainsAny(value, "\r\n\x00") {
-			return nil, apicontract.Invalid("headers")
-		}
-		switch strings.ToLower(name) {
-		case "host", "content-length", "transfer-encoding", "eop-authorization", "eop-date", "ctyun-eop-request-id", "ctyun-eop-ak", "authorization", "x-amz-date", "x-amz-content-sha256", "x-amz-security-token":
-			return nil, apicontract.Invalid("headers." + name)
-		}
-		if spec.PreparedBody != nil && strings.EqualFold(name, "Content-Type") {
-			return nil, apicontract.Invalid("headers.content-type")
-		}
+	if err := apicontract.ValidateRequestHeaders(spec.Headers, spec.PreparedBody != nil); err != nil {
+		return nil, err
 	}
 	if spec.Method == "" {
 		spec.Method = http.MethodPost
@@ -197,9 +188,15 @@ func BuildRequest(spec RequestSpec) (*http.Request, error) {
 // DoJSON sends a request, applies retry and timeout settings from spec, and
 // decodes a successful JSON object response.
 func DoJSON(transport http.RoundTripper, spec RequestSpec) (map[string]any, error) {
-	// DecodeHTTPResponse takes ownership and closes the response on every path.
-	//goland:noinspection GoResourceLeak
-	response, err := Do(transport, spec)
+	return decodePayload(spec, func() (*HTTPResponse, error) {
+		return Do(transport, spec)
+	})
+}
+
+// decodePayload applies the same response policy to live requests and fixtures.
+// DecodeHTTPResponse takes ownership of each response and reports close errors.
+func decodePayload(spec RequestSpec, open func() (*HTTPResponse, error)) (map[string]any, error) {
+	response, err := open()
 	if err != nil {
 		return nil, err
 	}
@@ -214,6 +211,12 @@ func DoJSON(transport http.RoundTripper, spec RequestSpec) (map[string]any, erro
 // applies operation-specific body-shape checks for any other accepted status.
 func validateCTyunStatusCode(payload map[string]any, body []byte, spec RequestSpec) error {
 	value, ok := payload["statusCode"]
+	if !ok && payload["httpstatus"] != nil {
+		// Some responses include an HTTP wrapper around the service envelope.
+		if result, wrapped := payload["httpresult"].(map[string]any); wrapped {
+			value, ok = result["statusCode"]
+		}
+	}
 	if !ok {
 		return nil
 	}
@@ -222,17 +225,18 @@ func validateCTyunStatusCode(payload map[string]any, body []byte, spec RequestSp
 		return nil
 	}
 	for _, rule := range spec.AcceptedStatuses {
-		if status != "900" || rule.Code != "900" || rule.RequiredPath == "" {
+		if status != "900" || rule.Code != "900" || !apicontract.ValidStatusGuardPath(rule.RequiredPath) {
 			continue
 		}
 		if responsePathHasValue(payload, rule.RequiredPath) {
 			return nil
 		}
 	}
-	return diagnostic.New("error.api_status", status, RedactHTTPDetails(string(body), spec.Credentials, spec.RequestID, spec.sensitiveValues()...))
+	return diagnostic.New("error.api_status", spec.redactDetails(status), spec.redactDetails(string(body)))
 }
 
-// ctyunStatusCode returns the string form of a CTyun application status code.
+// ctyunStatusCode formats scalar status codes. Printing a malformed object
+// or array as Go text would bypass JSON credential masking.
 func ctyunStatusCode(value any) string {
 	switch typed := value.(type) {
 	case float64:
@@ -241,6 +245,8 @@ func ctyunStatusCode(value any) string {
 		return jsonvalue.NumberText(typed)
 	case string:
 		return typed
+	case map[string]any, []any:
+		return "[REDACTED]"
 	default:
 		return fmt.Sprint(typed)
 	}
@@ -274,16 +280,16 @@ func writeDebugRequest(debug io.Writer, req *http.Request, spec RequestSpec) err
 	if debug == nil {
 		return nil
 	}
-	err := writeDebugf(debug, "%s %s %s\n", debugText("debug.request", spec.Language), req.Method, RedactHTTPDetails(req.URL.String(), spec.Credentials, spec.RequestID, spec.sensitiveValues()...))
+	err := writeDebugf(debug, "%s %s %s\n", debugText("debug.request", spec.Language), req.Method, spec.redactDetails(req.URL.String()))
 	if err == nil {
 		err = writeDebugf(debug, "%s ctyun-eop-request-id=%s eop-authorization=%s\n",
 			debugText("debug.request_headers", spec.Language),
-			RedactHTTPDetails(req.Header.Get("ctyun-eop-request-id"), spec.Credentials, spec.RequestID, spec.sensitiveValues()...),
-			RedactHTTPDetails(req.Header.Get("Eop-Authorization"), spec.Credentials, spec.RequestID, spec.sensitiveValues()...),
+			spec.redactDetails(req.Header.Get("ctyun-eop-request-id")),
+			spec.redactDetails(req.Header.Get("Eop-Authorization")),
 		)
 	}
 	if err == nil && len(spec.Body) > 0 {
-		err = writeDebugf(debug, "%s %s\n", debugText("debug.request_body", spec.Language), RedactHTTPDetails(string(spec.Body), spec.Credentials, spec.RequestID, spec.sensitiveValues()...))
+		err = writeDebugf(debug, "%s %s\n", debugText("debug.request_body", spec.Language), spec.redactDetails(string(spec.Body)))
 	}
 	return err
 }
@@ -295,7 +301,7 @@ func writeDebugResponse(debug io.Writer, status int, body []byte, spec RequestSp
 	}
 	err := writeDebugf(debug, "%s %d\n", debugText("debug.response", spec.Language), status)
 	if err == nil && len(body) > 0 {
-		err = writeDebugf(debug, "%s %s\n", debugText("debug.response_body", spec.Language), RedactHTTPDetails(string(body), spec.Credentials, spec.RequestID, spec.sensitiveValues()...))
+		err = writeDebugf(debug, "%s %s\n", debugText("debug.response_body", spec.Language), spec.redactDetails(string(body)))
 	}
 	return err
 }
@@ -305,7 +311,7 @@ func writeDebugTransportError(debug io.Writer, err error, spec RequestSpec) erro
 	if debug == nil {
 		return nil
 	}
-	return writeDebugf(debug, "%s %s\n", debugText("debug.transport_error", spec.Language), RedactHTTPDetails(err.Error(), spec.Credentials, spec.RequestID, spec.sensitiveValues()...))
+	return writeDebugf(debug, "%s %s\n", debugText("debug.transport_error", spec.Language), spec.redactDetails(err.Error()))
 }
 
 // writeDebugf writes one formatted debug line and returns writer failures.
@@ -332,12 +338,19 @@ func debugText(key, language string) string {
 // RedactHTTPDetails removes credentials, request IDs, and CTyun signatures from
 // debug or error text before it is shown to users.
 func RedactHTTPDetails(input string, creds config.Credentials, requestID string, extraSecrets ...string) string {
-	redacted := signing.RedactSecrets(input, []string{
+	// Mask fields before literal substitutions can change their names.
+	redacted := signing.RedactSecrets(redactCredentialFields(input), []string{
 		creds.AccessKey,
 		creds.SecretKey,
 		requestID,
 	})
-	return redactCredentialFields(signing.RedactSecrets(redacted, extraSecrets))
+	return signing.RedactSecrets(redacted, extraSecrets)
+}
+
+// redactDetails applies the credentials and identifiers for this request
+// attempt to each diagnostic field, including values outside the body.
+func (spec RequestSpec) redactDetails(input string) string {
+	return RedactHTTPDetails(input, spec.Credentials, spec.RequestID, spec.sensitiveValues()...)
 }
 
 // sensitiveValues retains prepared storage credentials for free-text error redaction.

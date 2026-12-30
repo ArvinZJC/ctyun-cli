@@ -7,6 +7,7 @@ package openapipipeline
 
 import (
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -31,7 +32,17 @@ func (workspace Workspace) ReviewDraft(product string) (ReviewReport, error) {
 	if err != nil {
 		return ReviewReport{}, err
 	}
+	return workspace.reviewDraft(product, source)
+}
+
+// reviewDraft checks the same source snapshot that promotion will accept.
+func (workspace Workspace) reviewDraft(product string, source Catalog) (ReviewReport, error) {
 	draftDir := workspace.ProductPath(product, "draft")
+	for _, dir := range []string{draftDir, filepath.Join(draftDir, "fixtures"), filepath.Join(draftDir, "i18n")} {
+		if err := checkDirectory(dir); err != nil {
+			return ReviewReport{}, err
+		}
+	}
 	manifest, err := readDraftJSON[plugin.Manifest](filepath.Join(draftDir, "plugin.json"))
 	if err != nil {
 		return ReviewReport{}, err
@@ -50,16 +61,25 @@ func (workspace Workspace) ReviewDraft(product string) (ReviewReport, error) {
 	}
 	report := ReviewReport{Product: product, Quality: manifest.Quality, Ready: true}
 	draftI18N := make(map[string]map[string]string, 3)
+	reviewedFiles := make(map[string]bool, len(source.Operations)+3)
 	for _, language := range []string{"en-US", "en-GB", "zh-CN"} {
-		entries, err := readDraftJSON[map[string]string](filepath.Join(draftDir, "i18n", language+".json"))
+		name := "i18n/" + language + ".json"
+		entries, err := readDraftJSON[map[string]string](filepath.Join(draftDir, name))
 		if err != nil {
 			return ReviewReport{}, err
 		}
+		reviewedFiles[name] = true
 		draftI18N[language] = entries
 		if title, want := entries["name"], source.Product.DisplayName[language]; title != want {
 			addReviewFinding(&report, fmt.Sprintf("product display name %s %q does not match source name %q", language, title, want))
 		}
 	}
+	for _, operation := range source.Operations {
+		if path := fixturePath(operation); path != "" {
+			reviewedFiles[path] = true
+		}
+	}
+	reviewDraftFiles(&report, os.DirFS(draftDir), reviewedFiles)
 	catalogs, err := workspace.readTrackedCatalogs()
 	if err != nil {
 		return ReviewReport{}, err
@@ -141,10 +161,29 @@ func (workspace Workspace) ReviewDraft(product string) (ReviewReport, error) {
 	for _, cycle := range graphReview.Cycles {
 		addReviewFinding(&report, fmt.Sprintf("recommendation cycle detected: %s", strings.Join(cycle, " -> ")))
 	}
-	if err := writeText(workspace.ProductPath(product, "review.md"), report.Markdown()); err != nil {
+	if err := writeWorkspaceFile(workspace.ProductPath(product, "review.md"), []byte(report.Markdown())); err != nil {
 		return ReviewReport{}, err
 	}
 	return report, nil
+}
+
+// reviewDraftFiles checks the subtrees copied in full by promotion. An empty
+// fixture directory is valid when no operation has a captured response.
+func reviewDraftFiles(report *ReviewReport, draft fs.FS, reviewed map[string]bool) {
+	for _, dir := range []string{"fixtures", "i18n"} {
+		err := fs.WalkDir(draft, dir, func(path string, entry fs.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			if !entry.IsDir() && (!entry.Type().IsRegular() || !reviewed[path]) {
+				addReviewFinding(report, fmt.Sprintf("unexpected draft file %q", path))
+			}
+			return nil
+		})
+		if err != nil {
+			addReviewFinding(report, fmt.Sprintf("cannot inspect draft directory %q: %v", dir, err))
+		}
+	}
 }
 
 // Markdown renders review status for human reviewers.
@@ -222,7 +261,7 @@ func apiScopeEqual(left, right plugin.APIScope) bool {
 // readDraftJSON reads generated draft JSON into a typed metadata value.
 func readDraftJSON[T any](path string) (T, error) {
 	var value T
-	data, err := os.ReadFile(path)
+	data, err := readPromotionFile(path)
 	if err != nil {
 		return value, err
 	}

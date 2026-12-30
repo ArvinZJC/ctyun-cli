@@ -57,9 +57,13 @@ ctyun ecs instance list --no-header
 ctyun --lang en-GB ecs instance list --filter Status=running --sort "-Instance ID"
 ```
 
-Interactive tables measure Chinese, English, emoji, and other Unicode content by terminal display width and, where possible, wrap at whitespace or common machine-value separators; redirected or piped output retains its natural width. The `bordered`, `compact`, and `plain` styles share the same column-width calculation and wrapping rules.
+Interactive tables measure text by its display width in the terminal, including Chinese characters and emoji. Where possible, lines wrap at whitespace or common separators in values such as paths. Redirected or piped output retains its natural width.
 
-For binary downloads, choose one of the destinations shown in command help. Use `--output-file download.bin` to save the response to a new file or `--output raw` to stream the bytes to standard output. To replace an existing regular file, use `--overwrite` with `--output-file`.
+The `bordered`, `compact` and `plain` styles use the same layout rules. Within a cell, CRLF, LF and CR each start a new line. Tabs expand to the next tab stop, every eight display cells from the start of each line. These rules do not affect JSON or raw output.
+
+Use `--output json` for formatted JSON. When the command help lists `raw` as an output format, `--output raw` writes the response body to standard output without reformatting it. You cannot combine raw output with table options or `--wait`.
+
+For binary downloads, use `--output raw` to stream the bytes or `--output-file download.bin` to save them to a new file. To replace an existing regular file, use `--overwrite` with `--output-file`.
 
 ## Waiting for resource or task state
 
@@ -75,7 +79,9 @@ ctyun ims image show {image_id} --wait ims.image.active
 
 For waits on a collection, provide the resource identifier required by command help. On each poll, the waiter checks the state of the one resource with that exact identifier. It keeps polling if no resource matches and reports an error if multiple resources match.
 
-The first response counts as one poll. Each waiter sets a maximum number of polls and a delay between them. A single poll can make more than one HTTP request when a retrieval is retried. The HTTP timeout applies separately to each request. Both the polling interval and the request timeout support up to 9,223,372,036 whole seconds on 64-bit platforms. Null and unknown values stay pending until the limit. Failure and timeout are printed as final waiter states; they currently do not change the command exit status. JSON output remains the initial response on stdout, with the waiter status on stderr.
+The first response counts as one poll. Each waiter sets a maximum number of polls and a delay between them. Null and unknown states keep the waiter polling until it reaches the limit. A poll can involve several HTTP requests if the CLI retries the query. The timeout applies to each request separately. On 64-bit platforms, the polling interval and request timeout each support up to 9,223,372,036 whole seconds.
+
+The CLI prints the first response, then reports the final waiter state. In table mode, both go to stdout. With `--output json`, stdout contains only the first response and the waiter state goes to stderr. A final state of `failure` or `timeout` does not change the exit status.
 
 ## Use the result in a script
 
@@ -88,4 +94,4 @@ set -o pipefail
 ctyun region list --output json | jq -r '.returnObj.regionList[] | [.regionID, .regionName] | @tsv'
 ```
 
-For an automated wait, read the final waiter state before proceeding. A successful process exit alone does not establish that the resource reached the target state.
+If a script depends on the resource being ready, check the exit status and the final waiter state before continuing. Use `--lang en-GB` for consistent English state labels across machines.

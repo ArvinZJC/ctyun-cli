@@ -52,6 +52,29 @@ func TestDispatchLifecycle(t *testing.T) {
 	}
 }
 
+// TestDispatchRejectsExtraArguments prevents unsupported options and extra
+// product names from silently changing a catalogue or promoting a draft.
+func TestDispatchRejectsExtraArguments(t *testing.T) {
+	root := prepareCatalog(t)
+	if err := run([]string{"generate", "ecs"}, root, io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{
+		{"harvest", "ecs", "--input", filepath.Join(root, "input.json"), "extra"},
+		{"promote", "ecs", "--dry-run"},
+	} {
+		var out bytes.Buffer
+		if err := run(args, root, &out); err == nil || !strings.Contains(err.Error(), args[len(args)-1]) || out.Len() != 0 {
+			t.Errorf("%v error=%v output=%q", args, err, out.String())
+		}
+	}
+	for _, path := range []string{"plugins/ecs", "openapi-catalogs/ecs/baseline.json"} {
+		if _, err := os.Stat(filepath.Join(root, path)); !os.IsNotExist(err) {
+			t.Errorf("unexpected promotion of %s, stat error = %v", path, err)
+		}
+	}
+}
+
 // TestDispatchErrors ensures invalid inputs and missing evidence fail without success output.
 func TestDispatchErrors(t *testing.T) {
 	for _, args := range [][]string{nil, {"unknown", "ecs"}, {"harvest", "ecs", "--unknown"}, {"harvest", "ecs", "--input", "missing.json"}, {"diff", "ecs"}, {"normalize-labels", "ecs"}, {"generate", "ecs"}, {"review", "ecs"}, {"promote", "ecs"}} {

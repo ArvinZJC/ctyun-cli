@@ -10,8 +10,224 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
+	"syscall"
 	"testing"
 )
+
+// TestReplacementWithLongName checks that private staging and backup names
+// still fit when the installed name fills a 255-byte directory entry.
+func TestReplacementWithLongName(t *testing.T) {
+	name := strings.Repeat("p", 255)
+	source := writeBundle(t, name, testCompatibleCoreConstraint())
+	root := t.TempDir()
+	if _, err := InstallNewVerifiedLocalBundle(source, root, testCoreVersion()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ReplaceInstalledBundle(source, root, testCoreVersion(), "0.1.0"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := LoadBundle(filepath.Join(root, name), testCoreVersion()); err != nil {
+		t.Fatal(err)
+	}
+	if entries, err := os.ReadDir(root); err != nil || len(entries) != 1 || entries[0].Name() != name {
+		t.Fatalf("unexpected plugin inventory after replacement: %v, %v", entries, err)
+	}
+}
+
+// TestBundleCleanupMovedDirectory checks that the last removal cannot delete
+// a different empty directory that now occupies the discarded bundle's path.
+func TestBundleCleanupMovedDirectory(t *testing.T) {
+	parent := t.TempDir()
+	dir, moved := filepath.Join(parent, "old"), filepath.Join(parent, "moved")
+	if err := os.Mkdir(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	opened, err := root.Stat(".")
+	if err := errors.Join(err, root.Close()); err != nil {
+		t.Fatal(err)
+	}
+	if !sameBundleDirectory(dir, opened) {
+		t.Fatal("original directory did not match")
+	}
+	if err := os.Rename(dir, moved); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := removeClearedDirectory(dir, opened); !errors.Is(err, os.ErrExist) {
+		t.Errorf("expected a conflict with the replacement: %v", err)
+	}
+	if _, err := os.Stat(dir); err != nil {
+		t.Fatalf("replacement missing: %v", err)
+	}
+}
+
+// TestBundleCleanupDescriptorLimit exercises recursive cleanup after part of
+// an old bundle has already gone and the OS refuses another directory handle.
+func TestBundleCleanupDescriptorLimit(t *testing.T) {
+	root := t.TempDir()
+	source := writeBundle(t, "demo", testCompatibleCoreConstraint())
+	installed, err := InstallNewVerifiedLocalBundle(source, root, testCoreVersion())
+	if err != nil {
+		t.Fatal(err)
+	}
+	nested := filepath.Join(installed, "fixtures", "nested")
+	if err := os.MkdirAll(nested, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	mustWrite(t, filepath.Join(nested, "old.json"), "{}")
+	original := removeTree
+	t.Cleanup(func() { removeTree = original })
+	var retired string
+	removeTree = func(path string) error {
+		retired = path
+		if err := os.Remove(filepath.Join(path, "plugin.json")); err != nil {
+			t.Fatal(err)
+		}
+		return &os.PathError{Op: "open", Path: path, Err: syscall.EMFILE}
+	}
+	if _, err := ReplaceInstalledBundle(source, root, testCoreVersion(), "0.1.0"); err != nil {
+		t.Fatalf("replacement failed after publication: %v", err)
+	}
+	if retired == "" || filepath.Dir(retired) != root || retired == installed {
+		t.Fatalf("expected a private backup, got %q", retired)
+	}
+	if _, err := os.Lstat(retired); !os.IsNotExist(err) {
+		t.Fatalf("discarded files remain after retry: %v", err)
+	}
+	if _, err := LoadBundle(installed, testCoreVersion()); err != nil {
+		t.Fatalf("replacement was damaged: %v", err)
+	}
+}
+
+// TestBundleCleanupErrors preserves failures when the retry cannot finish.
+func TestBundleCleanupErrors(t *testing.T) {
+	original := removeTree
+	t.Cleanup(func() { removeTree = original })
+	removeTree = func(string) error { return syscall.ENFILE }
+	missing := filepath.Join(t.TempDir(), "missing")
+	if err := RemoveBundleTree(missing); !errors.Is(err, syscall.ENFILE) {
+		t.Fatalf("missing directory lost the original error: %v", err)
+	}
+	dir := t.TempDir()
+	mustWrite(t, filepath.Join(dir, "file"), "data")
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := root.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := clearBundleTree(root); !errors.Is(err, os.ErrClosed) {
+		t.Fatalf("walking a closed root: %v", err)
+	}
+	originalRemove := removeBundleEntry
+	t.Cleanup(func() { removeBundleEntry = originalRemove })
+	removeBundleEntry = func(*os.Root, string) error { return os.ErrPermission }
+	if err := RemoveBundleTree(dir); !errors.Is(err, os.ErrPermission) {
+		t.Fatalf("entry removal error: %v", err)
+	}
+}
+
+// TestBundleCleanupLinks keeps cleanup inside the discarded directory, even
+// when the top-level name or a child points at another installation.
+func TestBundleCleanupLinks(t *testing.T) {
+	other := t.TempDir()
+	marker := filepath.Join(other, "keep")
+	mustWrite(t, marker, "data")
+	dir := t.TempDir()
+	link := filepath.Join(dir, "link")
+	if err := os.Symlink(other, link); err != nil {
+		t.Skipf("directory symlinks unavailable: %v", err)
+	}
+	original := removeTree
+	t.Cleanup(func() { removeTree = original })
+	removeTree = func(string) error { return syscall.EMFILE }
+	if err := RemoveBundleTree(link); !errors.Is(err, syscall.EMFILE) {
+		t.Fatalf("unexpected link retry result: %v", err)
+	}
+	if err := RemoveBundleTree(dir); err != nil {
+		t.Fatal(err)
+	}
+	if data, err := os.ReadFile(marker); err != nil || string(data) != "data" {
+		t.Fatalf("cleanup changed the linked directory: %q, %v", data, err)
+	}
+}
+
+// TestStageBundleSource checks both registry sources after the original files
+// have changed or the downloaded archive has been released.
+func TestStageBundleSource(t *testing.T) {
+	source := writeBundle(t, "demo", testCompatibleCoreConstraint())
+	archive := filepath.Join(t.TempDir(), "download.tar.gz")
+	writeTarGzWithPrefix(t, archive, source, "wrapped.tgz")
+	for _, input := range []string{source, archive} {
+		stage := t.TempDir()
+		bundle, err := StageBundleSource(input, stage)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if input == source {
+			mustWrite(t, filepath.Join(source, "plugin.json"), "changed")
+		} else if err := os.Remove(archive); err != nil {
+			t.Fatal(err)
+		}
+		loaded, err := LoadBundle(bundle, testCoreVersion())
+		if err != nil {
+			t.Fatalf("loading staged bundle: %v", err)
+		}
+		if loaded.Manifest.Name != "demo" {
+			t.Fatalf("staged bundle name = %q, want demo", loaded.Manifest.Name)
+		}
+		if err := RemoveBundleTree(stage); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// TestArchiveSuffixDirectory checks that a valid plugin name cannot make the
+// installer try to unpack an already extracted directory a second time.
+func TestArchiveSuffixDirectory(t *testing.T) {
+	for _, name := range []string{"demo.tgz", "demo.tar.gz"} {
+		t.Run(name, func(t *testing.T) {
+			source := filepath.Join(t.TempDir(), name)
+			if err := copyDir(writeBundle(t, name, testCompatibleCoreConstraint()), source); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := LoadBundle(source, testCoreVersion()); err != nil {
+				t.Fatal(err)
+			}
+			root := t.TempDir()
+			installed, err := InstallNewVerifiedLocalBundle(source, root, testCoreVersion())
+			if err != nil || installed != filepath.Join(root, name) {
+				t.Fatalf("installing %q: got %q, %v", name, installed, err)
+			}
+		})
+	}
+}
+
+// TestInvalidBundlePaths treats an invalid path as a lookup error, never as an
+// absent manifest or permission to move the source.
+func TestInvalidBundlePaths(t *testing.T) {
+	source := t.TempDir()
+	bad := filepath.Join(t.TempDir(), "invalid\x00name")
+	_, err := findExtractedBundleRoot(bad)
+	if cause, ok := errors.AsType[*os.PathError](err); !ok || cause.Path != filepath.Join(bad, "plugin.json") || os.IsNotExist(err) {
+		t.Fatalf("manifest lookup: %v", err)
+	}
+	err = replaceDir(source, bad)
+	if cause, ok := errors.AsType[*os.PathError](err); !ok || cause.Path != bad || os.IsNotExist(err) {
+		t.Fatalf("destination lookup: %v", err)
+	}
+	if _, err := os.Stat(source); err != nil {
+		t.Fatalf("source moved: %v", err)
+	}
+}
 
 // TestNewInstallRejectsUnrelatedWinner keeps a different manifest from satisfying a pending installation.
 func TestNewInstallRejectsUnrelatedWinner(t *testing.T) {
@@ -242,6 +458,48 @@ func TestMissingStoreAncestors(t *testing.T) {
 			}
 		} else if pathErr, ok := errors.AsType[*os.PathError](err); !ok || pathErr.Path != root {
 			t.Fatalf("invalid parent treated as a missing store: %v", err)
+		}
+	}
+}
+
+// TestInstallationPreservesNonDirectoryTargets checks that publishing a
+// staged directory cannot displace a file or link with the plugin's name.
+func TestInstallationPreservesNonDirectoryTargets(t *testing.T) {
+	source := writeBundle(t, "demo", testCompatibleCoreConstraint())
+	for _, install := range []struct {
+		name string
+		run  func(string, string, string) (string, error)
+	}{{"new", InstallNewVerifiedLocalBundle}, {"replace", InstallVerifiedLocalBundle}} {
+		for _, link := range []bool{false, true} {
+			kind := "file"
+			if link {
+				kind = "link"
+			}
+			t.Run(install.name+"/"+kind, func(t *testing.T) {
+				root := t.TempDir()
+				dest := filepath.Join(root, "demo")
+				if link {
+					if err := os.Symlink(source, dest); err != nil {
+						t.Fatal(err)
+					}
+				} else {
+					mustWrite(t, dest, "unrelated")
+				}
+				_, err := install.run(source, root, testCoreVersion())
+				if err == nil || errors.Is(err, ErrAlreadyInstalled) {
+					t.Errorf("accepted a %s as an installation target: %v", kind, err)
+				}
+				if link {
+					if target, err := os.Readlink(dest); err != nil || target != source {
+						t.Fatalf("changed destination link: %q, %v", target, err)
+					}
+				} else if data, err := os.ReadFile(dest); err != nil || string(data) != "unrelated" {
+					t.Fatalf("changed destination file: %q, %v", data, err)
+				}
+				if entries, err := os.ReadDir(root); err != nil || len(entries) != 1 {
+					t.Fatalf("staging remains: %v, %v", entries, err)
+				}
+			})
 		}
 	}
 }

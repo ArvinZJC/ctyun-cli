@@ -56,6 +56,19 @@ func TestUnavailableFixturePreservesPublishedCommand(t *testing.T) {
 	if err != nil || catalogFingerprint(baseline) != catalogFingerprint(catalog) {
 		t.Fatalf("promoted baseline does not match source: %v", err)
 	}
+
+	// An empty fixture directory is intentional. A file at that path
+	// must never stand in for it when creating a new bundle.
+	fixtures := workspace.ProductPath("ecs", "draft", "fixtures")
+	if err := os.Remove(fixtures); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(fixtures, []byte("unrelated"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := workspace.PromoteDraft("ecs", filepath.Join(t.TempDir(), "ecs")); err == nil {
+		t.Fatal("accepted a file in place of the empty fixture directory")
+	}
 }
 
 // TestUnavailableFixtureRejectsConflictingEvidence prevents absence markers from bypassing captured-response validation.

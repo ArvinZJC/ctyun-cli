@@ -68,11 +68,13 @@ func TestPreparedEncodings(t *testing.T) {
 			t.Fatal("closed snapshot reopened")
 		}
 	}
-	path := filepath.Join(t.TempDir(), `a"b.txt`)
+	// Exercise embedded quotes in the part name and spaces in the filename.
+	// Windows forbids double quotes in filenames.
+	path := filepath.Join(t.TempDir(), "a b.txt")
 	if err := os.WriteFile(path, []byte("file data"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	body, err := PrepareBody(BodyInput{Encoding: "multipart", Parts: []BodyPart{{Name: "empty", Value: ""}, {Name: "file", Value: path, File: true, ContentType: "text/plain"}}})
+	body, err := PrepareBody(BodyInput{Encoding: "multipart", Parts: []BodyPart{{Name: `a"b`, Value: ""}, {Name: "file", Value: path, File: true, ContentType: "text/plain"}}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -83,7 +85,7 @@ func TestPreparedEncodings(t *testing.T) {
 	}
 	reader := multipart.NewReader(strings.NewReader(string(data)), params["boundary"])
 	part, err := reader.NextPart()
-	if err != nil || part.FormName() != "empty" {
+	if err != nil || part.FormName() != `a"b` {
 		t.Fatalf("first part: %v", err)
 	}
 	first, err := io.ReadAll(part)
@@ -101,7 +103,7 @@ func TestPreparedEncodings(t *testing.T) {
 	if _, err = reader.NextPart(); err != io.EOF {
 		t.Fatal("unexpected extra part")
 	}
-	snapshot := body.path
+	snapshot := body.file.Name()
 	if err = body.Close(); err != nil {
 		t.Fatal(err)
 	}
@@ -113,13 +115,19 @@ func TestPreparedEncodings(t *testing.T) {
 // TestPreparationFailures rejects malformed inputs and cleans partially prepared uploads.
 func TestPreparationFailures(t *testing.T) {
 	tmp := t.TempDir()
-	t.Setenv("TMPDIR", tmp)
+	setTempDir := func(path string) {
+		for _, key := range []string{"TMPDIR", "TMP", "SystemTemp"} {
+			t.Setenv(key, path)
+		}
+	}
+	setTempDir(tmp)
 	for _, input := range []BodyInput{
 		{Encoding: "invalid"}, {Encoding: "json", Fields: map[string]any{"x": make(chan int)}},
 		{Encoding: "xml", Document: "<bad>"}, {Encoding: "form", Fields: map[string]any{"array": []string{"a"}}},
 		{Encoding: "file", Document: tmp}, {Encoding: "file", Document: filepath.Join(tmp, "missing")},
 		{Encoding: "multipart", Parts: []BodyPart{{Name: "a\n"}}},
 		{Encoding: "multipart", Parts: []BodyPart{{Name: "a", ContentType: "bad"}}},
+		{Encoding: "multipart", Parts: []BodyPart{{Name: "a", ContentType: "text/plain\v"}}},
 		{Encoding: "multipart", Parts: []BodyPart{{Name: "file", File: true, Value: tmp}}},
 	} {
 		if body, err := PrepareBody(input); err == nil {
@@ -128,13 +136,16 @@ func TestPreparationFailures(t *testing.T) {
 			}
 			t.Errorf("accepted %#v", input)
 		}
-		files, err := filepath.Glob(filepath.Join(tmp, "ctyun-body-*"))
+		files, err := os.ReadDir(tmp)
 		if err != nil || len(files) != 0 {
 			t.Fatalf("temporary leak: %v %v", files, err)
 		}
 	}
-	t.Setenv("TMPDIR", filepath.Join(tmp, "missing"))
-	if _, err := PrepareBody(BodyInput{Encoding: "file"}); err == nil {
+	setTempDir(filepath.Join(tmp, "missing"))
+	if body, err := PrepareBody(BodyInput{Encoding: "multipart", Parts: []BodyPart{{Name: "field", Value: "valid"}}}); err == nil {
+		if closeErr := body.Close(); closeErr != nil {
+			t.Error(closeErr)
+		}
 		t.Fatal("missing temp directory accepted")
 	}
 }

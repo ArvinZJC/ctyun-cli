@@ -7,7 +7,6 @@ package client
 
 import (
 	"net"
-	"net/url"
 	"regexp"
 	"strings"
 
@@ -32,8 +31,8 @@ var nativeBucketName = regexp.MustCompile(`^[a-z0-9][a-z0-9.-]*[a-z0-9]$`)
 
 // nativeURL constructs the wire URL and decoded V2 resource without normalising object keys.
 func nativeURL(endpoint string, native NativeRequest) (string, string, error) {
-	parsed, err := url.Parse(endpoint)
-	if err != nil || parsed.Scheme != "https" || parsed.Host == "" || parsed.User != nil || parsed.RawQuery != "" || parsed.ForceQuery || parsed.Fragment != "" || parsed.Path != "" && parsed.Path != "/" {
+	parsed := apicontract.ParseEndpointURL(endpoint)
+	if parsed == nil || parsed.Scheme != "https" || parsed.User != nil || parsed.Path != "" && parsed.Path != "/" {
 		return "", "", apicontract.Invalid("native.endpoint")
 	}
 	if native.Addressing != "path" && native.Addressing != "virtual" {

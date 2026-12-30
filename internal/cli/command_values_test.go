@@ -6,9 +6,11 @@
 package cli
 
 import (
+	"bytes"
 	"encoding/json"
 	"io"
 	"net/http"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -81,6 +83,38 @@ func TestPluginCommandTypedBodyValues(t *testing.T) {
 	}
 }
 
+// TestInvalidStructuredOptionPrivacy checks that diagnostics identify the
+// option and expected type without copying credentials into the error.
+func TestInvalidStructuredOptionPrivacy(t *testing.T) {
+	disableDevelopmentBundledPluginsForTest(t)
+	root := t.TempDir()
+	dir := filepath.Join(root, "demo")
+	writeVersionedBundle(t, dir, "demo", "0.1.0")
+	command := typedValueCommand()
+	command.Path = []string{"demo", "typed", "create"}
+	command.Operation = ""
+	command.Table = "result"
+	writeRecommendationJSON(t, filepath.Join(dir, "commands.json"), plugin.Commands{Commands: []plugin.Command{command}})
+	mustWrite(t, filepath.Join(dir, "tables.json"), `{"tables":{"result":{"row_path":"data","columns":[{"key":"id","path":"id","labels":{"en-GB":"ID","en-US":"ID","zh-CN":"标识"}}]}}}`)
+	for _, tc := range []struct{ flag, raw, want string }{
+		{"--labels", `{"registry":"example-secret","invalid":5}`, "string_map"},
+		{"--objects", `[{"password":"example-secret"},`, "object_array"},
+		{"--payload", `{"password":"example-secret"`, "json"},
+		{"--count", ` {"password":"example-secret"}`, "integer"},
+		{"--enabled", `[{"password":"example-secret"}]`, "boolean"},
+	} {
+		for _, language := range []string{"en-GB", "en-US", "zh-CN"} {
+			var stderr bytes.Buffer
+			args := []string{"--lang", language, "demo", "typed", "create", tc.flag, tc.raw}
+			status := Execute(Config{Args: args, Config: []byte("{}"), PluginRoot: root, Stdout: io.Discard, Stderr: &stderr})
+			message := stderr.String()
+			if status != 1 || strings.Contains(message, "example-secret") || !strings.Contains(message, tc.flag) || !strings.Contains(message, tc.want) {
+				t.Errorf("%s %s: exit %d, stderr %q", language, tc.flag, status, message)
+			}
+		}
+	}
+}
+
 // TestPluginCommandInvalidTypedValueStopsBeforeRequest verifies that invalid
 // typed input produces a localized visible-option error without network I/O.
 func TestPluginCommandInvalidTypedValueStopsBeforeRequest(t *testing.T) {
@@ -145,6 +179,43 @@ func TestTypedQueryValuesUseCompactJSON(t *testing.T) {
 	header := resolveMap(map[string]string{"X-Token": "$param.token"}, coreconfig.Profile{}, nil, map[string]string{"token": "001"}, command.Parameters, false)
 	if header["X-Token"] != "001" {
 		t.Fatalf("header value = %q", header["X-Token"])
+	}
+}
+
+// TestTypedHeaderLineBreaks limits whitespace removal to validated JSON
+// inputs and keeps text headers and single-line values unchanged.
+func TestTypedHeaderLineBreaks(t *testing.T) {
+	command := plugin.Command{Operation: "demo.query", Parameters: []plugin.Parameter{
+		{Name: "items", Flag: "items", Target: "items", ValueType: plugin.ParameterValueIntegerArray},
+		{Name: "count", Flag: "count", Target: "count", ValueType: plugin.ParameterValueInteger},
+		{Name: "text", Flag: "text", Target: "text"},
+	}}
+	bundle := plugin.Bundle{APIs: plugin.APIs{Operations: map[string]plugin.Operation{
+		command.Operation: {Method: "GET", Path: "/query", Headers: map[string]string{
+			"X-Items": "$param.items", "X-Count": "$param.count", "X-Text": "$param.text",
+		}},
+	}}}
+	for _, tc := range []struct {
+		items, count, text, want string
+	}{
+		{"[\n  1,\n  2\n]", "42\r\n", "001", "[1,2]"},
+		{"[ 1, 2 ]", "42", "001", "[ 1, 2 ]"},
+		{"[1,2]", "42", "[1,\n2]", ""},
+		{"[1]\n[2]", "42", "001", ""},
+	} {
+		calls := 0
+		transport := roundTripFunc(func(r *http.Request) (*http.Response, error) {
+			calls++
+			if r.Header.Get("X-Items") != tc.want || r.Header.Get("X-Count") != "42" || r.Header.Get("X-Text") != "001" {
+				t.Errorf("unexpected header values for %+v", tc)
+			}
+			return typedValueResponse(), nil
+		})
+		values := map[string]string{"items": tc.items, "count": tc.count, "text": tc.text}
+		_, err := executeAPICommand(bundle, command, nil, values, typedValueProfile(), func(string) string { return "" }, transport, nil, nil, "en-GB")
+		if tc.want == "" && (err == nil || calls != 0) || tc.want != "" && (err != nil || calls != 1) {
+			t.Errorf("inputs %+v: requests = %d, error = %v", tc, calls, err)
+		}
 	}
 }
 

@@ -10,6 +10,60 @@ import (
 	"testing"
 )
 
+// TestWrappedStatusCode reads the service status in wrapped examples while
+// retaining the normal top-level status and unrelated JSON responses.
+func TestWrappedStatusCode(t *testing.T) {
+	for _, tc := range []struct {
+		body string
+		ok   bool
+	}{
+		{`{"httpstatus":200,"httpresult":{"statusCode":"900"}}`, false},
+		{`{"httpstatus":200,"httpresult":{"statusCode":800}}`, true},
+		{`{"statusCode":900,"httpstatus":200,"httpresult":{"statusCode":800}}`, false},
+		{`{"statusCode":800,"httpstatus":200,"httpresult":{"statusCode":900}}`, true},
+		{`{"httpresult":{"statusCode":900}}`, true},
+		{`{"httpstatus":200,"httpresult":{"data":1}}`, true},
+	} {
+		payload, err := DecodeResponse([]byte(tc.body))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := validateCTyunStatusCode(payload, []byte(tc.body), RequestSpec{}); (err == nil) != tc.ok {
+			t.Errorf("status of %s: %v", tc.body, err)
+		}
+	}
+}
+
+// TestStatusGuardRequiresResultData keeps an error response from satisfying
+// its own success condition, including when the service envelope is wrapped.
+func TestStatusGuardRequiresResultData(t *testing.T) {
+	for _, tc := range []struct {
+		body, path string
+		ok         bool
+	}{
+		{`{"statusCode":900,"message":"missing region"}`, "statusCode", false},
+		{`{"statusCode":900,"message":"missing region"}`, "message", false},
+		{`{"statusCode":900,"success":false}`, "success", false},
+		{`{"httpstatus":200,"httpresult":{"statusCode":900,"success":false}}`, "httpresult.success", false},
+		{`{"statusCode":900,"returnObj":{"success":false}}`, "returnObj.success", true},
+		{`{"httpstatus":200,"httpresult":{"statusCode":900}}`, "httpstatus", false},
+		{`{"httpstatus":200,"httpresult":{"statusCode":900}}`, "httpresult", false},
+		{`{"httpstatus":200,"httpresult":{"statusCode":900}}`, "httpresult.statusCode", false},
+		{`{"httpstatus":200,"httpresult":{"statusCode":900,"returnObj":{"satisfied":false}}}`, "httpresult.returnObj.satisfied", true},
+		{`{"statusCode":900,"returnObj":{"statusCode":0}}`, "returnObj.statusCode", true},
+	} {
+		payload, err := DecodeResponse([]byte(tc.body))
+		if err != nil {
+			t.Fatal(err)
+		}
+		spec := RequestSpec{AcceptedStatuses: []AcceptedStatusRule{{Code: "900", RequiredPath: tc.path}}}
+		err = validateCTyunStatusCode(payload, []byte(tc.body), spec)
+		if (err == nil) != tc.ok {
+			t.Errorf("guard %q on %s returned %v, want success %t", tc.path, tc.body, err, tc.ok)
+		}
+	}
+}
+
 // TestDecodeResponsePreservesResourceIdentities protects exact waiter matching
 // and JSON output from scientific notation and integer rounding.
 func TestDecodeResponsePreservesResourceIdentities(t *testing.T) {

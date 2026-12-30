@@ -21,6 +21,34 @@ import (
 	"github.com/ArvinZJC/ctyun-cli/internal/version"
 )
 
+// TestProfileEndpointPreservesOperationPath keeps a profile override from
+// absorbing the operation path into a URL query or fragment.
+func TestProfileEndpointPreservesOperationPath(t *testing.T) {
+	disableDevelopmentBundledPluginsForTest(t)
+	root := t.TempDir()
+	writeSyntheticNetworkBundle(t, filepath.Join(root, "sample-network"))
+	for _, suffix := range []string{"?q=one", "#part", "/"} {
+		var stderr bytes.Buffer
+		var requested string
+		status := Execute(Config{
+			Args:       []string{"--lang", "en-GB", "sample-network", "subnet", "list", "--output", "json"},
+			PluginRoot: root, Stdout: io.Discard, Stderr: &stderr, Env: regionTestCredentials,
+			Config: []byte(`{"active_profile":"p","profiles":{"p":{"region":"r","endpoint_url":"http://example.test/proxy` + suffix + `"}}}`),
+			HTTPTransport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+				requested = req.URL.RequestURI()
+				return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(`{"statusCode":800,"returnObj":{}}`))}, nil
+			}),
+		})
+		if suffix == "/" {
+			if status != 0 || requested != "/proxy/v4/sample-network/list-subnet" {
+				t.Errorf("valid override: status=%d request=%q stderr=%q", status, requested, stderr.String())
+			}
+		} else if status == 0 || requested != "" || !strings.Contains(stderr.String(), "endpoint_url") {
+			t.Errorf("suffix %q: status=%d request=%q stderr=%q", suffix, status, requested, stderr.String())
+		}
+	}
+}
+
 // TestPluginCommandParsingAndPayloadErrors checks metadata validation, conditional inputs, and malformed response shapes.
 func TestPluginCommandParsingAndPayloadErrors(t *testing.T) {
 	command := plugin.Command{
@@ -84,11 +112,11 @@ func TestPluginCommandParsingAndPayloadErrors(t *testing.T) {
 	if _, err := parseCommandParameters(command, []string{"--product-type", "ebs", "--ebs-type", "SATA", "--ebs-size", "30"}, "en-US"); err != nil {
 		t.Fatalf("parseCommandParameters returned error with conditional required fields satisfied: %v", err)
 	}
-	if plugin.ParameterConditionMatches(plugin.ParameterCondition{Parameter: "mode", In: []string{"ecs"}}, nil, map[string]string{"mode": ""}) {
-		t.Fatal("parameterConditionMatches matched empty value")
+	if _, matches := plugin.MatchParameterCondition(plugin.ParameterCondition{Parameter: "mode", In: []string{"ecs"}}, nil, map[string]string{"mode": ""}); matches {
+		t.Fatal("condition matched an empty value")
 	}
-	if !plugin.ParameterConditionMatches(plugin.ParameterCondition{Parameter: "mode", In: []string{"ecs", "ebs"}}, nil, map[string]string{"mode": "ecs"}) {
-		t.Fatal("parameterConditionMatches did not match listed value")
+	if value, matches := plugin.MatchParameterCondition(plugin.ParameterCondition{Parameter: "mode", In: []string{"ecs", "ebs"}}, nil, map[string]string{"mode": "ecs"}); !matches || value != "ecs" {
+		t.Fatal("condition did not match a listed value")
 	}
 
 	table := plugin.Table{RowPath: "items", Columns: []plugin.TableColumn{{Key: "id", Path: "id"}}}
@@ -175,8 +203,8 @@ func TestParameterConditionalHintSkipsIncompleteMetadata(t *testing.T) {
 			t.Fatalf("parameterConditionalHint = %q, want empty", got)
 		}
 	}
-	if value := parameterConditionValue(plugin.ParameterCondition{}); value != "" {
-		t.Fatalf("empty parameter condition value = %q", value)
+	if values := (plugin.ParameterCondition{}).SelectorValues(); len(values) != 0 {
+		t.Fatalf("empty parameter condition values = %q", values)
 	}
 	if _, ok := commandParameterByName(plugin.Command{}, "missing"); ok {
 		t.Fatal("commandParameterByName found missing parameter")
@@ -549,12 +577,12 @@ func TestLoadCommandResponseAndExecuteAPICommandErrors(t *testing.T) {
 // TestPluginRootsAndVersionComparison covers configured and discovered roots plus semantic version ordering.
 func TestPluginRootsAndVersionComparison(t *testing.T) {
 	configured := t.TempDir()
-	if got := pluginRoot(configured); got != configured {
-		t.Fatalf("pluginRoot configured = %q", got)
+	if got, err := pluginRoot(configured); err != nil || got != configured {
+		t.Fatalf("pluginRoot configured = %q, %v", got, err)
 	}
 	setTestHome(t, "")
-	if got := pluginRoot(""); got != ".ctyun/plugins" {
-		t.Fatalf("pluginRoot no-home = %q", got)
+	if got, err := pluginRoot(""); err != nil || got != ".ctyun/plugins" {
+		t.Fatalf("pluginRoot no-home = %q, %v", got, err)
 	}
 	chdirSyntheticPluginRootForTest(t)
 	if got := defaultPluginRoot(); got != "plugins" {
@@ -693,25 +721,25 @@ func TestLocalizedEnglishValidationErrors(t *testing.T) {
 
 // TestFilteringHelpersCoverEmptyAndNoTargetCases filters mapped table values while ignoring unset or unmapped parameters.
 func TestFilteringHelpersCoverEmptyAndNoTargetCases(t *testing.T) {
-	rows := []map[string]string{{"id": "one"}}
-	if got := filterRowsByParameters(nil, plugin.Table{}, nil, nil); got != nil {
-		t.Fatalf("filterRowsByParameters nil rows = %#v", got)
+	rows := []any{map[string]any{"id": "one"}}
+	if got := filteredFixtureRows(t, nil, plugin.Table{}, nil, nil); len(got) != 0 {
+		t.Fatalf("filteredFixtureRows nil rows = %#v", got)
 	}
 	table := plugin.Table{Columns: []plugin.TableColumn{{Key: "id", Path: "id"}}}
 	parameters := []plugin.Parameter{{Name: "name", Target: "missingPath"}}
 	values := map[string]string{"name": "", "other": "ignored"}
-	filtered := filterRowsByParameters(rows, table, parameters, values)
+	filtered := filteredFixtureRows(t, rows, table, parameters, values)
 	if len(filtered) != 1 || filtered[0]["id"] != "one" {
-		t.Fatalf("filterRowsByParameters = %#v", filtered)
+		t.Fatalf("filteredFixtureRows = %#v", filtered)
 	}
 
 	table = plugin.Table{Columns: []plugin.TableColumn{{Key: "name", Path: "displayName"}}}
 	parameters = []plugin.Parameter{{Name: "name", Target: "displayName"}}
 	values = map[string]string{"name": "keep"}
-	rows = []map[string]string{{"name": "keep"}, {"name": "drop"}}
-	filtered = filterRowsByParameters(rows, table, parameters, values)
+	rows = []any{map[string]any{"displayName": "keep"}, map[string]any{"displayName": "drop"}}
+	filtered = filteredFixtureRows(t, rows, table, parameters, values)
 	if len(filtered) != 1 || filtered[0]["name"] != "keep" {
-		t.Fatalf("filterRowsByParameters did not drop non-matching row: %#v", filtered)
+		t.Fatalf("filteredFixtureRows did not drop non-matching row: %#v", filtered)
 	}
 }
 

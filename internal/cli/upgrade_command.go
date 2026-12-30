@@ -41,6 +41,16 @@ func runUpgrade(stdout, stderr io.Writer, args []string, getenv func(string) str
 		return err
 	}
 
+	// Record the target before the first download. A check or an already
+	// current release does not require a writable installation.
+	var install release.InstallOptions
+	var targetErr error
+	if !opts.Check {
+		install.CurrentExecutable, targetErr = currentExecutable()
+		if targetErr == nil {
+			install.ExpectedExecutable, targetErr = release.ExecutableSnapshot(install.CurrentExecutable)
+		}
+	}
 	publicKey := releasePublicKey(getenv)
 	selectedSource, indexBytes, err := readUpgradeIndex(source, publicKey, transport)
 	if err != nil {
@@ -86,15 +96,12 @@ func runUpgrade(stdout, stderr io.Writer, args []string, getenv func(string) str
 		if err := updateOperationProgress(display, 2, operationProgressLabel(language, "core_install", version.Name)); err != nil {
 			return err
 		}
-		executable, err := currentExecutable()
-		if err != nil {
-			return reportCoreUpgradeFailure(stdout, stderr, display, result, err, language)
+		if targetErr != nil {
+			return reportCoreUpgradeFailure(stdout, stderr, display, result, targetErr, language)
 		}
-		if err := release.InstallArtifact(release.InstallOptions{
-			CurrentExecutable: executable,
-			ArchivePath:       artifactPath,
-			BinaryName:        release.ArchiveBinaryName(runtime.GOOS),
-		}); err != nil {
+		install.ArchivePath = artifactPath
+		install.BinaryName = release.ArchiveBinaryName(runtime.GOOS)
+		if err := release.InstallArtifact(install); err != nil {
 			return reportCoreUpgradeFailure(stdout, stderr, display, result, err, language)
 		}
 		if err := updateOperationProgress(display, 3, operationProgressLabel(language, "core_install", version.Name)); err != nil {

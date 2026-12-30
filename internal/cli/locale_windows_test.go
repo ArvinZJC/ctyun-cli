@@ -7,8 +7,18 @@
 
 package cli
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
+// TestReadWindowsUserLocale checks the system result and the unsuccessful
+// lookup path using a buffer too small for a locale name.
 func TestReadWindowsUserLocale(t *testing.T) {
-	_ = readWindowsUserLocale()
+	if locale := readWindowsUserLocale(); strings.ContainsRune(locale, 0) || locale == "" {
+		t.Fatalf("invalid Windows locale %q", locale)
+	}
+	if locale := windowsLocaleName([]uint16{'x'}); locale != "" {
+		t.Fatalf("partial Windows locale %q", locale)
+	}
 }

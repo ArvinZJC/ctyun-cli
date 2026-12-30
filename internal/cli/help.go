@@ -12,6 +12,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/ArvinZJC/ctyun-cli/internal/commandline"
 	"github.com/ArvinZJC/ctyun-cli/internal/output"
 	"github.com/ArvinZJC/ctyun-cli/internal/plugin"
 	"github.com/mattn/go-runewidth"
@@ -228,7 +229,7 @@ func printProductCommandHelp(stdout io.Writer, args []string, bundle plugin.Bund
 	}
 	writer.Format("\n%s:\n", helpText("usage.heading", language))
 	binary := plugin.HasBinaryResponse(bundle.APIs.Operations[command.Operation])
-	writer.Line(pluginCommandUsage(command, binary, language))
+	writer.Line(pluginCommandUsage(command, binary, optionalTrailingRegionArgument(args, bundle, command, bundles), language))
 	if rows := pluginCommandArgumentHelpRows(bundle, command, language); len(rows) > 0 {
 		writer.Format("\n%s:\n", helpText("arguments.heading", language))
 		writeAlignedHelpRows(writer, rows, "  ")
@@ -287,10 +288,14 @@ func tableHelpHeading(table plugin.Table, language string) string {
 	return helpText("columns.heading", language)
 }
 
-// matchPluginCommandForHelp finds an exact plugin command for help output.
+// matchPluginCommandForHelp prefers a complete command, then a region fallback,
+// before showing help for a command with required arguments still missing.
 func matchPluginCommandForHelp(args []string, bundles []plugin.Bundle) (plugin.Bundle, plugin.Command, bool) {
+	if bundle, command, _, ok := matchExactProductCommand(args, bundles); ok {
+		return bundle, command, true
+	}
 	for _, bundle := range bundles {
-		if command, ok := plugin.FindCommand(bundle, args); ok {
+		if command, _, rest, ok := findOptionalRegionCommand(bundle, args); ok && len(rest) == 0 {
 			return bundle, command, true
 		}
 	}
@@ -366,17 +371,13 @@ type commandArgumentSummary struct {
 	Key  string
 }
 
-// coreCommandSummaries returns localized summaries for built-in commands.
+// coreCommandSummaries returns localised summaries for built-in commands.
 func coreCommandSummaries(language string) []commandSummary {
-	return []commandSummary{
-		{Name: "config", Description: helpText("core.config", language)},
-		{Name: "completion", Description: helpText("core.completion", language)},
-		{Name: "doctor", Description: helpText("core.doctor", language)},
-		{Name: "help", Description: helpText("core.help", language)},
-		{Name: "plugin|plugins", Description: helpText("core.plugin", language)},
-		{Name: "update|upgrade", Description: helpText("core.upgrade", language)},
-		{Name: "version", Description: helpText("core.version", language)},
+	summaries := make([]commandSummary, 0, len(commandline.CoreCommands))
+	for _, cmd := range commandline.CoreCommands {
+		summaries = append(summaries, commandSummary{Name: cmd.Name, Description: helpText(cmd.Key, language)})
 	}
+	return summaries
 }
 
 // printCoreHelp prints help for a built-in command when args match one.
@@ -710,8 +711,8 @@ func pluginOptionHelpRows(options []pluginOptionSummary, language string) []help
 
 // globalOptionHelpRows converts global options to aligned help rows.
 func globalOptionHelpRows(language string, args []string, includeVersion bool) []helpRow {
-	rows := make([]helpRow, 0, len(globalOptionsHelp))
-	for _, option := range globalOptionsHelp {
+	rows := make([]helpRow, 0, len(commandline.GlobalOptions))
+	for _, option := range commandline.GlobalOptions {
 		if option.Long == "--version" && !includeVersion {
 			continue
 		}
@@ -787,7 +788,7 @@ func optionHelpDescription(text, defaultValue, language string) string {
 }
 
 // formatGlobalOptionNames formats short, long, alias, and value markers.
-func formatGlobalOptionNames(option globalOptionHelp) string {
+func formatGlobalOptionNames(option commandline.GlobalOption) string {
 	name := option.Long
 	if option.Short != "" {
 		name = option.Short + ", " + option.Long

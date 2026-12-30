@@ -7,34 +7,33 @@ package networkdoctor
 
 import "time"
 
-// visibleResults projects the internal dependency graph into user-level source
-// mirror and CTyun endpoint outcomes.
-func visibleResults(plan Plan, internalResults, evaluatedResults []Result) []Result {
-	rawByID := resultsByID(internalResults)
-	evaluatedByID := resultsByID(evaluatedResults)
-	checksByID := make(map[string]Check, len(plan.Checks))
-	for _, check := range plan.Checks {
-		checksByID[check.ID] = check
-	}
+// visibleResults projects completed checks into mirror and endpoint outcomes.
+// An interrupted run can leave terminal checks pending. Looking them up as
+// results would mistake a missing entry for StatusPassed and could follow a cycle.
+func visibleResults(checks []Check, rawByID map[string]Result, available map[string]bool) []Result {
 	results := make([]Result, 0)
-	for _, check := range plan.Checks {
+	for _, check := range checks {
 		if check.Kind != CheckVerification || check.SourceName == "" {
 			continue
 		}
-		results = append(results, visibleSourceResult(check, rawByID, evaluatedByID, checksByID))
+		if terminal, ok := rawByID[check.ID]; ok {
+			results = append(results, visibleSourceResult(terminal, rawByID, available[check.Capability]))
+		}
 	}
-	for _, check := range plan.Checks {
+	for _, check := range checks {
 		if check.Kind != CheckHTTPS || check.Subject != "ctyun" {
 			continue
 		}
-		results = append(results, visibleEndpointResult(check, rawByID, checksByID))
+		if terminal, ok := rawByID[check.ID]; ok {
+			results = append(results, visibleEndpointResult(terminal, rawByID))
+		}
 	}
 	return results
 }
 
 // visibleSourceResult collapses one signed-index dependency chain into one row.
-func visibleSourceResult(check Check, rawByID, evaluatedByID map[string]Result, checksByID map[string]Check) Result {
-	terminal := rawByID[check.ID]
+func visibleSourceResult(terminal Result, rawByID map[string]Result, available bool) Result {
+	check := terminal.Check
 	visibleCheck := Check{
 		ID:         "visible-" + check.ID,
 		Capability: check.Capability,
@@ -45,21 +44,20 @@ func visibleSourceResult(check Check, rawByID, evaluatedByID map[string]Result, 
 		Kind:       CheckSource,
 		Target:     check.Target,
 	}
-	result := Result{Check: visibleCheck, Status: StatusPassed, Duration: dependencyDuration(check.ID, rawByID, checksByID), DetailKey: "doctor.detail.source_passed"}
+	result := Result{Check: visibleCheck, Status: StatusPassed, Duration: dependencyDuration(check.ID, rawByID), DetailKey: "doctor.detail.source_passed"}
 	if terminal.Status == StatusPassed {
 		return result
 	}
 	result.Status = StatusFailed
-	capabilityID := "capability-" + stableID(check.Capability)
-	if evaluatedByID[capabilityID].Status != StatusFailed {
+	if available {
 		result.Status = StatusWarning
 	}
-	return applyRootFailure(result, check.ID, rawByID, checksByID)
+	return applyRootFailure(result, check.ID, rawByID)
 }
 
 // visibleEndpointResult collapses one CTyun route and HTTPS chain into one row.
-func visibleEndpointResult(check Check, rawByID map[string]Result, checksByID map[string]Check) Result {
-	terminal := rawByID[check.ID]
+func visibleEndpointResult(terminal Result, rawByID map[string]Result) Result {
+	check := terminal.Check
 	result := Result{
 		Check: Check{
 			ID:       "visible-" + check.ID,
@@ -69,19 +67,19 @@ func visibleEndpointResult(check Check, rawByID map[string]Result, checksByID ma
 			Target:   check.Target,
 		},
 		Status:    StatusPassed,
-		Duration:  dependencyDuration(check.ID, rawByID, checksByID),
+		Duration:  dependencyDuration(check.ID, rawByID),
 		DetailKey: "doctor.detail.endpoint_passed",
 	}
 	if terminal.Status == StatusPassed {
 		return result
 	}
 	result.Status = StatusFailed
-	return applyRootFailure(result, check.ID, rawByID, checksByID)
+	return applyRootFailure(result, check.ID, rawByID)
 }
 
 // applyRootFailure copies the actionable failed prerequisite onto a visible row.
-func applyRootFailure(result Result, checkID string, rawByID map[string]Result, checksByID map[string]Check) Result {
-	failure := rootFailure(checkID, rawByID, checksByID)
+func applyRootFailure(result Result, checkID string, rawByID map[string]Result) Result {
+	failure := rootFailure(checkID, rawByID)
 	result.Category = failure.Category
 	result.DetailKey = failure.DetailKey
 	result.DetailArgs = failure.DetailArgs
@@ -90,14 +88,13 @@ func applyRootFailure(result Result, checkID string, rawByID map[string]Result, 
 }
 
 // rootFailure finds the first deterministic failed prerequisite in one chain.
-func rootFailure(checkID string, rawByID map[string]Result, checksByID map[string]Check) Result {
+func rootFailure(checkID string, rawByID map[string]Result) Result {
 	result := rawByID[checkID]
 	if result.Status == StatusFailed {
 		return result
 	}
-	check := checksByID[checkID]
-	for _, dependency := range check.DependsOn {
-		failure := rootFailure(dependency, rawByID, checksByID)
+	for _, dependency := range result.Check.DependsOn {
+		failure := rootFailure(dependency, rawByID)
 		if failure.Status == StatusFailed {
 			return failure
 		}
@@ -106,23 +103,14 @@ func rootFailure(checkID string, rawByID map[string]Result, checksByID map[strin
 }
 
 // dependencyDuration returns the longest completed dependency path duration.
-func dependencyDuration(checkID string, rawByID map[string]Result, checksByID map[string]Check) time.Duration {
-	check := checksByID[checkID]
-	longest := rawByID[checkID].Duration
-	for _, dependency := range check.DependsOn {
-		duration := rawByID[checkID].Duration + dependencyDuration(dependency, rawByID, checksByID)
+func dependencyDuration(checkID string, rawByID map[string]Result) time.Duration {
+	result := rawByID[checkID]
+	longest := result.Duration
+	for _, dependency := range result.Check.DependsOn {
+		duration := result.Duration + dependencyDuration(dependency, rawByID)
 		if duration > longest {
 			longest = duration
 		}
 	}
 	return longest
-}
-
-// resultsByID indexes result values by their internal check ID.
-func resultsByID(results []Result) map[string]Result {
-	indexed := make(map[string]Result, len(results))
-	for _, result := range results {
-		indexed[result.Check.ID] = result
-	}
-	return indexed
 }

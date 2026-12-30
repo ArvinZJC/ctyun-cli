@@ -34,7 +34,7 @@ var doctorLocalMessageCatalog = map[string]map[string]string{
 	"doctor.local.detail.region_missing":                 {"en-US": "No profile region is configured", "en-GB": "No profile region is configured", "zh-CN": "未配置档案资源池"},
 	"doctor.local.detail.region_passed":                  {"en-US": "Profile region is configured", "en-GB": "Profile region is configured", "zh-CN": "已配置档案资源池"},
 	"doctor.local.detail.endpoint_missing":               {"en-US": "No endpoint override is configured", "en-GB": "No endpoint override is configured", "zh-CN": "未配置终端节点覆盖"},
-	"doctor.local.detail.endpoint_invalid":               {"en-US": "Endpoint override must be an absolute HTTPS URL", "en-GB": "Endpoint override must be an absolute HTTPS URL", "zh-CN": "终端节点覆盖必须是绝对 HTTPS URL"},
+	"doctor.local.detail.endpoint_invalid":               {"en-US": "Diagnostics require an HTTPS base URL with a host and no query or fragment", "en-GB": "Diagnostics require an HTTPS base URL with a host and no query or fragment", "zh-CN": "诊断要求端点为包含主机名的 HTTPS 基础 URL，且不得包含查询字符串或片段"},
 	"doctor.local.detail.endpoint_passed":                {"en-US": "Endpoint override syntax is valid", "en-GB": "Endpoint override syntax is valid", "zh-CN": "终端节点覆盖语法有效"},
 	"doctor.local.detail.plugin_directory_missing":       {"en-US": "Installed-plugin directory is not present", "en-GB": "Installed-plugin directory is not present", "zh-CN": "已安装插件目录不存在"},
 	"doctor.local.detail.plugin_directory_unreadable":    {"en-US": "Installed-plugin directory cannot be inspected", "en-GB": "Installed-plugin directory cannot be inspected", "zh-CN": "无法检查已安装插件目录"},

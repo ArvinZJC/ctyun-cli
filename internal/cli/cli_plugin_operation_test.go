@@ -183,27 +183,34 @@ func TestPluginReinstallRejectsMissingTargetBeforeRegistryRead(t *testing.T) {
 	}
 }
 
-// TestPluginReinstallCanDowngradeSelectedChannel allows explicit reinstall to replace a newer version from another channel.
+// TestPluginReinstallCanDowngradeSelectedChannel checks that a repeated name downloads and installs the older release once.
 func TestPluginReinstallCanDowngradeSelectedChannel(t *testing.T) {
 	pluginRoot := t.TempDir()
 	writeVersionedBundle(t, filepath.Join(pluginRoot, "ecs"), "ecs", "0.1.0-beta.2")
 	artifact, artifactBytes, checksum := hostedPluginArtifact(t, "ecs", "0.1.0-alpha.1", "alpha", "generated")
 	index := []byte(`{"plugins":[{"name":"ecs","version":"0.1.0-alpha.1","channel":"alpha","quality":"generated","url":"` + artifact + `","sha256":"` + checksum + `"}]}`)
-	publicKey, transport := hostedPluginRegistry(t, index, map[string][]byte{artifact: artifactBytes})
+	publicKey, base := hostedPluginRegistry(t, index, map[string][]byte{artifact: artifactBytes})
+	downloads := 0
+	transport := roundTripFunc(func(request *http.Request) (*http.Response, error) {
+		if strings.HasSuffix(request.URL.Path, "/"+artifact) {
+			downloads++
+		}
+		return base.RoundTrip(request)
+	})
 
 	var stdout bytes.Buffer
 	if err := Run(Config{
-		Args:          []string{"plugin", "reinstall", "ecs", "--source", "github", "--channel", "alpha"},
+		Args:          []string{"plugin", "reinstall", "ecs", "ecs", "--source", "github", "--channel", "alpha"},
 		Stdout:        &stdout,
 		Stderr:        &bytes.Buffer{},
 		PluginRoot:    pluginRoot,
 		HTTPTransport: transport,
 		Env:           hostedPluginEnv(publicKey),
 	}); err != nil {
-		t.Fatalf("reinstall downgrade returned error: %v", err)
+		t.Fatalf("reinstall downgrade after %d downloads returned error: %v", downloads, err)
 	}
-	if got := strings.TrimSpace(stdout.String()); got != "Plugin reinstall complete: reinstalled 1; failed 0." {
-		t.Fatalf("reinstall summary = %q", got)
+	if got := strings.TrimSpace(stdout.String()); got != "Plugin reinstall complete: reinstalled 1; failed 0." || downloads != 1 {
+		t.Fatalf("downloads=%d, reinstall summary=%q", downloads, got)
 	}
 	installed, err := loadInstalledPluginForTest(pluginRoot, "ecs")
 	if err != nil {
@@ -211,6 +218,28 @@ func TestPluginReinstallCanDowngradeSelectedChannel(t *testing.T) {
 	}
 	if installed != "0.1.0-alpha.1" {
 		t.Fatalf("reinstalled ecs version = %q, want alpha downgrade", installed)
+	}
+}
+
+// TestPluginBundledReinstallRepeatedNames checks both a version change and a same-version refresh with non-adjacent duplicates.
+func TestPluginBundledReinstallRepeatedNames(t *testing.T) {
+	bundled, root := prepareBundledPluginRoots(t)
+	for _, name := range []string{"one", "two"} {
+		writeVersionedBundle(t, filepath.Join(bundled, name), name, "0.2.0")
+	}
+	writeVersionedBundle(t, filepath.Join(root, "one"), "one", "0.1.0")
+	writeVersionedBundle(t, filepath.Join(root, "two"), "two", "0.2.0")
+
+	var out, stderr bytes.Buffer
+	err := Run(Config{Args: []string{"plugin", "reinstall", "two", "one", "two", "one", "--bundled"},
+		PluginRoot: root, Stdout: &out, Stderr: &stderr})
+	if err != nil || strings.TrimSpace(out.String()) != "Plugin reinstall complete: reinstalled 2; failed 0." {
+		t.Fatalf("reinstall returned %v, stdout=%q, stderr=%q", err, out.String(), stderr.String())
+	}
+	for _, name := range []string{"one", "two"} {
+		if got, err := loadInstalledPluginForTest(root, name); err != nil || got != "0.2.0" {
+			t.Errorf("installed %s version=%q, error=%v", name, got, err)
+		}
 	}
 }
 
@@ -290,19 +319,57 @@ func TestPluginUpdateAllChangesOnlyStrictlyNewerVersions(t *testing.T) {
 	}
 }
 
+// TestInterruptedPluginRemoval checks that an incomplete deletion cannot leave
+// a directory without a manifest in the active plugin inventory.
+func TestInterruptedPluginRemoval(t *testing.T) {
+	root := t.TempDir()
+	active := filepath.Join(root, "demo")
+	writeVersionedBundle(t, active, "demo", "0.1.0")
+	original := removeAll
+	t.Cleanup(func() { removeAll = original })
+	removeAll = func(path string) error {
+		if err := os.Remove(filepath.Join(path, "plugin.json")); err != nil {
+			t.Fatal(err)
+		}
+		return os.ErrPermission
+	}
+	var stderr bytes.Buffer
+	options := Config{Args: []string{"--yes", "plugin", "remove", "demo"}, PluginRoot: root, Stdout: io.Discard, Stderr: &stderr}
+	if err := Run(options); err == nil || !strings.Contains(stderr.String(), os.ErrPermission.Error()) {
+		t.Fatalf("expected a cleanup error, got %v and %q", err, stderr.String())
+	}
+	removeAll = original
+	options.Args = []string{"plugin", "list"}
+	if err := Run(options); err != nil {
+		t.Fatalf("cleanup failure blocked the inventory: %v", err)
+	}
+	if _, err := os.Stat(active); !os.IsNotExist(err) {
+		t.Fatalf("partly deleted plugin is still active: %v", err)
+	}
+	entries, err := os.ReadDir(root)
+	if err != nil || len(entries) != 1 || plugin.IsBundleDir(entries[0]) {
+		t.Fatalf("expected only the discarded directory, got %v, %v", entries, err)
+	}
+	writeVersionedBundle(t, active, "demo", "0.2.0")
+	options.Args = []string{"--yes", "plugin", "remove", "demo"}
+	if err := Run(options); err != nil {
+		t.Fatalf("removing a new installation failed: %v", err)
+	}
+}
+
 // TestPluginRemoveContinuesAfterTargetFailure reports one target failure while still removing independent targets.
 func TestPluginRemoveContinuesAfterTargetFailure(t *testing.T) {
 	pluginRoot := t.TempDir()
 	for _, name := range []string{"ecs", "region", "vpc"} {
 		writeVersionedBundle(t, filepath.Join(pluginRoot, name), name, "0.1.0")
 	}
-	originalRemoveAll := removeAll
-	t.Cleanup(func() { removeAll = originalRemoveAll })
-	removeAll = func(path string) error {
+	originalDetach := detachBundle
+	t.Cleanup(func() { detachBundle = originalDetach })
+	detachBundle = func(path string) (string, error) {
 		if filepath.Base(path) == "region" {
-			return errors.New("permission denied")
+			return "", errors.New("permission denied")
 		}
-		return originalRemoveAll(path)
+		return originalDetach(path)
 	}
 
 	var stdout, stderr bytes.Buffer
@@ -399,7 +466,7 @@ func TestPluginReplacementKeepsConcurrentChanges(t *testing.T) {
 	index := []byte(`{"plugins":[{"name":"demo","version":"0.2.0","channel":"stable","quality":"reviewed","url":"` + artifact + `","sha256":"` + checksum + `"}]}`)
 	key, base := hostedPluginRegistry(t, index, map[string][]byte{artifact: data})
 	for _, tc := range []struct{ command, intervening string }{
-		{"update", "0.3.0"}, {"update", ""}, {"reinstall", ""},
+		{"update", "0.3.0"}, {"update", ""}, {"reinstall", "0.3.0"}, {"reinstall", ""},
 	} {
 		t.Run(tc.command+"_"+tc.intervening, func(t *testing.T) {
 			root := t.TempDir()
@@ -422,8 +489,8 @@ func TestPluginReplacementKeepsConcurrentChanges(t *testing.T) {
 				if _, statErr := os.Stat(dest); !os.IsNotExist(statErr) || err == nil {
 					t.Fatalf("removed target was reinstalled: stat=%v command=%v", statErr, err)
 				}
-			} else if got, loadErr := loadInstalledPluginForTest(root, "demo"); loadErr != nil || got != tc.intervening {
-				t.Fatalf("competing update lost: got %q, load=%v command=%v", got, loadErr, err)
+			} else if got, loadErr := loadInstalledPluginForTest(root, "demo"); err == nil || loadErr != nil || got != tc.intervening {
+				t.Fatalf("expected a conflict preserving %q: got %q, load=%v command=%v", tc.intervening, got, loadErr, err)
 			}
 		})
 	}

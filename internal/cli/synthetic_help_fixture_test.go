@@ -51,10 +51,11 @@ func writeSyntheticHelpBundles(t *testing.T) string {
 	region := filepath.Join(root, "region")
 	mustWrite(t, filepath.Join(region, "commands.json"), `{"commands":[
 {"id":"region.list","path":["region","list"],"table":"regions","fixture_response":"fixtures/list.json"},
-{"id":"region.demand.check","path":["region","demand","check","{region_id}"],"table":"regions","parameters":[{"name":"product_type","target":"product_type","flag":"product-type","required":true,"allowed_values":["ecs","eip","ebs"],"description":"Product type to check"},{"name":"zone","target":"zone","flag":"zone","description":"Availability zone name"},{"name":"ebs_type","target":"ebs_type","flag":"ebs-type","allowed_values":["SATA","SAS","SSD","SATA-KUNPENG","SATA-HAIGUANG","SAS-KUNPENG","SAS-HAIGUANG"],"description":"EBS disk type"}]},
+{"id":"region.demand.check","operation":"check","path":["region","demand","check","{region_id}"],"table":"regions","parameters":[{"name":"product_type","target":"product_type","flag":"product-type","required":true,"allowed_values":["ecs","eip","ebs"],"description":"Product type to check"},{"name":"zone","target":"zone","flag":"zone","description":"Availability zone name"},{"name":"ebs_type","target":"ebs_type","flag":"ebs-type","allowed_values":["SATA","SAS","SSD","SATA-KUNPENG","SATA-HAIGUANG","SAS-KUNPENG","SAS-HAIGUANG"],"description":"EBS disk type"}]},
 {"id":"region.product.show","path":["region","product","show","{region_id}"],"table":"products"},
 {"id":"region.resource.show","path":["region","resource","show","{region_id}"],"table":"resources"}
 ]}`)
+	mustWrite(t, filepath.Join(region, "apis.json"), `{"operations":{"check":{"method":"GET","path":"/check","query":{"regionID":"$arg.region_id","product_type":"$param.product_type","zone":"$param.zone","ebs_type":"$param.ebs_type"}}}}`)
 	mustWrite(t, filepath.Join(region, "tables.json"), `{"tables":{
 "regions":{"row_path":"returnObj","default_columns":["region_id","region_name"],"columns":[{"key":"region_id","path":"regionID","labels":{"en-US":"Region ID","en-GB":"Region ID","zh-CN":"资源池 ID"}},{"key":"region_name","path":"regionName","labels":{"en-US":"Region Name","en-GB":"Region Name","zh-CN":"资源池名称"}}]},
 "products":{"row_path":"returnObj","layout":"vertical","default_columns":["flavors"],"columns":[{"key":"flavors","path":"flavors","labels":{"en-US":"ECS Flavor Types","en-GB":"ECS Flavor Types","zh-CN":"规格类型"}},{"key":"ecs","path":"ecs","labels":{"en-US":"ECS","en-GB":"ECS","zh-CN":"云主机"}}]},

@@ -16,6 +16,7 @@ func TestInvalidContractFields(t *testing.T) {
 		{Encoding: "multipart", Parts: []Part{{Name: "a\n", Source: "x"}}},
 		{Encoding: "multipart", Parts: []Part{{Name: "a"}}},
 		{Encoding: "multipart", Parts: []Part{{Name: "a", Source: "x", ContentType: "bad"}}},
+		{Encoding: "multipart", Parts: []Part{{Name: "a", Source: "x", ContentType: "text/plain\v"}}},
 	} {
 		if err := Validate("POST", "", &request, nil); err == nil {
 			t.Errorf("accepted %+v", request)
@@ -65,6 +66,64 @@ func TestInvalidContractFields(t *testing.T) {
 	}
 	if err := Validate("POST", "text/xml; charset=utf-8", &Request{Encoding: "xml", Document: "x"}, nil); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// TestRequestHeaderOwnership reserves transport and signing fields, and
+// permits a custom content type only when an encoder does not supply one.
+func TestRequestHeaderOwnership(t *testing.T) {
+	for _, name := range []string{
+		"Host", "Content-Length", "Transfer-Encoding", "Eop-Authorization", "Eop-Date",
+		"ctyun-eop-request-id", "CTYUN-EOP-AK", "Authorization", "X-Amz-Date",
+		"x-amz-content-sha256", "x-amz-security-token",
+	} {
+		if err := ValidateRequestHeaders(map[string]string{name: ""}, false); err == nil {
+			t.Errorf("accepted reserved header %q without a value", name)
+		}
+	}
+	headers := map[string]string{"content-TYPE": "text/plain", "X-Label": "中文"}
+	if err := ValidateRequestHeaders(headers, false); err != nil {
+		t.Fatal(err)
+	}
+	if err := ValidateRequestHeaders(headers, true); err == nil {
+		t.Error("allowed a binding to override the encoder's content type")
+	}
+	headers["x-label"] = "another value"
+	if err := ValidateRequestHeaders(headers, false); err == nil {
+		t.Error("accepted two values for the same header")
+	}
+}
+
+// TestHTTPFieldValues checks field bytes that MIME parsing alone can miss.
+func TestHTTPFieldValues(t *testing.T) {
+	for _, request := range []*Request{nil, {Encoding: "json"}} {
+		if err := Validate("POST", "application/json\n", request, nil); err == nil {
+			t.Errorf("accepted a line break in the content type with request %+v", request)
+		}
+	}
+	for b := range 256 {
+		value := string([]byte{'a', byte(b), 'b'})
+		_, err := RequestHeaderKey("X-Label", value, false)
+		want := b == '\t' || b >= ' ' && b != 127
+		if (err == nil) != want {
+			t.Errorf("header byte %#x, want valid=%v, got %v", b, want, err)
+		}
+	}
+}
+
+// TestMultipartFieldCollisions distinguishes literal fields from prefixes
+// which acquire their final names only when a map is expanded.
+func TestMultipartFieldCollisions(t *testing.T) {
+	request := Request{Encoding: "multipart", Parts: []Part{
+		{Name: "X-Test", Source: "$param.first"},
+		{Name: "x-test", Source: "$param.second"},
+	}}
+	if err := Validate("POST", "", &request, nil); err == nil {
+		t.Error("accepted two literal fields that the multipart encoder rejects")
+	}
+	request.Parts[0].Expand = true
+	if err := Validate("POST", "", &request, nil); err != nil {
+		t.Fatalf("a prefix is not a complete field name: %v", err)
 	}
 }
 

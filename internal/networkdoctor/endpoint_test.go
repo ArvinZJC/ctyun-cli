@@ -6,6 +6,7 @@
 package networkdoctor
 
 import (
+	"crypto/x509"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -37,7 +38,8 @@ func TestDistinctEndpointFailuresAffectExitStatus(t *testing.T) {
 	}
 }
 
-// TestEndpointCertificateNameMismatchReportsTLS exercises real certificate verification on loopback.
+// TestEndpointCertificateNameMismatchReportsTLS checks that the probe reports
+// the hostname mismatch from a real loopback handshake as a TLS failure.
 func TestEndpointCertificateNameMismatchReportsTLS(t *testing.T) {
 	server := httptest.NewTLSServer(http.NotFoundHandler())
 	t.Cleanup(server.Close)
@@ -47,11 +49,17 @@ func TestEndpointCertificateNameMismatchReportsTLS(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	report, err := Run(t.Context(), plan, 5*time.Second, Dependencies{Transport: transport}, nil)
+	// Allow for scheduling delays on busy test hosts. TestRunTimesOutSlowProbe
+	// checks deadline handling separately.
+	report, err := Run(t.Context(), plan, time.Minute, Dependencies{Transport: transport}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	result := report.Results[0]
+	mismatch, ok := errors.AsType[x509.HostnameError](result.Err)
+	if !ok || mismatch.Host != transport.TLSClientConfig.ServerName {
+		t.Fatalf("expected a hostname mismatch for %q, got %v", transport.TLSClientConfig.ServerName, result.Err)
+	}
 	if result.Status != StatusFailed || result.Category != FailureTLS || result.DetailKey != "doctor.detail.tls" {
 		t.Fatalf("certificate mismatch: status %s, category %q, detail %q, error %v", result.Status, result.Category, result.DetailKey, result.Err)
 	}

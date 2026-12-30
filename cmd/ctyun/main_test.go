@@ -9,7 +9,14 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	"github.com/ArvinZJC/ctyun-cli/internal/testenv"
 )
+
+// TestMain keeps CLI invocations independent of the developer's settings.
+func TestMain(m *testing.M) {
+	os.Exit(testenv.Run(m.Run))
+}
 
 // TestMainExitStatus verifies that the CLI preserves exit status and separates
 // successful output on stdout from failure diagnostics on stderr.

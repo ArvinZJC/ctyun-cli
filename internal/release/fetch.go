@@ -15,7 +15,9 @@ import (
 )
 
 const (
-	indexName     = "core-index.json"
+	// indexName identifies the core release index in a distribution directory.
+	indexName = "core-index.json"
+	// signatureName identifies the detached signature alongside the index.
 	signatureName = "core-index.sig"
 )
 
@@ -51,10 +53,10 @@ func PrepareArtifact(source string, artifact Artifact, transport http.RoundTripp
 	return distribution.PrepareArtifact(source, distribution.Artifact{Name: distribution.ArtifactBase(artifact.URL), URL: artifact.URL, SHA256: artifact.SHA256}, transport)
 }
 
-// readLocalIndexAndSignature loads test fixture index and signature files.
+// readLocalIndexAndSignature accepts a fixture directory or the index file itself.
 func readLocalIndexAndSignature(source string) ([]byte, []byte, error) {
 	indexPath := source
-	signaturePath := source + ".sig"
+	var signaturePath string
 	if filepath.Base(source) == indexName {
 		signaturePath = filepath.Join(filepath.Dir(source), signatureName)
 	} else {

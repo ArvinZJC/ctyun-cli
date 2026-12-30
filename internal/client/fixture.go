@@ -11,7 +11,6 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
-	"strings"
 
 	"github.com/ArvinZJC/ctyun-cli/internal/apicontract"
 )
@@ -44,16 +43,32 @@ func DecodeFixture(data []byte) (*HTTPResponse, error) {
 		if !apicontract.HeaderName(key) {
 			return nil, apicontract.Invalid("fixture.headers")
 		}
+		if len(values) == 0 {
+			continue
+		}
+		// Only a single array preserves the order of repeated values.
+		// Merging case variants would make it depend on map iteration.
+		name := http.CanonicalHeaderKey(key)
+		if _, duplicate := headers[name]; duplicate {
+			return nil, apicontract.Invalid("fixture.headers")
+		}
 		for _, value := range values {
-			if strings.ContainsAny(value, "\r\n\x00") {
+			if !apicontract.HeaderValue(value) {
 				return nil, apicontract.Invalid("fixture.headers")
 			}
-			headers.Add(key, value)
 		}
+		headers[name] = values
 	}
 	body, err := base64.StdEncoding.Strict().DecodeString(fixture.BodyBase64)
 	if err != nil {
 		return nil, err
 	}
 	return &HTTPResponse{Status: fixture.Status, Headers: headers, Body: io.NopCloser(bytes.NewReader(body))}, nil
+}
+
+// DecodeFixturePayload returns the structured payload of a captured HTTP response.
+func DecodeFixturePayload(data []byte, spec RequestSpec) (map[string]any, error) {
+	return decodePayload(spec, func() (*HTTPResponse, error) {
+		return DecodeFixture(data)
+	})
 }

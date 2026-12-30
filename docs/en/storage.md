@@ -14,7 +14,11 @@ For `ctyun media-storage object post {bucket_name}`, provide `--key` and `--file
 
 ## File input and output
 
-Use `--file` or `--document-file` only on commands that declare file inputs; ordinary values beginning with `@` are not read as files. Native uploads offer `--content-type` and, where supported, `--metadata` as a JSON map of metadata names to string values. Uploads require temporary disk space. The CLI limits XML input documents and responses decoded under an explicit transport policy to 16 MiB. Binary downloads stream to their destination. Command help lists available output formats: `--output raw` writes exact response bytes and cannot be combined with table controls or waiters; for binary downloads, choose either `--output raw` for stdout or `--output-file <path>` for a file. Use `--overwrite` with the file option to replace an existing regular file.
+Use `--file` or `--document-file` only on commands that declare file inputs. Ordinary values beginning with `@` are not read as files. Native uploads offer `--content-type` and, where supported, `--metadata` as a JSON map of metadata names to string values. Uploads require temporary disk space. The 16 MiB limit applies to XML input documents and to non-binary responses decoded under an explicit transport policy. Binary downloads have no such limit.
+
+Command help lists the available output formats. Use `--output raw` to write the exact response bytes to standard output. You cannot combine it with table controls or waiters.
+
+For binary downloads, choose either `--output raw` or `--output-file <path>`. With `--output-file`, the CLI writes to a temporary file in the destination directory and puts it in place only after the download completes. To replace an existing regular file, add `--overwrite`. The CLI refuses to replace a symbolic link.
 
 ## Pagination and waiters
 
@@ -22,7 +26,9 @@ For native Media Storage commands, read the continuation markers with `--output 
 
 ## List objects and download one file
 
-Install the Media Storage plugin with `ctyun plugin install media-storage`. Set the native endpoint, storage credentials and signing region described above. Replace `{bucket}` and `{object_name}` with a bucket you can read and an existing object key. Quote either value if it contains spaces.
+Install the Media Storage plugin with `ctyun plugin install media-storage`. Set the native endpoint, storage credentials and signing region described above. Replace `{object_name}` with an existing object key and quote it if it contains spaces.
+
+Replace `{bucket}` and sample names such as `testBucket` in command help with a bucket you can read. Native commands require 3 to 63 characters drawn from lower-case ASCII letters, digits, hyphens and full stops. The name must begin and end with a letter or digit. The CLI rejects IP addresses and names containing `..`, `.-` or `-.`.
 
 ```sh
 ctyun media-storage native object list {bucket} --max-keys 10

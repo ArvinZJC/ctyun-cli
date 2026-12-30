@@ -14,14 +14,84 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 
 	coreconfig "github.com/ArvinZJC/ctyun-cli/internal/config"
+	"github.com/ArvinZJC/ctyun-cli/internal/diagnostic"
+	"github.com/ArvinZJC/ctyun-cli/internal/jsonvalue"
 )
 
-// TestEmptyConfigInputsPreserveSettings checks that missing script inputs cannot
-// redirect a write to a fallback file or replace a profile credential.
-func TestEmptyConfigInputsPreserveSettings(t *testing.T) {
-	const original = `{"ak":"global-key","sk":"global-secret","profiles":{"prod":{"ak":"saved-key","sk":"saved-secret"}}}`
+// TestConfigEditsRetainMetadata checks the saved file independently of the
+// settings exposed by config show, including numbers too large for float64.
+func TestConfigEditsRetainMetadata(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.json")
+	mustWrite(t, path, `{
+		"active_profile": "old",
+		"AK": "saved",
+		"notes": ["review", null, {"ticket": 9007199254740993}],
+		"profiles": {
+			"old": {"region": "west", "owner": "retired"},
+			"prod": {"Region": "east", "metadata": [{"measurement": 1e400}, false]}
+		}
+	}`)
+
+	runConfigForTest(t, path, nil, "config", "profile", "reset", "old", "--yes")
+	runConfigForTest(t, path, nil, "config", "unset", "ak")
+	runConfigForTest(t, path, nil, "config", "profile", "unset", "prod", "region")
+	runConfigForTest(t, path, nil, "config", "profile", "set", "prod", "language", "en-GB")
+
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := jsonvalue.Decode(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, err := jsonvalue.Decode([]byte(`{
+		"notes": ["review", null, {"ticket": 9007199254740993}],
+		"profiles": {"prod": {"language": "en-GB", "metadata": [{"measurement": 1e400}, false]}}
+	}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !jsonvalue.Equal(got, want) {
+		t.Errorf("unexpected configuration after editing:\n%s", data)
+	}
+
+	var shown bytes.Buffer
+	if err := Run(Config{Args: []string{"config", "show"}, ConfigPath: path, Stdout: &shown}); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(shown.String(), "notes") || strings.Contains(shown.String(), "metadata") {
+		t.Errorf("config show included unrelated fields: %s", shown.String())
+	}
+}
+
+// TestConfigEditRejectsUnsupportedSecrets prevents a settings change from
+// dropping unrecognised credentials, even alongside large JSON numbers.
+func TestConfigEditRejectsUnsupportedSecrets(t *testing.T) {
+	for name, raw := range map[string]string{
+		"large number": `{"profiles":{"prod":{"metadata":{"measurement":1e400,"secret_token":"sample"}}}}`,
+		"global key":   `{"a_k":"sample"}`,
+		"profile key":  `{"sk":"fallback","profiles":{"prod":{"s_k":"sample"}}}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "config.json")
+			mustWrite(t, path, raw)
+			err := Run(Config{ConfigPath: path, Args: []string{"config", "set", "warn_deprecated", "false"}, Stdout: io.Discard})
+			if data, readErr := os.ReadFile(path); readErr != nil || string(data) != raw {
+				t.Errorf("rejected configuration changed: %q, %v", data, readErr)
+			}
+			requireDiagnosticKey(t, err, "error.config_unsupported_secret")
+		})
+	}
+}
+
+// TestInvalidConfigInputsPreserveSettings checks that missing or malformed
+// inputs cannot redirect a write or replace a profile or credential.
+func TestInvalidConfigInputsPreserveSettings(t *testing.T) {
+	const original = `{"ak":"global-key","sk":"global-secret","profiles":{"prod":{"ak":"saved-key","sk":"saved-secret"},"\ufffd":{"region":"original"}}}`
 	for _, tc := range []struct {
 		name  string
 		args  []string
@@ -34,6 +104,10 @@ func TestEmptyConfigInputsPreserveSettings(t *testing.T) {
 		{"empty short profile", []string{"-P", "", "config", "set", "warn_deprecated", "false"}, "", "error.requires_value"},
 		{"no input", []string{"config", "profile", "set-secret", "prod", "ak", "--from-stdin"}, "", "error.empty_stdin_credential"},
 		{"line endings only", []string{"config", "profile", "set-secret", "prod", "sk", "--from-stdin"}, "\r\n\n", "error.empty_stdin_credential"},
+		{"invalid global key", []string{"config", "set", "ak", "sample\xff"}, "", "error.config_invalid_unicode"},
+		{"invalid profile name", []string{"config", "profile", "set", "\xff", "region", "new"}, "", "error.config_invalid_unicode"},
+		{"invalid region", []string{"config", "profile", "set", "prod", "region", "test\xc0"}, "", "error.config_invalid_unicode"},
+		{"invalid secret", []string{"config", "profile", "set-secret", "prod", "sk", "--from-stdin"}, "sample\xff\n", "error.config_invalid_unicode"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			path := filepath.Join(t.TempDir(), "config.json")
@@ -46,6 +120,209 @@ func TestEmptyConfigInputsPreserveSettings(t *testing.T) {
 			}
 			requireDiagnosticKey(t, err, tc.key)
 		})
+	}
+}
+
+// TestConfigEditPreservesUnicode prevents JSON decoding from silently replacing
+// invalid text with U+FFFD and merging distinct profile names.
+func TestConfigEditPreservesUnicode(t *testing.T) {
+	for name, raw := range map[string]string{
+		"invalid byte":   "{\"sk\":\"sample\xff\"}",
+		"high surrogate": `{"profiles":{"\ufffd":{"region":"safe"},"\ud800":{"region":"other"}}}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "config.json")
+			mustWrite(t, path, raw)
+			err := Run(Config{ConfigPath: path, Args: []string{"config", "set", "warn_deprecated", "false"}, Stdout: io.Discard})
+			if data, readErr := os.ReadFile(path); readErr != nil || string(data) != raw {
+				t.Errorf("malformed configuration changed, read error = %v", readErr)
+			}
+			requireDiagnosticKey(t, err, "error.config_invalid_unicode")
+		})
+	}
+	path := filepath.Join(t.TempDir(), "config.json")
+	mustWrite(t, path, `{"profiles":{"\ufffd":{"region":"原值"},"\uD83D\ude00":{"region":"\\ud800"}}}`)
+	runConfigForTest(t, path, strings.NewReader("clé\ufffd\n"), "config", "profile", "set-secret", "测试", "sk", "--from-stdin")
+	profiles := readConfigForTest(t, path).Profiles
+	if len(profiles) != 3 || profiles["\ufffd"].Region != "原值" || profiles["😀"].Region != `\ud800` || profiles["测试"].SecretKey != "clé\ufffd" {
+		t.Fatal("valid Unicode or literal backslashes did not round-trip")
+	}
+}
+
+// TestConfigPathThroughDirectoryLink keeps saves and diagnostics on the same path as reads.
+func TestConfigPathThroughDirectoryLink(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows resolves parent segments before following directory links")
+	}
+	home := t.TempDir()
+	setTestHome(t, home)
+	child := filepath.Join(home, "real", "child")
+	if err := os.MkdirAll(child, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(child, filepath.Join(home, "alias")); err != nil {
+		t.Fatal(err)
+	}
+	const suffix = "/alias/../settings/config.json"
+	path := home + suffix
+	if got := abbreviateHomePath(path); got != "~"+suffix {
+		t.Errorf("diagnostic points to %q", got)
+	}
+	save := func(region string) error {
+		return Run(Config{ConfigPath: path, Stdout: io.Discard, Args: []string{"config", "profile", "set", "prod", "region", region}})
+	}
+	if err := save("first"); err != nil {
+		t.Errorf("first save: %v", err)
+	}
+	unrelated := filepath.Join(home, "settings")
+	if _, err := os.Stat(unrelated); !os.IsNotExist(err) {
+		t.Fatalf("created an unrelated directory: %v", err)
+	}
+	mustWrite(t, unrelated, "unrelated")
+	if err := save("second"); err != nil {
+		t.Fatal(err)
+	}
+	actual := filepath.Join(home, "real", "settings", "config.json")
+	if got := readConfigForTest(t, actual).Profiles["prod"].Region; got != "second" {
+		t.Fatalf("saved region = %q", got)
+	}
+}
+
+// TestLinkedHome keeps the default configuration and plugin store in the
+// selected home even when its final directories do not exist yet.
+func TestLinkedHome(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows resolves parent segments before following directory links")
+	}
+	base := t.TempDir()
+	child := filepath.Join(base, "actual", "child")
+	if err := os.MkdirAll(child, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(child, filepath.Join(base, "link")); err != nil {
+		t.Fatal(err)
+	}
+	decoy := filepath.Join(base, "new", ".ctyun")
+	selected := filepath.Join(base, "actual", "new", ".ctyun")
+	writeVersionedBundle(t, filepath.Join(decoy, "plugins", "sample"), "sample", "0.1.0")
+	mustWrite(t, filepath.Join(decoy, "config.json"), "{}")
+	setTestHome(t, base+"/link/../new")
+	run := func(args ...string) (string, error) {
+		var out bytes.Buffer
+		err := Run(Config{Args: args, Stdout: &out, Stderr: io.Discard})
+		return out.String(), err
+	}
+	if _, err := run("config", "profile", "set", "prod", "region", "chosen"); err != nil {
+		t.Fatal(err)
+	}
+	if data, err := os.ReadFile(filepath.Join(decoy, "config.json")); err != nil || string(data) != "{}" {
+		t.Errorf("unrelated configuration changed: %s, %v", data, err)
+	}
+	if value, err := run("config", "show"); err != nil || !strings.Contains(value, "chosen") {
+		t.Errorf("stored settings: %s, %v", value, err)
+	}
+	if path, err := run("config", "path"); err != nil || abbreviateHomePath(strings.TrimSpace(path)) != "~/.ctyun/config.json" {
+		t.Errorf("configuration path: %s, %v", path, err)
+	}
+	writeVersionedBundle(t, filepath.Join(selected, "plugins", "sample"), "sample", "0.2.0")
+	if value, err := run("plugin", "list", "--output", "json"); err != nil || !strings.Contains(value, "0.2.0") {
+		t.Errorf("plugin inventory: %s, %v", value, err)
+	}
+	var out bytes.Buffer
+	if err := Run(Config{Args: []string{"plugin", "list", "--output", "json"}, PluginRoot: base + "/link/../new/.ctyun/plugins", Stdout: &out}); err != nil || !strings.Contains(out.String(), "0.2.0") {
+		t.Errorf("explicit plugin inventory: %s, %v", out.String(), err)
+	}
+	if _, err := run("plugin", "remove", "sample", "--yes"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(selected, "plugins", "sample")); !os.IsNotExist(err) {
+		t.Errorf("selected plugin still present: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(decoy, "plugins", "sample")); err != nil {
+		t.Errorf("unrelated plugin was removed: %v", err)
+	}
+}
+
+// TestBlockedHome rejects a parent traversal through a regular file before
+// either a configuration save or a plugin removal can change another directory.
+func TestBlockedHome(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows resolves parent segments before opening the path")
+	}
+	base := t.TempDir()
+	setTestHome(t, base+"/file/..")
+	mustWrite(t, filepath.Join(base, "file"), "not a directory")
+	writeVersionedBundle(t, filepath.Join(base, ".ctyun", "plugins", "sample"), "sample", "0.1.0")
+	// Give removal a separate config path so only the plugin store is inaccessible.
+	for _, args := range [][]string{
+		{"config", "set", "warn_deprecated", "false"},
+		{"--config", filepath.Join(base, "other.json"), "plugin", "remove", "sample", "--yes"},
+	} {
+		if err := Run(Config{Args: args, Stdout: io.Discard, Stderr: io.Discard}); err == nil {
+			t.Errorf("accepted inaccessible home for %q", args)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(base, ".ctyun", "config.json")); !os.IsNotExist(err) {
+		t.Errorf("unexpected configuration: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(base, ".ctyun", "plugins", "sample")); err != nil {
+		t.Errorf("unrelated plugin was removed: %v", err)
+	}
+}
+
+// TestHomePathPolicy checks which paths can be cleaned before opening them.
+// A Unix path must retain its parent segments until directory links have been resolved.
+func TestHomePathPolicy(t *testing.T) {
+	host := runtimeGOOS
+	t.Cleanup(func() { runtimeGOOS = host })
+	base := filepath.ToSlash(t.TempDir())
+	home := base + "/child/.."
+	if err := os.Mkdir(base+"/child", 0700); err != nil {
+		t.Fatal(err)
+	}
+	runtimeGOOS = "windows"
+	if got := homeStatePath(home, "config.json"); got != filepath.Join(base, ".ctyun", "config.json") {
+		t.Fatalf("Windows config path = %q", got)
+	}
+	runtimeGOOS = "linux"
+	if got := homeStatePath(home, "config.json"); got != home+"/.ctyun/config.json" {
+		t.Fatalf("Unix config path = %q", got)
+	}
+	physical, err := filepath.EvalSymlinks(filepath.FromSlash(base))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, err := pluginRoot(home + "/plugins"); err != nil || got != filepath.Join(physical, "plugins") {
+		t.Fatalf("resolved store = %q, %v", got, err)
+	}
+	blocked := base + "/absent/../plugins"
+	err = Run(Config{Args: []string{"plugin", "list"}, PluginRoot: blocked, Stdout: io.Discard, Stderr: io.Discard})
+	if !os.IsNotExist(err) {
+		t.Fatalf("missing parent traversal: %v", err)
+	}
+}
+
+// TestFirstConfigSaveCleansMovedDirectory checks that a failed save leaves no credential copy.
+func TestFirstConfigSaveCleansMovedDirectory(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows can prevent moving a directory with an open file")
+	}
+	dir := filepath.Join(t.TempDir(), "settings")
+	moved := dir + "-moved"
+	original := writeConfigAt
+	t.Cleanup(func() { writeConfigAt = original })
+	writeConfigAt = func(file *os.File, data []byte, offset int64) (int, error) {
+		if err := os.Rename(dir, moved); err != nil {
+			t.Fatal(err)
+		}
+		return original(file, data, offset)
+	}
+	err := writeConfigFile(filepath.Join(dir, "config.json"), coreconfig.Config{AccessKey: "sample"}, nil)
+	if err == nil {
+		t.Fatal("published config after its parent moved")
+	}
+	if entries, err := os.ReadDir(moved); err != nil || len(entries) != 0 {
+		t.Fatalf("abandoned config files: %v, %v", entries, err)
 	}
 }
 
@@ -128,13 +405,10 @@ func TestFirstConfigSaveWithoutExclusiveRename(t *testing.T) {
 
 // TestFirstConfigSaveTracksDanglingLinks checks that failure or retargeting preserves the selected symlink.
 func TestFirstConfigSaveTracksDanglingLinks(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("unprivileged symlink creation")
-	}
 	dir := t.TempDir()
 	link := filepath.Join(dir, "settings.json")
 	target := filepath.Join(dir, "target")
-	if err := os.Symlink(target, link); err != nil {
+	if err := os.Symlink(filepath.Base(target), link); err != nil {
 		t.Fatal(err)
 	}
 	oldWrite := writeConfigAt
@@ -143,11 +417,18 @@ func TestFirstConfigSaveTracksDanglingLinks(t *testing.T) {
 	if err := writeConfigFile(link, coreconfig.Config{}, nil); !errors.Is(err, io.ErrShortWrite) {
 		t.Fatalf("failed first save: %v", err)
 	}
-	if actual, err := os.Readlink(link); err != nil || actual != target {
+	if actual, err := os.Readlink(link); err != nil || actual != filepath.Base(target) {
 		t.Fatalf("selected link = %q, %v", actual, err)
 	}
 	if _, err := os.Stat(target); !os.IsNotExist(err) {
 		t.Fatalf("failed save published a target: %v", err)
+	}
+	mustWrite(t, target, "existing")
+	if path := newConfigTarget(link); path != link {
+		t.Fatalf("resolved an existing file for first publication: %q", path)
+	}
+	if err := os.Remove(target); err != nil {
+		t.Fatal(err)
 	}
 	other := filepath.Join(dir, "other")
 	writeConfigAt = func(file *os.File, data []byte, offset int64) (int, error) {
@@ -375,7 +656,7 @@ func TestConfigSnapshotChecksFileIdentity(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := checkConfigSnapshot(file, other, []byte("{}")); err == nil || err.Error() != errConfigChanged.Error() {
+	if _, err := checkConfigSnapshot(file, other, []byte("{}")); err == nil || err.Error() != errConfigChanged.Error() {
 		t.Fatalf("replaced config path: %v", err)
 	}
 	if err := file.Close(); err != nil {
@@ -383,7 +664,7 @@ func TestConfigSnapshotChecksFileIdentity(t *testing.T) {
 	}
 	// Windows can report an invalid handle instead of os.ErrClosed.
 	_, statErr := file.Stat()
-	if err := checkConfigSnapshot(file, path, []byte("{}")); err == nil || !errors.Is(err, errors.Unwrap(statErr)) {
+	if _, err := checkConfigSnapshot(file, path, []byte("{}")); err == nil || !errors.Is(err, errors.Unwrap(statErr)) {
 		t.Fatalf("closed config handle: %v", err)
 	}
 	err = withConfigHandleLock(file, false, func(closed *os.File) error {
@@ -392,6 +673,14 @@ func TestConfigSnapshotChecksFileIdentity(t *testing.T) {
 	})
 	if err == nil {
 		t.Fatal("locked a closed file")
+	}
+	writer, err := os.OpenFile(path, os.O_WRONLY, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, readErr := checkConfigSnapshot(writer, path, []byte("{}"))
+	if err := writer.Close(); err != nil || readErr == nil || readErr.Error() == errConfigChanged.Error() {
+		t.Fatalf("write-only snapshot: read = %v, close = %v", readErr, err)
 	}
 }
 
@@ -433,5 +722,211 @@ func TestResetKeepsChangesDuringBackup(t *testing.T) {
 	raw, err := os.ReadFile(path)
 	if err != nil || string(raw) != "{}" {
 		t.Fatalf("edited file = %q, %v", raw, err)
+	}
+}
+
+// TestResetPublishesOnlyCompleteBackups protects an independent backup made while
+// a reset is writing its copy, even if the write subsequently fails.
+func TestResetPublishesOnlyCompleteBackups(t *testing.T) {
+	for _, outcome := range []string{"success", "write failure"} {
+		t.Run(outcome, func(t *testing.T) {
+			dir := t.TempDir()
+			path := filepath.Join(dir, "config.json")
+			const original = "{\"profiles\":{}}\n"
+			mustWrite(t, path, original)
+			write := writeConfigBackup
+			t.Cleanup(func() { writeConfigBackup = write })
+			writeConfigBackup = func(file *os.File, data []byte) error {
+				if _, err := os.Lstat(path + ".bak"); !os.IsNotExist(err) {
+					t.Errorf("backup visible before the write completed: %v", err)
+				}
+				if err := write(file, data); err != nil {
+					return err
+				}
+				other := filepath.Join(dir, "other")
+				mustWrite(t, other, "independent")
+				if err := os.Rename(other, path+".bak"); err != nil {
+					t.Fatal(err)
+				}
+				if outcome == "write failure" {
+					return io.ErrShortWrite
+				}
+				return nil
+			}
+			var stdout bytes.Buffer
+			err := runConfigReset(&stdout, io.Discard, nil, []byte(original), path, globalOptions{Yes: true, Language: "en-GB"})
+			if data, readErr := os.ReadFile(path + ".bak"); readErr != nil || string(data) != "independent" {
+				t.Errorf("other writer's backup = %q, %v", data, readErr)
+			}
+			saved := path + ".bak.2"
+			if outcome == "write failure" {
+				if !errors.Is(err, io.ErrShortWrite) || stdout.Len() != 0 {
+					t.Errorf("failed reset = %v, output = %q", err, stdout.String())
+				}
+				saved = path
+			} else if err != nil || !strings.Contains(stdout.String(), "config.json.bak.2") {
+				t.Errorf("successful reset = %v, output = %q", err, stdout.String())
+			}
+			if data, readErr := os.ReadFile(saved); readErr != nil || string(data) != original {
+				t.Errorf("original contents at %q = %q, %v", saved, data, readErr)
+			}
+			if entries, readErr := os.ReadDir(dir); readErr != nil || len(entries) != 2 {
+				t.Errorf("files remaining after reset: %v, %v", entries, readErr)
+			}
+		})
+	}
+}
+
+// TestResetChecksPublication keeps the source when publishing a backup fails
+// or either name changes immediately before the source would be removed.
+func TestResetChecksPublication(t *testing.T) {
+	for _, change := range []string{"failure", "source", "backup", "truncation", "edit source", "edit backup"} {
+		t.Run(change, func(t *testing.T) {
+			dir := t.TempDir()
+			path := filepath.Join(dir, "config.json")
+			mustWrite(t, path, "{}")
+			move := moveNewConfig
+			t.Cleanup(func() { moveNewConfig = move })
+			moveNewConfig = func(from, to string) error {
+				if change == "failure" {
+					return os.ErrPermission
+				}
+				if err := move(from, to); err != nil {
+					return err
+				}
+				switch change {
+				case "truncation":
+					return os.Truncate(to, 0)
+				case "edit source", "edit backup":
+					if change == "edit source" {
+						to = path
+					}
+					mustWrite(t, to, "[]")
+					earlier := time.Unix(1700000000, 0)
+					return os.Chtimes(to, earlier, earlier)
+				}
+				other := filepath.Join(dir, "other")
+				mustWrite(t, other, "[]")
+				if change == "source" {
+					if err := os.Rename(path, filepath.Join(dir, "moved")); err != nil {
+						return err
+					}
+					to = path
+				}
+				return os.Rename(other, to)
+			}
+			var stdout bytes.Buffer
+			err := runConfigReset(&stdout, io.Discard, nil, []byte("{}"), path, globalOptions{Yes: true})
+			if change == "failure" {
+				if !errors.Is(err, os.ErrPermission) {
+					t.Errorf("publication failure = %v", err)
+				}
+			} else if cause, ok := errors.AsType[diagnostic.Error](err); !ok || cause.Key != "error.config_changed" {
+				t.Errorf("publication conflict = %v", err)
+			}
+			if stdout.Len() != 0 {
+				t.Errorf("unexpected success message: %q", stdout.String())
+			}
+			want := "{}"
+			if change == "source" || change == "edit source" {
+				want = "[]"
+			}
+			if data, readErr := os.ReadFile(path); readErr != nil || string(data) != want {
+				t.Errorf("configuration after conflict = %q, %v", data, readErr)
+			}
+		})
+	}
+}
+
+// TestResetRejectsMissingCopy checks that a lost temporary file leaves the source intact.
+func TestResetRejectsMissingCopy(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.json")
+	mustWrite(t, path, "{}")
+	write := writeConfigBackup
+	t.Cleanup(func() { writeConfigBackup = write })
+	writeConfigBackup = func(file *os.File, data []byte) error {
+		if err := write(file, data); err != nil {
+			return err
+		}
+		return os.Remove(file.Name())
+	}
+	err := runConfigReset(io.Discard, io.Discard, nil, []byte("{}"), path, globalOptions{Yes: true})
+	if cause, ok := errors.AsType[diagnostic.Error](err); !ok || cause.Key != "error.config_changed" {
+		t.Fatalf("missing backup = %v", err)
+	}
+	if data, readErr := os.ReadFile(path); readErr != nil || string(data) != "{}" {
+		t.Fatalf("configuration after lost temporary file = %q, %v", data, readErr)
+	}
+}
+
+// TestResetRejectsReplacedCopy checks that a same-size replacement remains
+// at the temporary path and is never published as the user's backup.
+func TestResetRejectsReplacedCopy(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "config.json")
+	other := filepath.Join(dir, "other")
+	mustWrite(t, path, "{}")
+	mustWrite(t, other, "[]")
+	var temporary string
+	write := writeConfigBackup
+	t.Cleanup(func() { writeConfigBackup = write })
+	writeConfigBackup = func(file *os.File, data []byte) error {
+		if err := write(file, data); err != nil {
+			return err
+		}
+		temporary = file.Name()
+		return os.Rename(other, temporary)
+	}
+	var stdout bytes.Buffer
+	err := runConfigReset(&stdout, io.Discard, nil, []byte("{}"), path, globalOptions{Yes: true})
+	if cause, ok := errors.AsType[diagnostic.Error](err); !ok || cause.Key != "error.config_changed" || stdout.Len() != 0 {
+		t.Fatalf("reset after replacement = %v, output = %q", err, stdout.String())
+	}
+	if _, err := os.Lstat(path + ".bak"); !os.IsNotExist(err) {
+		t.Errorf("published the replacement as a backup: %v", err)
+	}
+	for name, want := range map[string]string{path: "{}", temporary: "[]"} {
+		if data, err := os.ReadFile(name); err != nil || string(data) != want {
+			t.Errorf("contents of %q after conflict = %q, %v", name, data, err)
+		}
+	}
+}
+
+// TestResetChecksBackupNames checks collisions both before and during publication.
+func TestResetChecksBackupNames(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "config.json")
+	mustWrite(t, path, "{}")
+	if err := os.Mkdir(path+".bak", 0700); err != nil {
+		t.Fatal(err)
+	}
+	move := moveNewConfig
+	t.Cleanup(func() { moveNewConfig = move })
+	moveNewConfig = func(from, to string) error {
+		if to == path+".bak.2" {
+			mustWrite(t, to, "other")
+		}
+		return move(from, to)
+	}
+	if err := runConfigReset(io.Discard, io.Discard, nil, []byte("{}"), path, globalOptions{Yes: true}); err != nil {
+		t.Fatal(err)
+	}
+	for suffix, want := range map[string]string{".bak.2": "other", ".bak.3": "{}"} {
+		if data, err := os.ReadFile(path + suffix); err != nil || string(data) != want {
+			t.Errorf("backup %q = %q, %v", suffix, data, err)
+		}
+	}
+}
+
+// TestResetRejectsOversizedBackupName keeps a readable configuration when its
+// name already uses all the space available for a filename.
+func TestResetRejectsOversizedBackupName(t *testing.T) {
+	path := filepath.Join(t.TempDir(), strings.Repeat("x", 255))
+	mustWrite(t, path, "{}")
+	if err := runConfigReset(io.Discard, io.Discard, nil, []byte("{}"), path, globalOptions{Yes: true}); err == nil {
+		t.Fatal("accepted a backup name longer than the filesystem limit")
+	}
+	if data, err := os.ReadFile(path); err != nil || string(data) != "{}" {
+		t.Fatalf("configuration after failed backup = %q, %v", data, err)
 	}
 }

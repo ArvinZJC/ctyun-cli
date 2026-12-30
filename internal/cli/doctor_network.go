@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/ArvinZJC/ctyun-cli/internal/apicontract"
 	coreconfig "github.com/ArvinZJC/ctyun-cli/internal/config"
 	"github.com/ArvinZJC/ctyun-cli/internal/diagnostic"
 	"github.com/ArvinZJC/ctyun-cli/internal/distribution"
@@ -43,14 +44,18 @@ var doctorNetworkDependenciesFactory = func(transport http.RoundTripper) network
 // writeDoctorNetworkReport is a deterministic reporter seam for CLI tests.
 var writeDoctorNetworkReport = renderDoctorNetworkReport
 
-// runDoctor executes supported core diagnostics.
+// runDoctor shows group help or runs the network checks. The CLI handles
+// local checks separately so they can diagnose invalid configurations.
 func runDoctor(stdout, stderr io.Writer, args []string, installedRoot string, profile coreconfig.Profile, getenv func(string) string, transport http.RoundTripper, global globalOptions) error {
 	if len(args) == 0 {
-		_, err := printDoctorHelp(stdout, []string{"doctor"}, global.Language)
+		_, err := printCoreHelp(stdout, []string{"doctor"}, global.Language)
 		return err
 	}
 	opts, err := parseDoctorNetworkOptions(args)
 	if err != nil {
+		return err
+	}
+	if err := global.resolveTableControls(doctorNetworkColumns); err != nil {
 		return err
 	}
 	coreSource, err := distribution.ResolveSource(distribution.SourceOptions{
@@ -143,10 +148,13 @@ func parseDoctorNetworkOptions(args []string) (doctorNetworkOptions, error) {
 	return opts, nil
 }
 
-// resolveDoctorEndpointURLs loads available plugin endpoints when the selected
-// profile does not override the API endpoint.
+// resolveDoctorEndpointURLs validates the original override before the probe
+// can strip a query or fragment. Only an absent override uses plugin endpoints.
 func resolveDoctorEndpointURLs(installedRoot string, profile coreconfig.Profile) ([]string, error) {
-	if strings.TrimSpace(profile.EndpointURL) != "" {
+	if profile.EndpointURL != "" {
+		if apicontract.ParseEndpointURL(profile.EndpointURL) == nil {
+			return nil, diagnostic.New("error.invalid_profile_endpoint")
+		}
 		return doctorEndpointURLs(profile, nil), nil
 	}
 	bundles, err := loadBundles(installedRoot)

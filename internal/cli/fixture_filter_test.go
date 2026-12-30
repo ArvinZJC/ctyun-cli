@@ -17,29 +17,44 @@ func TestFixtureFilterDocumentedSpelling(t *testing.T) {
 		{Key: "date", Path: "date"}, {Key: "sample", Path: "date "}, {Key: "other", Path: " date"},
 	}}
 	parameters := []plugin.Parameter{{Name: "date", Target: "date"}}
-	padded := map[string]string{"sample": "today "}
-	if rows := filterRowsByParameters([]map[string]string{padded}, table, parameters, map[string]string{"date": "today "}); len(rows) != 1 {
+	padded := map[string]any{"date ": "today "}
+	if rows := filteredFixtureRows(t, []any{padded}, table, parameters, map[string]string{"date": "today "}); len(rows) != 1 {
 		t.Fatal("an exact value in the alternate field must also match")
 	}
 	for _, tc := range []struct {
 		name string
-		row  map[string]string
+		row  map[string]any
 		want bool
 	}{
-		{"sample", map[string]string{"sample": "today "}, true},
-		{"absent", map[string]string{}, false},
-		{"different sample", map[string]string{"sample": "yesterday "}, false},
-		{"unrelated key", map[string]string{"another": "today"}, false},
-		{"exact wins", map[string]string{"date": "yesterday", "sample": "today "}, false},
-		{"exact empty wins", map[string]string{"date": "", "sample": "today "}, false},
-		{"exact whitespace is significant", map[string]string{"date": "today "}, false},
-		{"ambiguous", map[string]string{"sample": "today ", "other": "today"}, false},
+		{"sample", map[string]any{"date ": "today "}, true},
+		{"absent", map[string]any{}, false},
+		{"different sample", map[string]any{"date ": "yesterday "}, false},
+		{"unrelated key", map[string]any{"another": "today"}, false},
+		{"exact wins", map[string]any{"date": "yesterday", "date ": "today "}, false},
+		{"exact empty wins", map[string]any{"date": "", "date ": "today "}, false},
+		{"exact whitespace is significant", map[string]any{"date": "today "}, false},
+		{"ambiguous", map[string]any{"date ": "today ", " date": "today"}, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got := filterRowsByParameters([]map[string]string{tc.row}, table, parameters, map[string]string{"date": "today"})
+			got := filteredFixtureRows(t, []any{tc.row}, table, parameters, map[string]string{"date": "today"})
 			if (len(got) == 1) != tc.want {
 				t.Fatalf("matched %t, want %t", len(got) == 1, tc.want)
 			}
 		})
 	}
+}
+
+// filteredFixtureRows passes decoded fixture rows through the command's projection and filters.
+func filteredFixtureRows(t *testing.T, rows []any, table plugin.Table, parameters []plugin.Parameter, values map[string]string) []map[string]string {
+	t.Helper()
+	table.RowPath = "items"
+	filters, err := newFixtureFilters(table, parameters, values, "en-GB")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := rowsFromPayload(map[string]any{"items": rows}, table, filters...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return got
 }

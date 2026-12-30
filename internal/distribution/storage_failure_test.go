@@ -10,10 +10,82 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"testing/iotest"
+
+	"github.com/ArvinZJC/ctyun-cli/internal/staging"
 )
+
+// replaceOnClose changes the temporary path as a response finishes.
+type replaceOnClose struct {
+	io.Reader
+	finish func() error
+}
+
+// Close runs the filesystem change before DownloadArtifact hands the path to its caller.
+func (body replaceOnClose) Close() error {
+	return body.finish()
+}
+
+// TestDownloadKeepsReplacements checks that cleanup owns only the downloaded
+// archive, including when the HTTP body reports a late failure.
+func TestDownloadKeepsReplacements(t *testing.T) {
+	for _, phase := range []string{"response", "response failure", "cleanup"} {
+		t.Run(phase, func(t *testing.T) {
+			dir := t.TempDir()
+			for _, key := range []string{"TMPDIR", "TMP", "SystemTemp"} {
+				t.Setenv(key, dir)
+			}
+			var name string
+			replace := func() {
+				other := filepath.Join(dir, "other")
+				if err := os.WriteFile(other, []byte("unrelated"), 0600); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.Rename(other, name); err != nil {
+					t.Fatal(err)
+				}
+			}
+			body := replaceOnClose{Reader: strings.NewReader("archive"), finish: func() error {
+				files, err := os.ReadDir(dir)
+				if err != nil || len(files) != 1 {
+					t.Fatalf("temporary files = %v, %v", files, err)
+				}
+				name = filepath.Join(dir, files[0].Name())
+				if phase != "cleanup" {
+					replace()
+				}
+				if phase == "response failure" {
+					return io.ErrUnexpectedEOF
+				}
+				return nil
+			}}
+			path, cleanup, err := DownloadArtifact("https://example.test/plugin.tar.gz?token=example", roundTripFunc(func(*http.Request) (*http.Response, error) {
+				return responseWithBody(http.StatusOK, body), nil
+			}))
+			if phase == "cleanup" {
+				if err != nil || filepath.Clean(path) != name {
+					t.Fatalf("download = %q, %v", path, err)
+				}
+				replace()
+			} else if err == nil || path != "" || phase == "response failure" && !errors.Is(err, io.ErrUnexpectedEOF) {
+				t.Errorf("unexpected download result = %q, %v", path, err)
+			} else if phase == "response" {
+				var changed diagnosticError
+				if !errors.As(err, &changed) || changed.MessageKey() != "error.download_changed" ||
+					len(changed.MessageArgs()) != 1 || changed.MessageArgs()[0] != "plugin.tar.gz" {
+					t.Errorf("expected a diagnostic naming the archive without the URL query, got %#v", err)
+				}
+			}
+			cleanup()
+			if data, readErr := os.ReadFile(name); readErr != nil || string(data) != "unrelated" {
+				t.Errorf("replacement after cleanup = %q, %v", data, readErr)
+			}
+		})
+	}
+}
 
 // failingArtifact retains a real file while failing selected persistence operations.
 type failingArtifact struct {
@@ -30,7 +102,7 @@ func TestDownloadPartialResponse(t *testing.T) {
 	writeFailure := errors.New("disk full")
 	var staged *failingArtifact
 	createArtifactFile = func() (artifactFile, error) {
-		file, err := os.CreateTemp(t.TempDir(), "partial-*")
+		file, err := staging.Create(t.TempDir(), "partial-", "")
 		if err != nil {
 			return nil, err
 		}
@@ -67,7 +139,7 @@ func TestDownloadResponseFailureRemovesStaging(t *testing.T) {
 			dir := t.TempDir()
 			original := createArtifactFile
 			t.Cleanup(func() { createArtifactFile = original })
-			createArtifactFile = func() (artifactFile, error) { return os.CreateTemp(dir, "partial-*") }
+			createArtifactFile = func() (artifactFile, error) { return staging.Create(dir, "partial-", "") }
 			path, cleanup, err := DownloadArtifact("https://example.test/archive", roundTripFunc(func(*http.Request) (*http.Response, error) {
 				return responseWithBody(http.StatusOK, test.body), nil
 			}))
@@ -112,7 +184,7 @@ func TestDownloadStorageFailures(t *testing.T) {
 				if stage == "create" {
 					return nil, failure
 				}
-				temporary, err := os.CreateTemp(t.TempDir(), "artifact-*")
+				temporary, err := staging.Create(t.TempDir(), "artifact-", "")
 				if err != nil {
 					return nil, err
 				}

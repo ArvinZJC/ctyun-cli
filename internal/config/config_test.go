@@ -8,8 +8,12 @@ package config
 import (
 	"fmt"
 	"testing"
+
+	"github.com/ArvinZJC/ctyun-cli/internal/jsonvalue"
 )
 
+// TestResolveCredentialsUsesOfficialEnvNames checks that CTYUN_AK and CTYUN_SK
+// supply both keys and leave UsesConfig false.
 func TestResolveCredentialsUsesOfficialEnvNames(t *testing.T) {
 	env := map[string]string{
 		"CTYUN_AK": "ak-test",
@@ -34,6 +38,8 @@ func TestResolveCredentialsUsesOfficialEnvNames(t *testing.T) {
 	}
 }
 
+// TestResolveCredentialsRejectsMissingValues requires an error when neither source provides
+// signing credentials.
 func TestResolveCredentialsRejectsMissingValues(t *testing.T) {
 	_, err := ResolveCredentials(func(string) string { return "" }, Profile{})
 	if err == nil {
@@ -41,6 +47,8 @@ func TestResolveCredentialsRejectsMissingValues(t *testing.T) {
 	}
 }
 
+// TestResolveCredentialsFallsBackToProfileConfig checks the source of both saved keys when
+// the environment is empty.
 func TestResolveCredentialsFallsBackToProfileConfig(t *testing.T) {
 	profile := Profile{AccessKey: "profile-ak", SecretKey: "profile-sk"}
 
@@ -57,6 +65,8 @@ func TestResolveCredentialsFallsBackToProfileConfig(t *testing.T) {
 	}
 }
 
+// TestResolveCredentialsUsesEnvironmentBeforeConfigFallbacks verifies that a complete
+// environment pair leaves both stored keys unused.
 func TestResolveCredentialsUsesEnvironmentBeforeConfigFallbacks(t *testing.T) {
 	env := map[string]string{
 		"CTYUN_AK": "env-ak",
@@ -77,6 +87,8 @@ func TestResolveCredentialsUsesEnvironmentBeforeConfigFallbacks(t *testing.T) {
 	}
 }
 
+// TestResolveCredentialsAllowsMixedEnvironmentAndConfigFallbacks checks that a stored SK
+// still counts as configuration use when the environment supplies the AK.
 func TestResolveCredentialsAllowsMixedEnvironmentAndConfigFallbacks(t *testing.T) {
 	env := map[string]string{"CTYUN_AK": "env-ak"}
 	profile := Profile{AccessKey: "profile-ak", SecretKey: "profile-sk"}
@@ -94,12 +106,16 @@ func TestResolveCredentialsAllowsMixedEnvironmentAndConfigFallbacks(t *testing.T
 	}
 }
 
+// TestConfigCredentialWarningDefaultsToEnabled covers a profile with no warning preference or
+// environment override.
 func TestConfigCredentialWarningDefaultsToEnabled(t *testing.T) {
 	if !ShouldWarnConfigCredentials(func(string) string { return "" }, Profile{}) {
 		t.Fatal("ShouldWarnConfigCredentials returned false by default")
 	}
 }
 
+// TestConfigCredentialWarningCanBeDisabledByEnv checks the documented
+// CTYUN_WARN_CONFIG_CREDENTIALS=0 setting.
 func TestConfigCredentialWarningCanBeDisabledByEnv(t *testing.T) {
 	if ShouldWarnConfigCredentials(func(key string) string {
 		if key == "CTYUN_WARN_CONFIG_CREDENTIALS" {
@@ -111,6 +127,7 @@ func TestConfigCredentialWarningCanBeDisabledByEnv(t *testing.T) {
 	}
 }
 
+// TestConfigCredentialWarningCanBeEnabledByEnv checks that "yes" overrides a stored opt-out.
 func TestConfigCredentialWarningCanBeEnabledByEnv(t *testing.T) {
 	disabled := false
 	if !ShouldWarnConfigCredentials(func(key string) string {
@@ -123,6 +140,8 @@ func TestConfigCredentialWarningCanBeEnabledByEnv(t *testing.T) {
 	}
 }
 
+// TestConfigCredentialWarningFallsBackOnInvalidEnvValue ensures a misspelt override cannot
+// silence the default warning.
 func TestConfigCredentialWarningFallsBackOnInvalidEnvValue(t *testing.T) {
 	if !ShouldWarnConfigCredentials(func(key string) string {
 		if key == "CTYUN_WARN_CONFIG_CREDENTIALS" {
@@ -134,6 +153,8 @@ func TestConfigCredentialWarningFallsBackOnInvalidEnvValue(t *testing.T) {
 	}
 }
 
+// TestConfigCredentialWarningCanBeDisabledByConfig distinguishes a stored false value from an
+// unset preference.
 func TestConfigCredentialWarningCanBeDisabledByConfig(t *testing.T) {
 	disabled := false
 	if ShouldWarnConfigCredentials(func(string) string { return "" }, Profile{WarnConfigCredentials: &disabled}) {
@@ -141,12 +162,14 @@ func TestConfigCredentialWarningCanBeDisabledByConfig(t *testing.T) {
 	}
 }
 
+// TestDeprecatedWarningDefaultsToEnabled covers a fresh profile with no overrides.
 func TestDeprecatedWarningDefaultsToEnabled(t *testing.T) {
 	if !ShouldWarnDeprecated(func(string) string { return "" }, Profile{}) {
 		t.Fatal("ShouldWarnDeprecated returned false by default")
 	}
 }
 
+// TestDeprecatedWarningCanBeDisabledByEnv checks the effect of CTYUN_WARN_DEPRECATED=0.
 func TestDeprecatedWarningCanBeDisabledByEnv(t *testing.T) {
 	if ShouldWarnDeprecated(func(key string) string {
 		if key == "CTYUN_WARN_DEPRECATED" {
@@ -158,6 +181,8 @@ func TestDeprecatedWarningCanBeDisabledByEnv(t *testing.T) {
 	}
 }
 
+// TestDeprecatedWarningCanBeEnabledByEnv checks that the process can request notices even if
+// the profile suppresses them.
 func TestDeprecatedWarningCanBeEnabledByEnv(t *testing.T) {
 	disabled := false
 	if !ShouldWarnDeprecated(func(key string) string {
@@ -170,6 +195,8 @@ func TestDeprecatedWarningCanBeEnabledByEnv(t *testing.T) {
 	}
 }
 
+// TestDeprecatedWarningFallsBackOnInvalidEnvValue covers an unrecognised value of
+// CTYUN_WARN_DEPRECATED.
 func TestDeprecatedWarningFallsBackOnInvalidEnvValue(t *testing.T) {
 	if !ShouldWarnDeprecated(func(key string) string {
 		if key == "CTYUN_WARN_DEPRECATED" {
@@ -181,6 +208,8 @@ func TestDeprecatedWarningFallsBackOnInvalidEnvValue(t *testing.T) {
 	}
 }
 
+// TestDeprecatedWarningCanBeDisabledByConfig checks the profile setting when the environment
+// supplies no override.
 func TestDeprecatedWarningCanBeDisabledByConfig(t *testing.T) {
 	disabled := false
 	if ShouldWarnDeprecated(func(string) string { return "" }, Profile{WarnDeprecated: &disabled}) {
@@ -188,7 +217,9 @@ func TestDeprecatedWarningCanBeDisabledByConfig(t *testing.T) {
 	}
 }
 
-func TestLoadConfigReadsProfilesWithoutSecrets(t *testing.T) {
+// TestLoadConfigReadsProfileWithCredentials checks that the active profile retains its AK and
+// SK alongside the endpoint, region, language and timeout.
+func TestLoadConfigReadsProfileWithCredentials(t *testing.T) {
 	raw := []byte(`{
   "active_profile": "prod",
   "profiles": {
@@ -232,6 +263,8 @@ func TestLoadConfigReadsProfilesWithoutSecrets(t *testing.T) {
 	}
 }
 
+// TestApplyProfileDefaultsUsesGlobalCredentialFallbacks checks inheritance of both keys and
+// both warning preferences.
 func TestApplyProfileDefaultsUsesGlobalCredentialFallbacks(t *testing.T) {
 	disabled := false
 	cfg := Config{
@@ -263,6 +296,8 @@ func TestApplyProfileDefaultsUsesGlobalCredentialFallbacks(t *testing.T) {
 	}
 }
 
+// TestApplyProfileDefaultsKeepsProfileCredentialSettings checks that explicit profile choices
+// survive conflicting global defaults.
 func TestApplyProfileDefaultsKeepsProfileCredentialSettings(t *testing.T) {
 	enabled := true
 	disabled := false
@@ -290,6 +325,7 @@ func TestApplyProfileDefaultsKeepsProfileCredentialSettings(t *testing.T) {
 	}
 }
 
+// TestLoadConfigReadsTopLevelCredentialFallbacks covers a global key pair with no profiles.
 func TestLoadConfigReadsTopLevelCredentialFallbacks(t *testing.T) {
 	cfg, err := Load([]byte(`{"ak":"global-ak","sk":"global-sk"}`))
 	if err != nil {
@@ -301,6 +337,8 @@ func TestLoadConfigReadsTopLevelCredentialFallbacks(t *testing.T) {
 	}
 }
 
+// TestActiveProfileAllowsSingleProfileWithoutName checks automatic selection when
+// active_profile is absent.
 func TestActiveProfileAllowsSingleProfileWithoutName(t *testing.T) {
 	cfg, err := Load([]byte(`{
   "profiles": {
@@ -320,6 +358,8 @@ func TestActiveProfileAllowsSingleProfileWithoutName(t *testing.T) {
 	}
 }
 
+// TestActiveProfileRejectsMultipleProfilesWithoutName prevents map iteration order from
+// choosing the target region.
 func TestActiveProfileRejectsMultipleProfilesWithoutName(t *testing.T) {
 	cfg, err := Load([]byte(`{
   "profiles": {
@@ -337,6 +377,31 @@ func TestActiveProfileRejectsMultipleProfilesWithoutName(t *testing.T) {
 	}
 }
 
+// TestLoadConfigUnicode checks the surrogate boundaries and distinguishes
+// literal backslashes from the start of an escaped UTF-16 code unit.
+func TestLoadConfigUnicode(t *testing.T) {
+	for _, raw := range []string{
+		"{\"sk\":\"\xff\"}",
+		`{"sk":"\ud800"}`,
+		`{"sk":"\uDC00"}`,
+		`{"sk":"\uDFFF\uD800"}`,
+		`{"sk":"\ud83d \ude00"}`,
+		`{"sk":"\\\ud800\u0041"}`,
+		`{"sk":"\uD800\uD800\uDC00"}`,
+	} {
+		if _, err := Load([]byte(raw)); err == nil {
+			t.Errorf("accepted lossy conversion of %q", raw)
+		}
+	}
+	const raw = `{"ak":"\ud7ff\uD800\udc00\udbff\uDFFF\uE000","sk":"\\ud800\\\uFFFD"}`
+	cfg, err := Load([]byte(raw))
+	if err != nil || cfg.AccessKey != "\ud7ff\U00010000\U0010ffff\ue000" || cfg.SecretKey != "\\ud800\\\ufffd" {
+		t.Fatalf("Unicode boundary or literal escape changed, error = %v", err)
+	}
+}
+
+// TestLoadConfigRejectsUnsupportedPersistedSecrets checks that an unknown secret_token field
+// cannot pass as harmless metadata.
 func TestLoadConfigRejectsUnsupportedPersistedSecrets(t *testing.T) {
 	raw := []byte(`{
   "active_profile": "prod",
@@ -354,8 +419,11 @@ func TestLoadConfigRejectsUnsupportedPersistedSecrets(t *testing.T) {
 	}
 }
 
+// TestLoadConfigRejectsNestedAndArraySecrets checks unsupported credentials
+// even when an unrelated metadata field contains a number outside float64.
 func TestLoadConfigRejectsNestedAndArraySecrets(t *testing.T) {
 	cases := []string{
+		`{"metadata":[1e400,{"secret_token":"bad"}]}`,
 		`{"profiles":{"prod":{"metadata":{"secret_token":"bad"}}}}`,
 		`{"profiles":{"prod":{"values":[{"secret_key":"bad"}]}}}`,
 		`{"profiles":{"prod":{"credentials":[{"access_key":"bad"}]}}}`,
@@ -369,12 +437,14 @@ func TestLoadConfigRejectsNestedAndArraySecrets(t *testing.T) {
 	}
 }
 
+// TestLoadConfigAllowsArraysWithoutSecrets permits extra metadata, including
+// JSON numbers that do not fit in a floating-point value.
 func TestLoadConfigAllowsArraysWithoutSecrets(t *testing.T) {
 	raw := []byte(`{
   "profiles": {
     "prod": {
       "metadata": [
-        {"name": "public"},
+        {"name": "public", "measurement": 1e400},
         "plain-value"
       ]
     }
@@ -385,6 +455,66 @@ func TestLoadConfigAllowsArraysWithoutSecrets(t *testing.T) {
 	}
 }
 
+// TestMarshalUpdateKeepsMetadataInItsOwnScope covers old spelling variants,
+// case-sensitive profile names and fields recognised only in another scope.
+func TestMarshalUpdateKeepsMetadataInItsOwnScope(t *testing.T) {
+	const previous = `{
+		"region": "global note",
+		"Profiles": {
+			"prod": {"owner": "old"},
+			"Prod": {"LANGUAGE": "en-US", "active_profile": null}
+		},
+		"profiles": {"qa": {"region": "west"}}
+	}`
+	cfg := Config{Profiles: map[string]Profile{
+		"Prod": {Region: "east"},
+		"qa":   {Region: "north"},
+	}}
+	data, err := cfg.MarshalUpdate([]byte(previous))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := jsonvalue.Decode(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, err := jsonvalue.Decode([]byte(`{
+		"region": "global note",
+		"profiles": {
+			"Prod": {"region": "east", "active_profile": null},
+			"qa": {"region": "north"}
+		}
+	}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !jsonvalue.Equal(got, want) {
+		t.Errorf("unexpected saved fields:\n%s", data)
+	}
+}
+
+// TestMarshalUpdateWithoutMetadata checks the normal file format and
+// rejects malformed input instead of treating it as an empty configuration.
+func TestMarshalUpdateWithoutMetadata(t *testing.T) {
+	cfg := Config{Profiles: map[string]Profile{"work": {Region: "west"}}}
+	for _, raw := range []string{"", `{"profiles":{"work":{"region":"east"}}}`} {
+		data, err := cfg.MarshalUpdate([]byte(raw))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if loaded, err := Load(data); err != nil || loaded.Profiles["work"].Region != "west" {
+			t.Errorf("updated configuration = %s, reload error = %v", data, err)
+		}
+	}
+	for _, raw := range []string{`{`, `{"profiles":{"work":false}}`} {
+		if data, err := cfg.MarshalUpdate([]byte(raw)); err == nil || data != nil {
+			t.Errorf("replaced invalid input %s with %s, error = %v", raw, data, err)
+		}
+	}
+}
+
+// TestLoadConfigMalformedJSONReportsParseError rejects a document truncated before the
+// profile map.
 func TestLoadConfigMalformedJSONReportsParseError(t *testing.T) {
 	_, err := Load([]byte(`{"profiles":`))
 	if err == nil {
@@ -392,6 +522,8 @@ func TestLoadConfigMalformedJSONReportsParseError(t *testing.T) {
 	}
 }
 
+// TestActiveProfileReturnsFalseForUnknownConfiguredName prevents an invalid active_profile
+// from selecting the sole remaining profile.
 func TestActiveProfileReturnsFalseForUnknownConfiguredName(t *testing.T) {
 	cfg, err := Load([]byte(`{
   "active_profile": "missing",
@@ -408,6 +540,8 @@ func TestActiveProfileReturnsFalseForUnknownConfiguredName(t *testing.T) {
 	}
 }
 
+// TestLoadConfigInitializesMissingProfiles checks that an empty JSON object yields a writable
+// map with no active profile.
 func TestLoadConfigInitializesMissingProfiles(t *testing.T) {
 	cfg, err := Load([]byte(`{}`))
 	if err != nil {
@@ -423,13 +557,13 @@ func TestLoadConfigInitializesMissingProfiles(t *testing.T) {
 
 // TestCredentialSpellingInProfileNames distinguishes arbitrary names from secret-bearing settings in those profiles.
 func TestCredentialSpellingInProfileNames(t *testing.T) {
-	for _, name := range []string{"ak", "sk", "access_key", "secrets-team", "secretariat"} {
-		raw := []byte(fmt.Sprintf(`{"profiles":{%q:{"region":"selected","ak":"sample","sk":"placeholder"}}}`, name))
+	for _, name := range []string{"ak", "sk", "s_k", "access_key", "secrets-team", "secretariat"} {
+		raw := []byte(fmt.Sprintf(`{"profiles":{%q:{"region":"selected","AK":"sample","sk":"placeholder"}}}`, name))
 		cfg, err := Load(raw)
 		if err != nil {
 			t.Fatalf("load profile %q: %v", name, err)
 		}
-		if cfg.Profiles[name].Region != "selected" {
+		if cfg.Profiles[name].Region != "selected" || cfg.Profiles[name].AccessKey != "sample" {
 			t.Errorf("profile %q: %v", name, cfg.Profiles[name])
 		}
 		_, err = Load([]byte(fmt.Sprintf(`{"profiles":{%q:{"region":"selected","nested":{"secret_key":"sample"}}}}`, name)))

@@ -236,6 +236,10 @@ func TestPluginReinstallUsageErrors(t *testing.T) {
 
 // TestPluginLintValidatesBundle reports successful validation of a synthetic bundle.
 func TestPluginLintValidatesBundle(t *testing.T) {
+	missing := filepath.Join(t.TempDir(), "missing")
+	if err := Run(Config{Args: []string{"plugin", "lint", missing}, Stdout: io.Discard}); !os.IsNotExist(err) {
+		t.Fatalf("missing bundle: %v", err)
+	}
 	bundleDir := testBundleDir(t)
 
 	var stdout bytes.Buffer

@@ -37,6 +37,11 @@ func TestNativeRequestRouting(t *testing.T) {
 
 // TestNativeEndpointRejection rejects endpoint paths and ambiguous host inputs before signing.
 func TestNativeEndpointRejection(t *testing.T) {
+	for _, style := range []string{"path", "virtual"} {
+		if route, _, err := nativeURL("https://:443", NativeRequest{Addressing: style, Bucket: "test-bucket"}); err == nil {
+			t.Errorf("routed %s request to %q without a storage host", style, route)
+		}
+	}
 	for _, endpoint := range []string{"http://storage.example", "https://u:p@storage.example", "https://storage.example/path", "https://storage.example?x=y", "https://storage.example#fragment"} {
 		_, err := BuildRequest(RequestSpec{BaseURL: endpoint, Path: "/", Native: &NativeRequest{Addressing: "path"}})
 		if err == nil {

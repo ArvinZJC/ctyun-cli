@@ -13,6 +13,107 @@ import (
 	"github.com/ArvinZJC/ctyun-cli/internal/plugin"
 )
 
+// TestWorkspaceRejectsMisplacedEvidence ensures a valid catalogue copied into
+// another product's directory cannot replace that product or its baseline.
+func TestWorkspaceRejectsMisplacedEvidence(t *testing.T) {
+	workspace := Workspace{Root: t.TempDir()}
+	writeCatalogAndGenerateDraft(t, workspace, "ecs", loadCatalogFixture(t))
+	if err := os.Rename(workspace.ProductPath("ecs"), workspace.ProductPath("region")); err != nil {
+		t.Fatal(err)
+	}
+	target := filepath.Join(workspace.Root, "plugins", "region")
+	if err := workspace.PromoteDraft("region", target); err == nil {
+		t.Error("promoted an ECS bundle as Region")
+	}
+	if _, err := os.Stat(target); !os.IsNotExist(err) {
+		t.Error("failed promotion wrote a plugin")
+	}
+	if err := workspace.GenerateDraft("region"); err == nil {
+		t.Error("generated a Region draft from ECS evidence")
+	}
+	if _, err := workspace.readTrackedCatalogs(); err == nil {
+		t.Error("accepted a misfiled recommendation owner")
+	}
+	if err := os.Rename(workspace.ProductPath("region", "source.json"), workspace.ProductPath("region", "baseline.json")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := workspace.ReadBaseline("region"); err == nil {
+		t.Error("accepted an ECS baseline for Region")
+	}
+}
+
+// TestCatalogueRejectsDuplicateRequestFields protects bindings that would be
+// overwritten in an API map or collapsed by HTTP header canonicalisation.
+func TestCatalogueRejectsDuplicateRequestFields(t *testing.T) {
+	op := loadCatalogFixture(t).Operations[0]
+	for _, tc := range []struct {
+		first, second, name string
+		valid               bool
+	}{
+		{"body", "body", "route", false},
+		{"query", "query", "route", false},
+		{"header", "header", "Route", false},
+		{"body", "query", "route", true},
+		{"query", "query", "Route", true},
+	} {
+		op.Parameters = []Parameter{
+			{Name: "route", Location: tc.first, Type: "string", Constant: "one"},
+			{Name: tc.name, Location: tc.second, Type: "string", Constant: "two"},
+		}
+		if err := op.Validate(); (err == nil) != tc.valid {
+			t.Errorf("%s.route and %s.%s: %v", tc.first, tc.second, tc.name, err)
+		}
+	}
+}
+
+// TestHarvestRejectsTrailingData protects the accepted source when an import
+// contains concatenated catalogues or a damaged suffix.
+func TestHarvestRejectsTrailingData(t *testing.T) {
+	workspace := Workspace{Root: t.TempDir()}
+	source := workspace.ProductPath("ecs", "source.json")
+	original := loadCatalogFixture(t)
+	original.Product.SourceRevision = "previous"
+	if err := workspace.WriteCatalog(source, original); err != nil {
+		t.Fatal(err)
+	}
+	input := filepath.Join(workspace.Root, "input.json")
+	for _, suffix := range []string{"\n{}", "\n!"} {
+		if err := os.WriteFile(input, append(catalogFixtureJSON(t), suffix...), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := workspace.HarvestFromFile("ecs", input); err == nil {
+			t.Errorf("harvest accepted trailing data %q", suffix)
+		}
+		stored, err := workspace.ReadSource("ecs")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if stored.Product.SourceRevision != "previous" {
+			t.Fatalf("invalid import changed stored revision to %q", stored.Product.SourceRevision)
+		}
+	}
+}
+
+// TestReviewRejectsConcatenatedFixture checks the entire file that promotion
+// would ship, including data after a valid captured response.
+func TestReviewRejectsConcatenatedFixture(t *testing.T) {
+	workspace := Workspace{Root: t.TempDir()}
+	source := loadCatalogFixture(t)
+	writeCatalogAndGenerateDraft(t, workspace, "ecs", source)
+	op := source.Operations[0]
+	path := workspace.ProductPath("ecs", "draft", fixturePath(op))
+	if err := os.WriteFile(path, append(op.ExampleResponse, '\n', '{', '}'), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	report, err := workspace.ReviewDraft("ecs")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if report.Ready {
+		t.Fatal("review accepted a fixture that cannot be decoded offline")
+	}
+}
+
 // TestWriteDiffRejectsUnreadableBaseline prevents malformed or unreadable accepted
 // evidence from being silently reported as a first-time catalog.
 func TestWriteDiffRejectsUnreadableBaseline(t *testing.T) {

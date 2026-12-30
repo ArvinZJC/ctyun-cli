@@ -12,6 +12,32 @@ import (
 	"github.com/ArvinZJC/ctyun-cli/internal/plugin"
 )
 
+// TestNumericRequirementDiagnostics reports the matched rule value without
+// copying whitespace from numeric input or rewriting the request parameter.
+func TestNumericRequirementDiagnostics(t *testing.T) {
+	command := plugin.Command{
+		Parameters: []plugin.Parameter{
+			{Name: "mode", Flag: "mode", Target: "mode", ValueType: plugin.ParameterValueInteger},
+			{Name: "start", Flag: "start", Target: "start"},
+		},
+		ConditionalRequirements: []plugin.ConditionalRequirement{{
+			When:     plugin.ParameterCondition{Parameter: "mode", In: []string{"2", "1"}},
+			Required: []string{"start"},
+		}},
+	}
+	args := []string{"--mode", "\t1\n"}
+	if _, err := parseCommandParameters(command, args, "en-GB"); err == nil || err.Error() != "requires --start when --mode is 1" {
+		t.Errorf("unexpected requirement error: %v", err)
+	}
+	inputs, err := parseCommandParameters(command, append(args, "--start", "today"), "en-GB")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := inputs.values["mode"]; got != args[1] {
+		t.Errorf("request input changed to %q", got)
+	}
+}
+
 // TestConditionalRequirementsUseOmittedAPIDefault verifies that an omitted
 // selector activates its default branch without populating request input.
 func TestConditionalRequirementsUseOmittedAPIDefault(t *testing.T) {
@@ -34,12 +60,12 @@ func TestConditionalRequirementsUseOmittedAPIDefault(t *testing.T) {
 		if _, err := parseCommandParameters(command, []string{"--recycle", "true"}, "en-US"); err != nil {
 			t.Errorf("anyOf=%t explicit true did not override default: %v", anyOf, err)
 		}
-		values, err := parseCommandParameters(command, []string{"--backup", "backup-1"}, "en-US")
+		inputs, err := parseCommandParameters(command, []string{"--backup", "backup-1"}, "en-US")
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, exists := values["recycle"]; exists {
-			t.Errorf("default was injected into parsed request inputs: %#v", values)
+		if _, exists := inputs.values["recycle"]; exists {
+			t.Errorf("default was injected into parsed request inputs: %#v", inputs.values)
 		}
 	}
 }

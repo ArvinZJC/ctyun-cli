@@ -19,9 +19,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/ArvinZJC/ctyun-cli/internal/diagnostic"
 	"github.com/ArvinZJC/ctyun-cli/internal/distribution"
 )
 
+// TestRunVerifiesSignedSourcesAndCTyunReachability checks that concurrent
+// probes produce serial progress events and one row per mirror or endpoint.
 func TestRunVerifiesSignedSourcesAndCTyunReachability(t *testing.T) {
 	plan, dependencies := signedTestPlan(t, nil)
 	var progressIDs []string
@@ -67,6 +70,8 @@ func TestRunVerifiesSignedSourcesAndCTyunReachability(t *testing.T) {
 	}
 }
 
+// TestRunFoldsMissingPublicKeyIntoVisibleSourceResults checks that the lack of a
+// trusted key prevents both mirrors from being treated as usable alternatives.
 func TestRunFoldsMissingPublicKeyIntoVisibleSourceResults(t *testing.T) {
 	plan, dependencies := signedTestPlan(t, nil)
 	plan.PublicKey = ""
@@ -87,6 +92,40 @@ func TestRunFoldsMissingPublicKeyIntoVisibleSourceResults(t *testing.T) {
 	}
 }
 
+// TestRunInterruptedBeforeCapability checks the interval after mirror checks
+// finish but before the runner has recorded their aggregate result.
+func TestRunInterruptedBeforeCapability(t *testing.T) {
+	stop := errors.New("progress stopped")
+	for _, test := range []struct {
+		name     string
+		fallback bool
+		want     Counts
+	}{
+		{"both unavailable", false, Counts{Passed: 1, Failed: 2}},
+		{"fallback available", true, Counts{Passed: 2, Warning: 1}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			plan, dependencies := signedTestPlan(t, func(req *http.Request) error {
+				if req.URL.Host == "github.example.test" || !test.fallback && req.URL.Host == "gitee.example.test" {
+					return errors.New("mirror unavailable")
+				}
+				return nil
+			})
+			report, err := Run(t.Context(), plan, time.Second, dependencies, func(progress Progress) error {
+				if progress.Check.Kind == CheckVerification && progress.Check.SourceName == "gitee" {
+					return stop
+				}
+				return nil
+			})
+			if !errors.Is(err, stop) || report.Counts != test.want {
+				t.Fatalf("partial counts = %+v, error = %v, want %+v and observer error", report.Counts, err, test.want)
+			}
+		})
+	}
+}
+
+// TestRunShowsOneVisibleResultPerUniqueCTyunOrigin checks that multiple paths
+// on one origin share a result without changing the order of the other origins.
 func TestRunShowsOneVisibleResultPerUniqueCTyunOrigin(t *testing.T) {
 	basePlan, dependencies := signedTestPlan(t, nil)
 	plan, err := Build(Input{
@@ -115,6 +154,8 @@ func TestRunShowsOneVisibleResultPerUniqueCTyunOrigin(t *testing.T) {
 	}
 }
 
+// TestRunTreatsWorkingFallbackAsWarning keeps a failed primary visible when
+// the fallback verifies the same index.
 func TestRunTreatsWorkingFallbackAsWarning(t *testing.T) {
 	plan, dependencies := signedTestPlan(t, func(req *http.Request) error {
 		if req.URL.Host == "github.example.test" {
@@ -131,6 +172,8 @@ func TestRunTreatsWorkingFallbackAsWarning(t *testing.T) {
 	}
 }
 
+// TestRunFailsCapabilityWhenEveryMirrorFails distinguishes an unavailable
+// source from a successful check of the independent API endpoint.
 func TestRunFailsCapabilityWhenEveryMirrorFails(t *testing.T) {
 	plan, dependencies := signedTestPlan(t, func(req *http.Request) error {
 		if strings.Contains(req.URL.Host, "example.test") && req.URL.Host != "ctapi.example.test" {
@@ -147,6 +190,8 @@ func TestRunFailsCapabilityWhenEveryMirrorFails(t *testing.T) {
 	}
 }
 
+// TestRunUsesProxyRouteWithoutResolvingDestination ensures only the shared
+// proxy needs to be resolvable by the client.
 func TestRunUsesProxyRouteWithoutResolvingDestination(t *testing.T) {
 	proxyURL, err := url.Parse("https://proxy.example.test:8443")
 	if err != nil {
@@ -182,11 +227,17 @@ func TestRunUsesProxyRouteWithoutResolvingDestination(t *testing.T) {
 	}
 }
 
+// TestRunPropagatesObserverErrorAndCancellation distinguishes an interrupted
+// report from one where the probes themselves were cancelled.
 func TestRunPropagatesObserverErrorAndCancellation(t *testing.T) {
 	plan, dependencies := signedTestPlan(t, nil)
 	want := errors.New("progress writer")
-	if _, err := Run(context.Background(), plan, time.Second, dependencies, func(Progress) error { return want }); !errors.Is(err, want) {
+	partial, err := Run(context.Background(), plan, time.Second, dependencies, func(Progress) error { return want })
+	if !errors.Is(err, want) {
 		t.Fatalf("observer error = %v, want %v", err, want)
+	}
+	if len(partial.Results) != 0 || partial.Counts != (Counts{}) {
+		t.Fatalf("no terminal checks had completed when progress stopped, got %+v", partial.Counts)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
@@ -199,6 +250,33 @@ func TestRunPropagatesObserverErrorAndCancellation(t *testing.T) {
 	}
 }
 
+// TestRunKeepsCompletedChains verifies the result and cumulative duration of
+// an independent endpoint when an unresolved source prevents further progress.
+func TestRunKeepsCompletedChains(t *testing.T) {
+	plan, err := Build(Input{CTyunEndpoints: []string{"https://ctapi.example.test"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan.Checks = append(plan.Checks, Check{
+		ID: "source", Kind: CheckVerification, SourceName: "mirror", DependsOn: []string{"missing"},
+	})
+	_, dependencies := signedTestPlan(t, nil)
+	// The route and HTTPS probes run in successive waves. Give each a
+	// measurable duration even when the system clock would return equal values.
+	var tick atomic.Int64
+	dependencies.Now = func() time.Time { return time.UnixMilli(tick.Add(1)) }
+	report, err := Run(context.Background(), plan, time.Second, dependencies, nil)
+	requireDependencyCycle(t, err)
+	if len(report.Results) != 1 || report.Counts != (Counts{Passed: 1}) {
+		t.Fatalf("expected only the completed endpoint, got %+v", report.Counts)
+	}
+	if result := report.Results[0]; result.Check.Kind != CheckEndpoint || result.Duration != 2*time.Millisecond {
+		t.Fatalf("endpoint result = %+v", result)
+	}
+}
+
+// TestRunCoversDefaultsSkippedObserverAndDependencyCycle checks early returns
+// when there is no work, progress fails or no dependency can be satisfied.
 func TestRunCoversDefaultsSkippedObserverAndDependencyCycle(t *testing.T) {
 	report, err := Run(context.Background(), Plan{}, 0, Dependencies{}, nil)
 	if err != nil || len(report.Results) != 0 {
@@ -220,12 +298,29 @@ func TestRunCoversDefaultsSkippedObserverAndDependencyCycle(t *testing.T) {
 	if !errors.Is(err, want) {
 		t.Fatalf("observer error = %v, want %v", err, want)
 	}
-	cycle := Plan{Checks: []Check{{ID: "cycle", Kind: CheckHTTPS, DependsOn: []string{"missing"}}}}
-	if _, err := Run(context.Background(), cycle, time.Second, Dependencies{}, nil); err == nil {
-		t.Fatal("Run accepted an unsatisfied dependency cycle")
+	cycle := Plan{Checks: []Check{
+		{ID: "route", Kind: CheckRoute, DependsOn: []string{"endpoint"}},
+		{ID: "endpoint", Kind: CheckHTTPS, Subject: "ctyun", DependsOn: []string{"route"}},
+	}}
+	partial, err := Run(t.Context(), cycle, time.Second, Dependencies{}, nil)
+	requireDependencyCycle(t, err)
+	if len(partial.Results) != 0 {
+		t.Fatalf("cyclic checks produced %d rows", len(partial.Results))
 	}
 }
 
+// requireDependencyCycle checks the diagnostic shared by missing prerequisites
+// and cycles before the caller inspects the partial report.
+func requireDependencyCycle(t *testing.T, err error) {
+	t.Helper()
+	failure, ok := errors.AsType[diagnostic.Error](err)
+	if !ok || failure.Key != "error.doctor_dependency_cycle" {
+		t.Fatalf("expected a dependency cycle diagnostic, got %v", err)
+	}
+}
+
+// signedTestPlan provides two mirrors of a signed index, an independent API
+// endpoint and an optional failure for selected requests.
 func signedTestPlan(t *testing.T, failure func(*http.Request) error) (Plan, Dependencies) {
 	t.Helper()
 	index := []byte(`{"schema":1}`)
@@ -266,18 +361,23 @@ func signedTestPlan(t *testing.T, failure func(*http.Request) error) (Plan, Depe
 	return plan, dependencies
 }
 
+// resolverFunc accepts a per-test DNS lookup without changing the system resolver.
 type resolverFunc func(context.Context, string) ([]string, error)
 
+// LookupHost passes the probe context and selected host to the test.
 func (resolver resolverFunc) LookupHost(ctx context.Context, host string) ([]string, error) {
 	return resolver(ctx, host)
 }
 
+// roundTripFunc supplies HTTP responses without contacting the configured sources.
 type roundTripFunc func(*http.Request) (*http.Response, error)
 
+// RoundTrip lets the test inspect the exact request made by the probe.
 func (roundTrip roundTripFunc) RoundTrip(req *http.Request) (*http.Response, error) {
 	return roundTrip(req)
 }
 
+// response gives each simulated request its own readable, closable body.
 func response(status int, body []byte) *http.Response {
 	return &http.Response{StatusCode: status, Status: http.StatusText(status), Header: make(http.Header), Body: io.NopCloser(strings.NewReader(string(body)))}
 }

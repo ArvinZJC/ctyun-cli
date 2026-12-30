@@ -7,6 +7,7 @@ package localdoctor
 
 import (
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -63,6 +64,31 @@ func TestConfigChecksResolveProfilesCredentialsRegionAndEndpoint(t *testing.T) {
 	ambiguous := Run(Input{InjectedConfig: []byte(`{"profiles":{"a":{},"b":{}}}`), UseInjectedConfig: true, Getenv: func(string) string { return "" }}, DefaultDependencies())
 	assertFindingStatus(t, ambiguous, CheckProfile, doctor.StatusFailed)
 	assertFindingStatus(t, ambiguous, CheckRegion, doctor.StatusSkipped)
+}
+
+// TestEndpointFindingChecksRequestSyntax verifies that diagnostics reject
+// unusable base URLs without echoing credentials or query parameters.
+func TestEndpointFindingChecksRequestSyntax(t *testing.T) {
+	for _, tc := range []struct {
+		endpoint string
+		status   doctor.Status
+	}{
+		{"https://:443", doctor.StatusFailed},
+		{"https://example.test/gateway?token=secret", doctor.StatusFailed},
+		{"https://example.test/gateway#", doctor.StatusFailed},
+		{"https://example.test/a b", doctor.StatusFailed},
+		{"HTTPS://example.test:443/a%3Fb%23c", doctor.StatusPassed},
+		{"https://user:secret@example.test/route", doctor.StatusPassed},
+	} {
+		t.Run(tc.endpoint, func(t *testing.T) {
+			raw := fmt.Sprintf(`{"profiles":{"dev":{"endpoint_url":%q}}}`, tc.endpoint)
+			report := Run(Input{InjectedConfig: []byte(raw), UseInjectedConfig: true, Getenv: func(string) string { return "" }}, DefaultDependencies())
+			finding := findingByKey(t, report, CheckEndpoint)
+			if finding.Status != tc.status || strings.Contains(finding.Target, "secret") {
+				t.Errorf("endpoint finding = %+v, want %s without credentials", finding, tc.status.String())
+			}
+		})
+	}
 }
 
 func TestConfigChecksNeverRetainCredentialValues(t *testing.T) {

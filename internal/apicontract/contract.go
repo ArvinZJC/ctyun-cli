@@ -9,6 +9,8 @@ package apicontract
 import (
 	"mime"
 	"net/http"
+	"net/url"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -64,6 +66,52 @@ type Check struct {
 	Values []string `json:"values"`
 }
 
+// statusGuardField matches one field name in a dotted result path.
+var statusGuardField = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+
+// ValidStatusGuardPath checks that a non-standard success rule names a result
+// field. The service envelope can appear directly or inside an HTTP wrapper.
+// A resource inside the result can have its own statusCode or message.
+func ValidStatusGuardPath(path string) bool {
+	field, _, _ := strings.Cut(strings.TrimPrefix(path, "httpresult."), ".")
+	switch field {
+	case "httpstatus", "httpresult", "statusCode", "success", "code", "message",
+		"msg", "msgDesc", "description", "details", "requestId", "requestID":
+		return false
+	}
+	for part := range strings.SplitSeq(path, ".") {
+		if part == "error" || part == "errorCode" || !statusGuardField.MatchString(part) {
+			return false
+		}
+	}
+	return true
+}
+
+// ResponsePath resolves a table or waiter path taken from an HTTP example
+// when the service returns the documented status envelope directly. An
+// explicit httpresult takes precedence, even when it is null.
+func ResponsePath(payload map[string]any, path string) string {
+	if direct, wrapped := strings.CutPrefix(path, "httpresult."); wrapped && payload["statusCode"] != nil {
+		if _, exists := payload["httpresult"]; !exists {
+			return direct
+		}
+	}
+	return path
+}
+
+// ParseEndpointURL returns an HTTP base URL or nil if it cannot be used for
+// requests. A query or fragment would absorb an appended operation path.
+func ParseEndpointURL(raw string) *url.URL {
+	if strings.ContainsAny(raw, " \t\r\n?#") {
+		return nil
+	}
+	base, err := url.Parse(raw)
+	if err != nil || (base.Scheme != "https" && base.Scheme != "http") || base.Hostname() == "" {
+		return nil
+	}
+	return base
+}
+
 // SupportedMethod is the shared catalog and runtime HTTP method vocabulary.
 func SupportedMethod(method string) bool {
 	switch method {
@@ -80,6 +128,9 @@ func Invalid(field string) error { return diagnostic.New("error.invalid_transpor
 func Validate(method, contentType string, request *Request, response *Response) error {
 	if !SupportedMethod(method) {
 		return Invalid("method")
+	}
+	if !HeaderValue(contentType) {
+		return Invalid("content_type")
 	}
 	if request != nil {
 		if err := validatePOSTPolicy(method, request); err != nil {
@@ -128,18 +179,21 @@ func Validate(method, contentType string, request *Request, response *Response) 
 			fields[field] = true
 		}
 		seen := map[string]bool{}
+		literals := MultipartNames{}
 		for _, part := range request.Parts {
-			if part.Name == "" || strings.ContainsAny(part.Name, "\r\n\x00") || seen[part.Name] || part.Source == "" {
+			if part.Source == "" || seen[part.Name] {
 				return Invalid("request.parts")
 			}
-			if part.Expand && (part.File || part.ContentType != "" || !HeaderName(part.Name)) {
-				return Invalid("request.parts.expand")
+			if part.Expand {
+				if part.File || part.ContentType != "" || !HeaderName(part.Name) {
+					return Invalid("request.parts.expand")
+				}
+			} else if err := literals.Add(part.Name); err != nil {
+				return err
 			}
 			seen[part.Name] = true
-			if part.ContentType != "" {
-				if media, _, err := mime.ParseMediaType(part.ContentType); err != nil || !strings.Contains(media, "/") || strings.ContainsAny(part.ContentType, "\r\n") {
-					return Invalid("request.parts.content_type")
-				}
+			if part.ContentType != "" && !MediaTypeHeader(part.ContentType) {
+				return Invalid("request.parts.content_type")
 			}
 		}
 	}
@@ -207,6 +261,80 @@ func Validate(method, contentType string, request *Request, response *Response) 
 		}
 	}
 	return nil
+}
+
+// MultipartNames tracks complete field names. Map prefixes are checked only
+// after expansion, when the encoder knows the names it will actually send.
+type MultipartNames map[string]bool
+
+// Add checks one literal or expanded field against the preceding parts.
+func (names MultipartNames) Add(name string) error {
+	if name == "" || strings.ContainsAny(name, "\r\n\x00") {
+		return Invalid("request.parts")
+	}
+	key := strings.ToLower(name)
+	if names[key] {
+		return Invalid("request.parts.duplicate")
+	}
+	names[key] = true
+	return nil
+}
+
+// RequestHeaderKey validates a request header and returns its case-insensitive
+// key. The transport and signer supply their own headers, and an explicit
+// body encoder supplies the content type, including any multipart boundary.
+func RequestHeaderKey(name, value string, encodedBody bool) (string, error) {
+	if !HeaderName(name) || !HeaderValue(value) {
+		return "", Invalid("headers")
+	}
+	key := strings.ToLower(name)
+	switch key {
+	case "host", "content-length", "transfer-encoding", "eop-authorization", "eop-date", "ctyun-eop-request-id", "ctyun-eop-ak", "authorization", "x-amz-date", "x-amz-content-sha256", "x-amz-security-token":
+		return "", Invalid("headers." + name)
+	case "content-type":
+		if encodedBody {
+			return "", Invalid("headers.content-type")
+		}
+	}
+	return key, nil
+}
+
+// ValidateRequestHeaders checks both metadata bindings and resolved values
+// before HTTP header normalisation can overwrite a case variant.
+func ValidateRequestHeaders(headers map[string]string, encodedBody bool) error {
+	seen := make(map[string]bool, len(headers))
+	for name, value := range headers {
+		key, err := RequestHeaderKey(name, value, encodedBody)
+		if err != nil {
+			return err
+		}
+		if seen[key] {
+			return Invalid("headers." + name)
+		}
+		seen[key] = true
+	}
+	return nil
+}
+
+// HeaderValue matches the HTTP transport's field value rules. A horizontal
+// tab is the only ASCII control byte allowed in a header value.
+func HeaderValue(value string) bool {
+	for i := range len(value) {
+		if b := value[i]; b < ' ' && b != '\t' || b == 0x7f {
+			return false
+		}
+	}
+	return true
+}
+
+// MediaTypeHeader requires a type and subtype and checks the original bytes
+// before MIME parsing can discard invalid whitespace.
+func MediaTypeHeader(value string) bool {
+	if !HeaderValue(value) {
+		return false
+	}
+	media, _, err := mime.ParseMediaType(value)
+	return err == nil && strings.Contains(media, "/")
 }
 
 // HeaderName reports whether name is an RFC HTTP field-name token.

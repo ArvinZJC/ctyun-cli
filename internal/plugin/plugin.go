@@ -9,6 +9,7 @@ package plugin
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -16,8 +17,10 @@ import (
 	"strings"
 
 	"github.com/ArvinZJC/ctyun-cli/internal/apicontract"
+	"github.com/ArvinZJC/ctyun-cli/internal/commandline"
 	"github.com/ArvinZJC/ctyun-cli/internal/diagnostic"
 	"github.com/ArvinZJC/ctyun-cli/internal/durationlimit"
+	"github.com/ArvinZJC/ctyun-cli/internal/regularfile"
 	coreversion "github.com/ArvinZJC/ctyun-cli/internal/version"
 	"github.com/ArvinZJC/ctyun-cli/internal/waiter"
 )
@@ -128,8 +131,8 @@ type Operation struct {
 	Deprecation      *Deprecation          `json:"deprecation,omitempty"`
 }
 
-// AcceptedStatusRule declares a non-default CTyun status that can be accepted
-// only when the optional response path exists.
+// AcceptedStatusRule permits status 900 only when the specified path
+// identifies result data in the response.
 type AcceptedStatusRule struct {
 	Code         string `json:"code"`
 	RequiredPath string `json:"required_path,omitempty"`
@@ -170,8 +173,8 @@ type Parameter struct {
 	Deprecation *Deprecation `json:"deprecation,omitempty"`
 }
 
-// ConditionalRequirement defines parameter requirements that apply only when a
-// metadata parameter has a matching value.
+// ConditionalRequirement names the required parameters and alternatives
+// for a command when its condition holds.
 type ConditionalRequirement struct {
 	When     ParameterCondition `json:"when"`
 	Required []string           `json:"required,omitempty"`
@@ -291,43 +294,41 @@ func LoadBundle(dir, coreVersion string) (Bundle, error) {
 	if err := validateTransportCore(bundle, coreVersion); err != nil {
 		return Bundle{}, err
 	}
-	if err := validateTables(bundle.Tables); err != nil {
+	if err := validateTables(bundle.Tables, bundle.Commands.Commands...); err != nil {
 		return Bundle{}, err
 	}
-	if err := validateOperations(bundle.APIs); err != nil {
+	if err := validateOperations(bundle.APIs, bundle.Commands.Commands...); err != nil {
 		return Bundle{}, err
 	}
 	if err := validateWaiters(bundle.Waiters); err != nil {
 		return Bundle{}, err
 	}
 	seenCommandIDs := make(map[string]bool, len(bundle.Commands.Commands))
-	seenCommandPaths := make(map[string]bool, len(bundle.Commands.Commands))
+	var paths commandPaths
 	for _, command := range bundle.Commands.Commands {
 		if err := validateCommandShape(command); err != nil {
 			return Bundle{}, err
 		}
 		if seenCommandIDs[command.ID] {
-			return Bundle{}, diagnostic.New("error.duplicate_command_id", command.ID)
+			return Bundle{}, diagnostic.New("error.duplicate_command_id", strings.Join(command.Path, " "))
 		}
 		seenCommandIDs[command.ID] = true
-		key := strings.Join(command.Path, " ")
-		if seenCommandPaths[key] {
-			return Bundle{}, diagnostic.New("error.duplicate_command_path", key)
+		if err := paths.add(command.Path); err != nil {
+			return Bundle{}, err
 		}
-		seenCommandPaths[key] = true
 		if err := validateCommandParameters(command); err != nil {
 			return Bundle{}, err
 		}
 		if command.Table == "" && !BinaryOnly(bundle.APIs.Operations[command.Operation]) {
-			return Bundle{}, diagnostic.New("error.command_missing_table", command.ID)
+			return Bundle{}, diagnostic.New("error.command_missing_table", strings.Join(command.Path, " "))
 		}
 		if _, ok := bundle.Tables.Tables[command.Table]; !ok && !(command.Table == "" && BinaryOnly(bundle.APIs.Operations[command.Operation])) {
-			return Bundle{}, diagnostic.New("error.command_missing_table_ref", command.ID, command.Table)
+			return Bundle{}, diagnostic.New("error.command_missing_table_ref", strings.Join(command.Path, " "))
 		}
 		if command.Operation != "" {
 			operation, ok := bundle.APIs.Operations[command.Operation]
 			if !ok {
-				return Bundle{}, diagnostic.New("error.command_missing_operation_ref", command.ID, command.Operation)
+				return Bundle{}, diagnostic.New("error.command_missing_operation_ref", strings.Join(command.Path, " "))
 			}
 			if table := bundle.Tables.Tables[command.Table]; table.XML != nil {
 				if operation.Response == nil {
@@ -339,7 +340,7 @@ func LoadBundle(dir, coreVersion string) (Bundle, error) {
 					}
 				}
 			}
-			if err := validateTransportBindings(command, operation); err != nil {
+			if err := validateTransportBindings(command, operation, bundle.Commands.Commands...); err != nil {
 				return Bundle{}, err
 			}
 			if err := validateOperationPathBindings(command, operation); err != nil {
@@ -374,8 +375,13 @@ func validateManifest(manifest Manifest) error {
 	if !oneOf(manifest.Quality, "generated", "reviewed", "curated") {
 		return diagnostic.New("error.plugin_unsupported_quality", manifest.Name, manifest.Quality)
 	}
-	if manifest.Requires.Ctyun == "" {
+	if strings.TrimSpace(manifest.Requires.Ctyun) == "" {
 		return diagnostic.New("error.plugin_missing_requires_ctyun", manifest.Name)
+	}
+	for part := range strings.FieldsSeq(manifest.Requires.Ctyun) {
+		if limit, _ := parseVersionBound(part); limit == "" {
+			return diagnostic.New("error.plugin_invalid_requires_ctyun", manifest.Name, part)
+		}
 	}
 	if manifest.API.Product == "" {
 		return diagnostic.New("error.plugin_missing_api_product", manifest.Name)
@@ -389,12 +395,9 @@ func validateManifest(manifest Manifest) error {
 	return nil
 }
 
-// validEndpointURL reports whether raw is a safe HTTPS API endpoint.
+// validEndpointURL requires HTTPS for endpoints supplied by plugin manifests.
 func validEndpointURL(raw string) bool {
-	if strings.ContainsAny(raw, " \t\r\n") {
-		return false
-	}
-	return strings.HasPrefix(raw, "https://")
+	return strings.HasPrefix(raw, "https://") && apicontract.ParseEndpointURL(raw) != nil
 }
 
 // ValidName reports whether name is safe for plugin directories and registry
@@ -424,15 +427,21 @@ func validateCommandShape(command Command) error {
 		return diagnostic.New("error.command_missing_id")
 	}
 	if len(command.Path) == 0 {
-		return diagnostic.New("error.command_missing_path", command.ID)
+		return diagnostic.New("error.command_missing_path")
 	}
-	for _, part := range command.Path {
+	if slices.Contains(commandline.CoreNames, command.Path[0]) {
+		return diagnostic.New("error.command_reserved_path", strings.Join(command.Path, " "), command.Path[0])
+	}
+	for i, part := range command.Path {
 		if !validCommandPathSegment(part) {
-			return diagnostic.New("error.command_invalid_path_segment", command.ID, part)
+			return diagnostic.New("error.command_invalid_path_segment", strings.Join(command.Path, " "), part)
+		}
+		if isPathPlaceholder(part) && slices.Contains(command.Path[:i], part) {
+			return diagnostic.New("error.command_duplicate_argument", strings.Join(command.Path, " "), part)
 		}
 	}
 	if command.FixtureResponse != "" && !safeRelativePath(command.FixtureResponse) {
-		return diagnostic.New("error.command_invalid_fixture_response", command.ID, command.FixtureResponse)
+		return diagnostic.New("error.command_invalid_fixture_response", strings.Join(command.Path, " "), command.FixtureResponse)
 	}
 	return nil
 }
@@ -451,16 +460,9 @@ func validCommandPathSegment(segment string) bool {
 	return err == nil && matched
 }
 
-// safeRelativePath rejects absolute paths and parent-directory escapes.
+// safeRelativePath requires a local fixture path below the bundle directory.
 func safeRelativePath(path string) bool {
-	if path == "" || filepath.IsAbs(path) {
-		return false
-	}
-	clean := filepath.Clean(path)
-	if clean == "." || strings.HasPrefix(clean, ".."+string(filepath.Separator)) || clean == ".." {
-		return false
-	}
-	return true
+	return filepath.IsLocal(path) && filepath.Clean(path) != "."
 }
 
 // validateCommandParameters checks flag bindings and validation patterns.
@@ -472,31 +474,40 @@ func validateCommandParameters(command Command) error {
 			return err
 		}
 		if parameter.Name == "" {
-			return diagnostic.New("error.command_parameter_missing_name", command.ID)
+			return diagnostic.New("error.command_parameter_missing_name", strings.Join(command.Path, " "))
 		}
 		if parameter.Flag == "" {
-			return diagnostic.New("error.command_parameter_missing_flag", command.ID, parameter.Name)
+			return diagnostic.New("error.command_parameter_missing_flag", strings.Join(command.Path, " "), parameter.Name)
+		}
+		if strings.Contains(parameter.Flag, "=") {
+			return diagnostic.New("error.command_flag_contains_equals", strings.Join(command.Path, " "), "--"+parameter.Flag)
+		}
+		if commandline.ReservedFlag(parameter.Flag) {
+			return diagnostic.New("error.command_reserved_option", strings.Join(command.Path, " "), "--"+parameter.Flag)
 		}
 		if parameter.Target == "" {
-			return diagnostic.New("error.command_parameter_missing_target", command.ID, parameter.Name)
+			return diagnostic.New("error.command_parameter_missing_target", strings.Join(command.Path, " "), parameter.Name)
 		}
 		if seen[parameter.Flag] {
-			return diagnostic.New("error.command_duplicate_parameter_flag", command.ID, parameter.Flag)
+			return diagnostic.New("error.command_duplicate_parameter_flag", strings.Join(command.Path, " "), parameter.Flag)
+		}
+		if _, exists := byName[parameter.Name]; exists {
+			return diagnostic.New("error.command_duplicate_parameter_name", strings.Join(command.Path, " "), parameter.Name)
 		}
 		if !supportedParameterValueType(parameter.ValueType) {
-			return diagnostic.New("error.command_parameter_value_type", command.ID, parameter.Name, parameter.ValueType)
+			return diagnostic.New("error.command_parameter_value_type", strings.Join(command.Path, " "), parameter.Name, parameter.ValueType)
 		}
 		if parameter.Default != "" {
 			if _, err := ParseParameterValue(parameter, parameter.Default); err != nil {
 				return diagnostic.New("error.command_parameter_invalid_default", "--"+parameter.Flag, parameter.Default, parameter.ValueType)
 			}
 			if len(parameter.AllowedValues) > 0 && !slices.Contains(parameter.AllowedValues, parameter.Default) {
-				return diagnostic.New("error.command_parameter_default_disallowed", command.ID, parameter.Name, parameter.Default, strings.Join(parameter.AllowedValues, ","))
+				return diagnostic.New("error.command_parameter_default_disallowed", strings.Join(command.Path, " "), parameter.Name, parameter.Default, strings.Join(parameter.AllowedValues, ","))
 			}
 		}
 		if parameter.Pattern != "" {
 			if _, err := regexp.Compile(parameter.Pattern); err != nil {
-				return diagnostic.Wrap("error.command_parameter_invalid_pattern", err, command.ID, parameter.Name)
+				return diagnostic.Wrap("error.command_parameter_invalid_pattern", err, strings.Join(command.Path, " "), parameter.Name)
 			}
 		}
 		seen[parameter.Flag] = true
@@ -508,27 +519,47 @@ func validateCommandParameters(command Command) error {
 	return nil
 }
 
-// validateConditionalRequirements checks command parameter requirement rules.
+// validateConditionalRequirements checks requirement rules and identifies the
+// command by its visible path, including in nested conditions.
 func validateConditionalRequirements(command Command, byName map[string]Parameter) error {
+	if len(command.ConditionalRequirements) == 0 {
+		return nil
+	}
+	path := strings.Join(command.Path, " ")
 	for _, requirement := range command.ConditionalRequirements {
-		if err := ValidateParameterCondition(requirement.When, command.ID, byName); err != nil {
+		if err := ValidateParameterCondition(requirement.When, path, byName); err != nil {
 			return err
 		}
 		if len(requirement.Required) == 0 && len(requirement.AnyOf) == 0 {
-			return diagnostic.New("error.command_conditional_missing_requirement", command.ID, requirement.When.Parameter)
+			return diagnostic.New("error.command_conditional_missing_requirement", path)
 		}
 		for _, name := range append(requirement.Required, requirement.AnyOf...) {
 			if _, ok := byName[name]; !ok {
-				return diagnostic.New("error.command_conditional_unknown_requirement", command.ID, name)
+				return diagnostic.New("error.command_conditional_unknown_requirement", path, name)
 			}
 		}
 	}
 	return nil
 }
 
-// validateOperations checks API operation method and path metadata.
-func validateOperations(apis APIs) error {
+// metadataSource identifies the first visible command using a faulty definition.
+// An unbound definition can only be traced to its metadata file.
+func metadataSource(commands []Command, file string, references func(*Command) bool) string {
+	for i := range commands {
+		if len(commands[i].Path) > 0 && references(&commands[i]) {
+			return strings.Join(commands[i].Path, " ")
+		}
+	}
+	return file
+}
+
+// validateOperations checks HTTP methods, paths and accepted response rules.
+// Resolve a visible command only on failure, as many commands can share an operation.
+func validateOperations(apis APIs, commands ...Command) error {
 	for id, operation := range apis.Operations {
+		source := func() string {
+			return metadataSource(commands, "apis.json", func(c *Command) bool { return c.Operation == id })
+		}
 		if err := validateDeprecation(operation.Deprecation); err != nil {
 			return err
 		}
@@ -536,78 +567,30 @@ func validateOperations(apis APIs) error {
 			return diagnostic.New("error.operation_missing_id")
 		}
 		if operation.Method == "" {
-			return diagnostic.New("error.operation_missing_method", id)
+			return diagnostic.New("error.operation_missing_method", source())
 		}
 		if !apicontract.SupportedMethod(operation.Method) {
-			return diagnostic.New("error.operation_unsupported_method", id, operation.Method)
+			return diagnostic.New("error.operation_unsupported_method", source(), operation.Method)
 		}
 		if err := validateTransport(operation); err != nil {
 			return err
 		}
 		if operation.Path == "" {
-			return diagnostic.New("error.operation_missing_path", id)
+			return diagnostic.New("error.operation_missing_path", source())
 		}
 		if !strings.HasPrefix(operation.Path, "/") {
-			return diagnostic.New("error.operation_path_must_start_with_slash", id)
+			return diagnostic.New("error.operation_path_must_start_with_slash", source())
 		}
 		if !validOperationPath(operation.Path) {
-			return diagnostic.New("error.operation_invalid_path", id, operation.Path)
+			return diagnostic.New("error.operation_invalid_path", source(), operation.Path)
 		}
 		for _, rule := range operation.AcceptedStatuses {
-			if !validCTyunStatusCode(rule.Code) {
-				return diagnostic.New("error.operation_invalid_success_status_code", id, rule.Code)
-			}
-			if rule.Code != "900" {
-				return diagnostic.New("error.operation_invalid_success_status_code", id, rule.Code)
-			}
-			if rule.RequiredPath == "" || !validResponsePath(rule.RequiredPath) || !validAcceptedStatusGuardPath(rule.RequiredPath) {
-				return diagnostic.New("error.operation_invalid_success_status_code", id, rule.RequiredPath)
+			if rule.Code != "900" || !apicontract.ValidStatusGuardPath(rule.RequiredPath) {
+				return diagnostic.New("error.operation_invalid_success_status_code", source(), rule.Code, rule.RequiredPath)
 			}
 		}
 	}
 	return nil
-}
-
-// validCTyunStatusCode reports whether status is a CTyun application status.
-func validCTyunStatusCode(status string) bool {
-	if status == "" {
-		return false
-	}
-	for _, char := range status {
-		if char < '0' || char > '9' {
-			return false
-		}
-	}
-	return true
-}
-
-// validResponsePath accepts dotted JSON object paths used as response guards.
-func validResponsePath(path string) bool {
-	if path == "" || strings.HasPrefix(path, ".") || strings.HasSuffix(path, ".") {
-		return false
-	}
-	for part := range strings.SplitSeq(path, ".") {
-		if part == "" {
-			return false
-		}
-		matched, err := regexp.MatchString(`^[A-Za-z_][A-Za-z0-9_]*$`, part)
-		if err != nil || !matched {
-			return false
-		}
-	}
-	return true
-}
-
-// validAcceptedStatusGuardPath rejects normal API error-envelope fields as
-// evidence for treating a non-800 application status as successful.
-func validAcceptedStatusGuardPath(path string) bool {
-	for part := range strings.SplitSeq(path, ".") {
-		switch part {
-		case "error", "errorCode":
-			return false
-		}
-	}
-	return true
 }
 
 // validOperationPath accepts clean absolute API paths without query fragments.
@@ -627,8 +610,11 @@ func validOperationPath(path string) bool {
 }
 
 // validateTables checks row paths, stable column keys, and required labels.
-func validateTables(tables Tables) error {
+func validateTables(tables Tables, commands ...Command) error {
 	for id, table := range tables.Tables {
+		source := func() string {
+			return metadataSource(commands, "tables.json", func(c *Command) bool { return c.Table == id })
+		}
 		if id == "" {
 			return diagnostic.New("error.table_missing_id")
 		}
@@ -652,13 +638,13 @@ func validateTables(tables Tables) error {
 			}
 		}
 		if table.RowPath == "" && table.XML == nil {
-			return diagnostic.New("error.table_missing_row_path", id)
+			return diagnostic.New("error.table_missing_row_path", source())
 		}
 		if len(table.Columns) == 0 {
-			return diagnostic.New("error.table_missing_columns", id)
+			return diagnostic.New("error.table_missing_columns", source())
 		}
 		if table.Layout != "" && !oneOf(table.Layout, "horizontal", "vertical") {
-			return diagnostic.New("error.table_invalid_layout", id, table.Layout)
+			return diagnostic.New("error.table_invalid_layout", source(), table.Layout)
 		}
 		seen := make(map[string]bool, len(table.Columns))
 		for _, column := range table.Columns {
@@ -666,18 +652,18 @@ func validateTables(tables Tables) error {
 				return err
 			}
 			if column.Key == "" {
-				return diagnostic.New("error.table_column_missing_key", id)
+				return diagnostic.New("error.table_column_missing_key", source())
 			}
 			if column.Path == "" && table.XML == nil {
-				return diagnostic.New("error.table_column_missing_path", id, column.Key)
+				return diagnostic.New("error.table_column_missing_path", source(), column.Key)
 			}
 			if seen[column.Key] {
-				return diagnostic.New("error.table_duplicate_column_key", id, column.Key)
+				return diagnostic.New("error.table_duplicate_column_key", source(), column.Key)
 			}
 			seen[column.Key] = true
 			for _, language := range []string{"zh-CN", "en-US", "en-GB"} {
 				if column.Labels[language] == "" {
-					return diagnostic.New("error.table_column_missing_label", id, column.Key, language)
+					return diagnostic.New("error.table_column_missing_label", source(), column.Key, language)
 				}
 			}
 		}
@@ -835,9 +821,26 @@ func pathPlaceholderName(segment string) string {
 	return strings.TrimSuffix(strings.TrimPrefix(segment, "{"), "}")
 }
 
+// ReadFixture loads the recorded response for a validated command.
+func (bundle Bundle) ReadFixture(command Command) ([]byte, error) {
+	if command.FixtureResponse == "" {
+		return nil, diagnostic.New("error.command_missing_fixture_response")
+	}
+	return readBundleFile(filepath.Join(bundle.Dir, command.FixtureResponse))
+}
+
+// readBundleFile reports special files as unsupported bundle entries.
+func readBundleFile(path string) ([]byte, error) {
+	data, err := regularfile.Read(path)
+	if errors.Is(err, regularfile.ErrNotRegular) {
+		return nil, diagnostic.New("error.unsupported_bundle_entry", path)
+	}
+	return data, err
+}
+
 // readJSON reads and unmarshals a required JSON metadata file.
 func readJSON(path string, target any) error {
-	data, err := os.ReadFile(path)
+	data, err := readBundleFile(path)
 	if err != nil {
 		return err
 	}
@@ -849,24 +852,22 @@ func readJSON(path string, target any) error {
 
 // readOptionalJSON reads an optional JSON metadata file when it exists.
 func readOptionalJSON(path string, target any) error {
-	data, err := os.ReadFile(path)
+	err := readJSON(path, target)
 	if os.IsNotExist(err) {
 		return nil
 	}
-	if err != nil {
-		return err
-	}
-	if err := json.Unmarshal(data, target); err != nil {
-		return diagnostic.Wrap("error.parse_json_file", err, path)
-	}
-	return nil
+	return err
 }
 
-// readI18N reads plugin localization catalogs from an i18n directory.
+// readI18N reads localised plugin catalogues when an i18n directory is present.
 func readI18N(dir string) (map[string]map[string]string, error) {
 	entries, err := os.ReadDir(dir)
 	if os.IsNotExist(err) {
-		return map[string]map[string]string{}, nil
+		// Windows can report a regular file as a missing directory. A broken
+		// link also has a directory entry even though its target is missing.
+		if _, lookupErr := os.Lstat(dir); os.IsNotExist(lookupErr) {
+			return map[string]map[string]string{}, nil
+		}
 	}
 	if err != nil {
 		return nil, err
@@ -887,24 +888,29 @@ func readI18N(dir string) (map[string]map[string]string, error) {
 	return catalogs, nil
 }
 
+// parseVersionBound returns a semantic version and whether it is an inclusive
+// lower bound. An empty version indicates an invalid operator or version.
+func parseVersionBound(part string) (limit string, lower bool) {
+	if minimum, ok := strings.CutPrefix(part, ">="); ok && coreversion.IsSemanticVersion(minimum) {
+		return minimum, true
+	}
+	if maximum, ok := strings.CutPrefix(part, "<"); ok && coreversion.IsSemanticVersion(maximum) {
+		return maximum, false
+	}
+	return "", false
+}
+
 // versionMatches evaluates the simple version constraint language used by
 // plugin manifests.
 func versionMatches(current, constraint string) bool {
 	current = compatibilityVersion(current)
-	if strings.TrimSpace(constraint) == "" {
-		return true
-	}
 	for part := range strings.FieldsSeq(constraint) {
-		switch {
-		case strings.HasPrefix(part, ">="):
-			if coreversion.CompareSemanticVersions(current, strings.TrimPrefix(part, ">=")) < 0 {
-				return false
-			}
-		case strings.HasPrefix(part, "<"):
-			if coreversion.CompareSemanticVersions(current, strings.TrimPrefix(part, "<")) >= 0 {
-				return false
-			}
-		default:
+		limit, lower := parseVersionBound(part)
+		if limit == "" {
+			return false
+		}
+		comparison := coreversion.CompareSemanticVersions(current, limit)
+		if (lower && comparison < 0) || (!lower && comparison >= 0) {
 			return false
 		}
 	}

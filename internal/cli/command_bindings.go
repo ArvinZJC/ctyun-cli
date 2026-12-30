@@ -12,18 +12,45 @@ import (
 	"github.com/ArvinZJC/ctyun-cli/internal/plugin"
 )
 
+// multipartRegionBindings exposes region fields to the same checks and overrides
+// as ordinary request maps. The encoder still writes parts in declaration order.
+func multipartRegionBindings(operation plugin.Operation) map[string]string {
+	if operation.Request == nil {
+		return nil
+	}
+	var bindings map[string]string
+	for _, part := range operation.Request.Parts {
+		if part.Source == "$profile.region" || part.Source == "$arg.region_id" {
+			if bindings == nil {
+				bindings = make(map[string]string)
+			}
+			bindings[part.Name] = part.Source
+		}
+	}
+	return bindings
+}
+
+// regionBindingLocations keeps fields with the same name in different parts
+// of the request separate when resolving the resource pool.
+func regionBindingLocations(operation plugin.Operation) [4]map[string]string {
+	return [4]map[string]string{operation.Body, operation.Query, operation.Headers, multipartRegionBindings(operation)}
+}
+
 // requestLocationParameters maps explicitly bound inputs to their wire fields in
-// one request location. Inputs bound elsewhere cannot leak through legacy target
-// fallback; unbound parameters retain that fallback for compact plugin metadata.
+// one request location. Only unbound parameters can use the legacy target
+// fallback, so native storage and body inputs cannot overwrite unrelated fields.
 func requestLocationParameters(operation plugin.Operation, bindings map[string]string, parameters []plugin.Parameter) []plugin.Parameter {
 	bound := map[string]bool{}
 	explicit := map[string]bool{}
-	for _, fields := range []map[string]string{operation.Body, operation.Query, operation.Headers} {
+	bindSource := func(source string) {
+		if name, ok := strings.CutPrefix(source, "$param."); ok {
+			bound[name] = true
+			explicit[name] = true
+		}
+	}
+	for _, fields := range regionBindingLocations(operation) {
 		for field, source := range fields {
-			if name, ok := strings.CutPrefix(source, "$param."); ok {
-				bound[name] = true
-				explicit[name] = true
-			}
+			bindSource(source)
 			if source == "$profile.region" {
 				for _, parameter := range parameters {
 					if parameter.Target == field {
@@ -33,16 +60,16 @@ func requestLocationParameters(operation plugin.Operation, bindings map[string]s
 			}
 		}
 	}
-	if operation.Request != nil {
-		sources := []string{operation.Request.Document}
-		for _, part := range operation.Request.Parts {
-			sources = append(sources, part.Source)
-		}
-		for _, source := range sources {
-			if name, ok := strings.CutPrefix(source, "$param."); ok {
-				bound[name] = true
-				explicit[name] = true
-			}
+	if native := operation.Native; native != nil {
+		bindSource(native.Bucket)
+		bindSource(native.Object)
+		bindSource(native.ContentType)
+		bindSource(native.Metadata)
+	}
+	if request := operation.Request; request != nil {
+		bindSource(request.Document)
+		for _, part := range request.Parts {
+			bindSource(part.Source)
 		}
 	}
 	keys := make([]string, 0, len(bindings))

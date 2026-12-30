@@ -16,6 +16,7 @@ import (
 	"github.com/ArvinZJC/ctyun-cli/internal/plugin"
 )
 
+// TestRegionSourceHelperBranches exercises argument matching, profile requirements and label lookup.
 func TestRegionSourceHelperBranches(t *testing.T) {
 	bundle := plugin.Bundle{
 		Commands: plugin.Commands{Commands: []plugin.Command{
@@ -87,6 +88,7 @@ func TestRegionSourceHelperBranches(t *testing.T) {
 	}
 }
 
+// TestRegionArgumentCommandRejectsRegionOption checks that an option cannot substitute for the region argument.
 func TestRegionArgumentCommandRejectsRegionOption(t *testing.T) {
 	pluginRoot := t.TempDir()
 	writeArgumentRegionOptionBundle(t, filepath.Join(pluginRoot, "region"))
@@ -97,6 +99,7 @@ func TestRegionArgumentCommandRejectsRegionOption(t *testing.T) {
 	}
 }
 
+// TestPluginCommandRequiresProfileRegionWhenOperationUsesProfileRegion prevents incomplete requests.
 func TestPluginCommandRequiresProfileRegionWhenOperationUsesProfileRegion(t *testing.T) {
 	pluginRoot := t.TempDir()
 	writeIMSBundleWithoutFixture(t, filepath.Join(pluginRoot, "ims"))
@@ -136,6 +139,7 @@ func TestPluginCommandRequiresProfileRegionWhenOperationUsesProfileRegion(t *tes
 	requireDiagnosticKey(t, err, "error.missing_profile_region")
 }
 
+// TestPluginCommandUsesRegionOptionWhenProfileRegionIsMissing checks an explicit request body override.
 func TestPluginCommandUsesRegionOptionWhenProfileRegionIsMissing(t *testing.T) {
 	pluginRoot := t.TempDir()
 	writeIMSBundleWithoutFixture(t, filepath.Join(pluginRoot, "ims"))
@@ -183,6 +187,7 @@ func TestPluginCommandUsesRegionOptionWhenProfileRegionIsMissing(t *testing.T) {
 	}
 }
 
+// TestTrailingRegionArgumentFallsBackToProfileRegion checks the query sent when the region is omitted.
 func TestTrailingRegionArgumentFallsBackToProfileRegion(t *testing.T) {
 	pluginRoot := t.TempDir()
 	writeArgumentRegionOptionBundle(t, filepath.Join(pluginRoot, "region"))
@@ -221,6 +226,7 @@ func TestTrailingRegionArgumentFallsBackToProfileRegion(t *testing.T) {
 	}
 }
 
+// TestTrailingRegionArgumentRejectsRegionOption prevents duplicate sources for the same region.
 func TestTrailingRegionArgumentRejectsRegionOption(t *testing.T) {
 	pluginRoot := t.TempDir()
 	writeArgumentRegionOptionBundle(t, filepath.Join(pluginRoot, "region"))
@@ -250,6 +256,7 @@ func TestTrailingRegionArgumentRejectsRegionOption(t *testing.T) {
 	}
 }
 
+// regionTestCredentials provides synthetic API credentials for in-memory transports.
 func regionTestCredentials(key string) string {
 	switch key {
 	case "CTYUN_AK":
@@ -258,5 +265,187 @@ func regionTestCredentials(key string) string {
 		return "sk-test"
 	default:
 		return ""
+	}
+}
+
+// TestProfileRegionDispatch checks which command runs when a trailing region
+// can come from the profile but its prefix is also a complete command.
+func TestProfileRegionDispatch(t *testing.T) {
+	for _, shortFirst := range []bool{false, true} {
+		name := "short last"
+		if shortFirst {
+			name = "short first"
+		}
+		t.Run(name, func(t *testing.T) {
+			root := t.TempDir()
+			dir := filepath.Join(root, "region")
+			writeArgumentRegionOptionBundle(t, dir)
+			short := `{"id":"all","path":["region","show"],"operation":"list","table":"region.show","parameters":[{"name":"label","target":"label","flag":"label"}]}`
+			long := `{"id":"one","path":["region","show","{region_id}"],"operation":"show","table":"region.show","parameters":[{"name":"zone","target":"zone","flag":"zone"}]}`
+			commands := []string{long, short}
+			if shortFirst {
+				slices.Reverse(commands)
+			}
+			mustWrite(t, filepath.Join(dir, "commands.json"), `{"commands":[`+strings.Join(commands, ",")+`]}`)
+			mustWrite(t, filepath.Join(dir, "apis.json"), `{"operations":{
+"list":{"method":"GET","path":"/all","query":{"label":"$param.label"}},
+"show":{"method":"GET","path":"/one","query":{"regionID":"$arg.region_id","zone":"$param.zone"}}
+}}`)
+			for _, tc := range []struct {
+				args []string
+				want string
+			}{
+				{nil, "/all"},
+				{[]string{"--label", "api"}, "/all?label=api"},
+				{[]string{"west", "--zone=a"}, "/one?regionID=west&zone=a"},
+			} {
+				var seen []string
+				transport := roundTripFunc(func(req *http.Request) (*http.Response, error) {
+					seen = append(seen, req.URL.RequestURI())
+					return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(`{"statusCode":800,"returnObj":[]}`))}, nil
+				})
+				args := append([]string{"region", "show"}, tc.args...)
+				err := Run(Config{Args: args, Stdout: io.Discard, Stderr: io.Discard, PluginRoot: root, Env: regionTestCredentials, Config: []byte(`{"profiles":{"demo":{"region":"east"}}}`), HTTPTransport: transport})
+				if err != nil || !slices.Equal(seen, []string{tc.want}) {
+					t.Errorf("%q sent %q, want %q (%v)", args, seen, tc.want, err)
+				}
+			}
+			for _, tc := range []struct {
+				path        []string
+				want, other string
+			}{
+				{[]string{"region", "show"}, "--label", "--zone"},
+				{[]string{"region", "show", "west"}, "--zone", "--label"},
+			} {
+				for _, prefix := range []string{"", "--"} {
+					words := completeArgs(append(slices.Clone(tc.path), prefix), root)
+					if !slices.Contains(words, tc.want) || slices.Contains(words, tc.other) {
+						t.Errorf("complete %q %q = %q", tc.path, prefix, words)
+					}
+				}
+				var out strings.Builder
+				err := Run(Config{Args: append([]string{"--lang", "en-GB", "--help"}, tc.path...), PluginRoot: root, Stdout: &out, Stderr: io.Discard})
+				if err != nil || !strings.Contains(out.String(), tc.want) || strings.Contains(out.String(), tc.other) || strings.Contains(out.String(), "[{region_id}]") {
+					t.Errorf("help for %q = %q (%v)", tc.path, out.String(), err)
+				}
+			}
+		})
+	}
+}
+
+// TestRegionArgumentUsage checks that help only offers omission when the
+// command can actually obtain every required binding from the profile.
+func TestRegionArgumentUsage(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, "region")
+	writeArgumentRegionOptionBundle(t, dir)
+	for _, tc := range []struct{ path, query, want string }{
+		{"/by-id/{region_id}", "{}", "show {region_id}"},
+		{"/by-id/{region_id}", `{"regionID":"$arg.region_id"}`, "show {region_id}"},
+		{"/other", "{}", "show {region_id}"},
+		{"/by-query", `{"regionID":"$arg.region_id"}`, "show [{region_id}]"},
+	} {
+		mustWrite(t, filepath.Join(dir, "apis.json"), `{"operations":{"v4.region.show":{"method":"GET","path":"`+tc.path+`","query":`+tc.query+`}}}`)
+		var out strings.Builder
+		err := Run(Config{Args: []string{"--lang", "en-GB", "region", "show", "--help"}, PluginRoot: root, Stdout: &out, Stderr: io.Discard})
+		if err != nil || !strings.Contains(out.String(), "ctyun [global options] region "+tc.want) {
+			t.Errorf("%s %s expected %q in %.135q (%v)", tc.path, tc.query, tc.want, out.String(), err)
+		}
+	}
+}
+
+// TestMultipartRegionSelection verifies the actual form field when a profile,
+// option or trailing argument supplies the region. Missing input must stop the request.
+func TestMultipartRegionSelection(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, "region")
+	writeArgumentRegionOptionBundle(t, dir)
+	for _, tc := range []struct {
+		name, source, saved, want string
+		args                      []string
+		header                    bool
+	}{
+		{"override", "$profile.region", "east", "west", []string{"--region", "west"}, false},
+		{"override alone", "$profile.region", "", "west", []string{"--region=west"}, false},
+		{"empty override", "$profile.region", "east", "east", []string{"--region="}, false},
+		{"no profile or option", "$profile.region", "", "", nil, false},
+		{"argument", "$arg.region_id", "east", "west", []string{"west"}, false},
+		{"omitted argument", "$arg.region_id", "east", "east", nil, false},
+		{"header and part", "$arg.region_id", "east", "east", nil, true},
+		{"no profile or argument", "$arg.region_id", "", "", nil, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			path := `"path":["region","submit","{region_id}"]`
+			if tc.source == "$profile.region" {
+				path = `"path":["region","submit"],"parameters":[{"name":"region","flag":"region","target":"regionID"}]`
+			}
+			mustWrite(t, filepath.Join(dir, "commands.json"), `{"commands":[{"id":"submit",`+path+`,"operation":"send","table":"region.show"}]}`)
+			header := ""
+			if tc.header {
+				header = `"headers":{"X-Scope":"$arg.region_id"},`
+			}
+			mustWrite(t, filepath.Join(dir, "apis.json"), `{"operations":{"send":{"method":"POST","path":"/send",`+header+`
+"query":{"regionID":"fixed"},"content_type":"multipart/form-data","request":{"encoding":"multipart","parts":[{"name":"regionID","source":"`+tc.source+`"}]}}}}`)
+			if tc.source == "$arg.region_id" {
+				var out strings.Builder
+				err := Run(Config{Args: []string{"--lang", "en-GB", "region", "submit", "--help"}, PluginRoot: root, Stdout: &out, Stderr: io.Discard})
+				if err != nil || !strings.Contains(out.String(), "region submit [{region_id}]") {
+					t.Errorf("omitted region unavailable in help: %.130q (%v)", out.String(), err)
+				}
+			}
+			var calls int
+			transport := roundTripFunc(func(req *http.Request) (*http.Response, error) {
+				calls++
+				err := req.ParseMultipartForm(1024)
+				if closeErr := req.Body.Close(); closeErr != nil || err != nil {
+					t.Fatalf("parse: %v, close: %v", err, closeErr)
+				}
+				if err = req.MultipartForm.RemoveAll(); err != nil {
+					t.Fatal(err)
+				}
+				if got := req.URL.Query().Get("regionID"); got != "fixed" {
+					t.Errorf("multipart option changed the query field to %q", got)
+				}
+				if got := req.PostForm["regionID"]; !slices.Equal(got, []string{tc.want}) || tc.header && req.Header.Get("X-Scope") != tc.want {
+					t.Errorf("regionID = %q, X-Scope = %q, want %q", got, req.Header.Get("X-Scope"), tc.want)
+				}
+				return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(`{"statusCode":800,"returnObj":[]}`))}, nil
+			})
+			err := Run(Config{
+				Args:       append([]string{"--lang", "en-GB", "region", "submit"}, tc.args...),
+				Config:     []byte(`{"profiles":{"demo":{"region":"` + tc.saved + `"}}}`),
+				PluginRoot: root, Env: regionTestCredentials, HTTPTransport: transport, Stdout: io.Discard, Stderr: io.Discard,
+			})
+			if tc.want == "" {
+				if err == nil || !strings.Contains(err.Error(), "missing_profile_region") || calls != 0 {
+					t.Fatalf("missing region made %d requests, error %v", calls, err)
+				}
+			} else if err != nil || calls != 1 {
+				t.Fatalf("made %d requests, error %v", calls, err)
+			}
+		})
+	}
+}
+
+// TestRegionHelpBeforeMissingArguments checks that an incomplete sibling
+// does not take precedence over an executable command in help.
+func TestRegionHelpBeforeMissingArguments(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, "region")
+	writeArgumentRegionOptionBundle(t, dir)
+	mustWrite(t, filepath.Join(dir, "commands.json"), `{"commands":[
+{"id":"details","path":["region","show","{id}","{detail}"],"table":"region.show"},
+{"id":"overview","path":["region","show","{region_id}"],"operation":"v4.region.show","table":"region.show"}
+]}`)
+	for _, args := range [][]string{{"region", "show", "--help"}, {"help", "region", "show"}, {"help", "region", "show", "west"}, {"help", "region", "show", "west", "detail"}} {
+		var out strings.Builder
+		err := Run(Config{Args: append([]string{"--lang", "en-GB"}, args...), PluginRoot: root, Stdout: &out, Stderr: io.Discard})
+		want := "region show [{region_id}]"
+		if args[len(args)-1] == "detail" {
+			want = "region show {id} {detail}"
+		}
+		if err != nil || !strings.Contains(out.String(), want) {
+			t.Errorf("%q wanted %q, got %.136q (%v)", args, want, out.String(), err)
+		}
 	}
 }

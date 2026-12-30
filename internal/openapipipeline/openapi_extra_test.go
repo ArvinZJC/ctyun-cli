@@ -11,12 +11,16 @@ import (
 	"github.com/ArvinZJC/ctyun-cli/internal/plugin"
 )
 
-func TestValidAcceptedStatusGuardPathAcceptsResultData(t *testing.T) {
-	if !validAcceptedStatusGuardPath("returnObj.satisfied") {
-		t.Fatal("validAcceptedStatusGuardPath rejected result data")
+// TestCatalogAcceptsResultGuard checks a result path against a complete catalogue.
+func TestCatalogAcceptsResultGuard(t *testing.T) {
+	catalog := loadCatalogFixture(t)
+	catalog.Operations[0].Response.AcceptedStatuses = []plugin.AcceptedStatusRule{{Code: "900", RequiredPath: "returnObj.satisfied"}}
+	if err := catalog.Validate(); err != nil {
+		t.Fatal(err)
 	}
 }
 
+// TestCatalogValidationRejectsAnnotationShapes checks the response and parameter rules before generation.
 func TestCatalogValidationRejectsAnnotationShapes(t *testing.T) {
 	cases := []catalogValidationCase{
 		{name: "invalid accepted status", mutate: func(catalog *Catalog) {
@@ -34,6 +38,9 @@ func TestCatalogValidationRejectsAnnotationShapes(t *testing.T) {
 		{name: "error envelope accepted path", mutate: func(catalog *Catalog) {
 			catalog.Operations[0].Response.AcceptedStatuses = []plugin.AcceptedStatusRule{{Code: "900", RequiredPath: "errorCode"}}
 		}, want: "operation v4.ecs.instance.list accepted status path errorCode is invalid"},
+		{name: "wrapped status as result", mutate: func(catalog *Catalog) {
+			catalog.Operations[0].Response.AcceptedStatuses = []plugin.AcceptedStatusRule{{Code: "900", RequiredPath: "httpresult.statusCode"}}
+		}, want: "operation v4.ecs.instance.list accepted status path httpresult.statusCode is invalid"},
 		{name: "unknown conditional parameter", mutate: func(catalog *Catalog) {
 			catalog.Operations[0].ConditionalRequirements = []plugin.ConditionalRequirement{{
 				When:     plugin.ParameterCondition{Parameter: "missing", Equals: "ecs"},
@@ -61,26 +68,13 @@ func TestCatalogValidationRejectsAnnotationShapes(t *testing.T) {
 	runCatalogValidationCases(t, cases)
 }
 
-func TestAcceptedStatusAndResponsePathValidation(t *testing.T) {
+// TestAcceptedStatusCode checks the numeric status code format.
+func TestAcceptedStatusCode(t *testing.T) {
 	if validStatusCode("") {
 		t.Fatal("validStatusCode accepted empty status")
 	}
 	if !validStatusCode("900") {
 		t.Fatal("validStatusCode rejected numeric status")
-	}
-	if validResponsePath("returnObj..satisfied") {
-		t.Fatal("validResponsePath accepted empty segment")
-	}
-	for _, path := range []string{".returnObj", "returnObj.", "returnObj.9bad", "returnObj.bad-name"} {
-		if validResponsePath(path) {
-			t.Fatalf("validResponsePath accepted invalid path %q", path)
-		}
-	}
-	if !validResponsePath("returnObj.satisfied") {
-		t.Fatal("validResponsePath rejected dotted object path")
-	}
-	if !validResponsePath("return_obj.satisfied_1") {
-		t.Fatal("validResponsePath rejected underscores and digits")
 	}
 }
 

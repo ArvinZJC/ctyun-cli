@@ -6,7 +6,6 @@
 package cli
 
 import (
-	"mime"
 	"slices"
 	"strings"
 
@@ -57,10 +56,8 @@ func nativeRequest(contract *apicontract.Native, args, parameters map[string]str
 // nativeRequestHeaders resolves MIME type and object metadata without adding JSON body fields.
 func nativeRequestHeaders(contract *apicontract.Native, parameters map[string]string, headers map[string]string) (string, error) {
 	contentType := parameters[strings.TrimPrefix(contract.ContentType, "$param.")]
-	if contract.ContentType != "" && contentType != "" {
-		if media, _, err := mime.ParseMediaType(contentType); err != nil || !strings.Contains(media, "/") || strings.ContainsAny(contentType, "\r\n\x00") {
-			return "", apicontract.Invalid("native.content_type")
-		}
+	if contract.ContentType != "" && contentType != "" && !apicontract.MediaTypeHeader(contentType) {
+		return "", apicontract.Invalid("native.content_type")
 	}
 	raw := parameters[strings.TrimPrefix(contract.Metadata, "$param.")]
 	if contract.Metadata != "" && raw != "" {
@@ -69,6 +66,11 @@ func nativeRequestHeaders(contract *apicontract.Native, parameters map[string]st
 			return "", err
 		}
 		for _, part := range parts {
+			// An exact match would overwrite the original value before the
+			// HTTP client could check for duplicates.
+			if _, exists := headers[part.Name]; exists {
+				return "", apicontract.Invalid("headers." + part.Name)
+			}
 			headers[part.Name] = part.Value
 		}
 	}

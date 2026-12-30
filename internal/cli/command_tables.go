@@ -11,15 +11,17 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/ArvinZJC/ctyun-cli/internal/apicontract"
 	"github.com/ArvinZJC/ctyun-cli/internal/client"
 	"github.com/ArvinZJC/ctyun-cli/internal/diagnostic"
 	"github.com/ArvinZJC/ctyun-cli/internal/i18n"
+	"github.com/ArvinZJC/ctyun-cli/internal/jsonvalue"
 	"github.com/ArvinZJC/ctyun-cli/internal/output"
 	"github.com/ArvinZJC/ctyun-cli/internal/plugin"
 )
 
-// rowsFromPayload converts decoded JSON into stable-key table rows.
-func rowsFromPayload(payload map[string]any, table plugin.Table) ([]map[string]string, error) {
+// rowsFromPayload projects matching response rows into cells indexed by stable column keys.
+func rowsFromPayload(payload map[string]any, table plugin.Table, filters ...fixtureParameterFilter) ([]map[string]string, error) {
 	if table.XML != nil && (payload["status"] == nil || payload["name"] != nil) {
 		data, err := json.Marshal(payload)
 		if err != nil {
@@ -40,13 +42,21 @@ func rowsFromPayload(payload map[string]any, table plugin.Table) ([]map[string]s
 				}
 			}
 		}
+		if len(filters) != 0 {
+			rows = slices.DeleteFunc(rows, func(row map[string]string) bool {
+				return !matchesFixtureFilters(filters, func(column *plugin.TableColumn) (any, bool) {
+					value, ok := row[column.Key]
+					return value, ok
+				})
+			})
+		}
 		return rows, nil
 	}
 	rowPath := table.RowPath
 	if table.XML != nil {
 		rowPath = "$"
 	}
-	rawRows, err := valueAtPath(payload, rowPath)
+	rawRows, err := valueAtPath(payload, apicontract.ResponsePath(payload, rowPath))
 	if err != nil {
 		return nil, err
 	}
@@ -65,6 +75,12 @@ func rowsFromPayload(payload map[string]any, table plugin.Table) ([]map[string]s
 		if !ok {
 			return nil, diagnostic.New("error.row_path_non_object", table.RowPath)
 		}
+		if len(filters) != 0 && !matchesFixtureFilters(filters, func(column *plugin.TableColumn) (any, bool) {
+			value, err := valueAtPath(rowMap, column.Path)
+			return value, err == nil
+		}) {
+			continue
+		}
 		row := make(map[string]string, len(table.Columns))
 		for _, column := range table.Columns {
 			// Missing optional paths render as empty cells; malformed row paths
@@ -79,73 +95,88 @@ func rowsFromPayload(payload map[string]any, table plugin.Table) ([]map[string]s
 	return rows, nil
 }
 
-// filterRowsByParameters applies parameter-derived filters to fixture rows.
-func filterRowsByParameters(rows []map[string]string, table plugin.Table, parameters []plugin.Parameter, values map[string]string) []map[string]string {
-	if len(rows) == 0 || len(parameters) == 0 || len(values) == 0 {
-		return rows
+// fixtureParameterFilter keeps the typed input separate from its original spelling.
+// Distinct arrays and objects can have the same table representation.
+type fixtureParameterFilter struct {
+	column     *plugin.TableColumn
+	alternates []*plugin.TableColumn
+	kind       plugin.ParameterValueType
+	text       string
+	value      any
+}
+
+// newFixtureFilters decodes each applicable input once, independently of the row count.
+func newFixtureFilters(table plugin.Table, parameters []plugin.Parameter, values map[string]string, language string) ([]fixtureParameterFilter, error) {
+	if len(parameters) == 0 || len(values) == 0 {
+		return nil, nil
 	}
-	columnKeyByPath := make(map[string]string, len(table.Columns))
-	var alternateKeys map[string][]string
-	for _, column := range table.Columns {
-		columnKeyByPath[column.Path] = column.Key
+	byPath := make(map[string]*plugin.TableColumn, len(table.Columns))
+	var alternates map[string][]*plugin.TableColumn
+	for i := range table.Columns {
+		column := &table.Columns[i]
+		byPath[column.Path] = column
 		if trimmed := strings.TrimSpace(column.Path); trimmed != column.Path {
-			if alternateKeys == nil {
-				alternateKeys = make(map[string][]string)
+			if alternates == nil {
+				alternates = make(map[string][]*plugin.TableColumn)
 			}
-			alternateKeys[trimmed] = append(alternateKeys[trimmed], column.Key)
+			alternates[trimmed] = append(alternates[trimmed], column)
 		}
 	}
 	var filters []fixtureParameterFilter
 	for _, parameter := range parameters {
-		value := values[parameter.Name]
-		key := columnKeyByPath[parameter.Target]
-		if value != "" && key != "" {
-			filters = append(filters, fixtureParameterFilter{key: key, value: value, alternates: alternateKeys[parameter.Target]})
+		text := values[parameter.Name]
+		column := byPath[parameter.Target]
+		if text == "" || column == nil {
+			continue
 		}
-	}
-	if len(filters) == 0 {
-		return rows
-	}
-	filtered := make([]map[string]string, 0, len(rows))
-	for _, row := range rows {
-		matches := true
-		for _, filter := range filters {
-			if !filter.matches(row) {
-				matches = false
-				break
+		filter := fixtureParameterFilter{column: column, alternates: alternates[parameter.Target], kind: parameter.ValueType, text: text}
+		if filter.kind != "" && filter.kind != plugin.ParameterValueString {
+			value, err := plugin.ParseParameterValue(parameter, text)
+			if err != nil {
+				return nil, localizedInvalidOptionValueType(parameter, text, language)
 			}
+			filter.value = value
 		}
-		if matches {
-			filtered = append(filtered, row)
-		}
+		filters = append(filters, filter)
 	}
-	return filtered
+	return filters, nil
 }
 
-// fixtureParameterFilter holds one supplied input and its declared response columns.
-type fixtureParameterFilter struct {
-	key, value string
-	alternates []string
-}
-
-// matches gives the exact response field precedence. When the table
-// declares a padded spelling from a published example, match its value only if
-// it is the sole spelling present. The displayed cell retains the original text.
-func (filter fixtureParameterFilter) matches(row map[string]string) bool {
-	if value, present := row[filter.key]; present {
-		return value == filter.value
-	}
-	var candidate string
-	found := false
-	for _, alternate := range filter.alternates {
-		if value, present := row[alternate]; present {
-			if found {
+// matchesFixtureFilters prefers the exact field, including an explicit null. A padded field
+// from a published example is a fallback only when its spelling is unambiguous.
+func matchesFixtureFilters(filters []fixtureParameterFilter, read func(*plugin.TableColumn) (any, bool)) bool {
+	for _, filter := range filters {
+		value, exact := read(filter.column)
+		if !exact {
+			found := false
+			for _, alternate := range filter.alternates {
+				if candidate, present := read(alternate); present {
+					if found {
+						return false
+					}
+					value, found = candidate, true
+				}
+			}
+			if !found {
 				return false
 			}
-			candidate, found = value, true
+		}
+		if !filter.matches(value, exact) {
+			return false
 		}
 	}
-	return found && (candidate == filter.value || strings.TrimSpace(candidate) == filter.value)
+	return true
+}
+
+// matches compares JSON inputs before formatting. Keep literal matching for
+// text options and for services that return scalar identifiers as strings.
+func (filter fixtureParameterFilter) matches(value any, exact bool) bool {
+	_, text := value.(string)
+	if filter.kind == plugin.ParameterValueJSON || !text && filter.kind != "" && filter.kind != plugin.ParameterValueString {
+		return jsonvalue.Equal(value, filter.value)
+	}
+	cell := formatTableCell(value)
+	return cell == filter.text || !exact && strings.TrimSpace(cell) == filter.text
 }
 
 // formatTableCell converts decoded JSON values into readable table cells.

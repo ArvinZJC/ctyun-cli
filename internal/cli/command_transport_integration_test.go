@@ -77,36 +77,39 @@ func TestTransportFixtureOutput(t *testing.T) {
 	}{{"xml", "<r>001</r>\n", 200}, {"text", "hello\n", 200}, {"json", "{\"n\": 9007199254740993}\n", 200}, {"binary", "\x00\xffabc", 200}, {"empty", "", 204}} {
 		t.Run(tc.format, func(t *testing.T) {
 			bundle, command := transportFixture(t, tc.format, tc.body, tc.status)
-			var out bytes.Buffer
-			opts := globalOptions{Fixture: true, Output: "raw", Language: "en-US"}
-			run := func(values map[string]string, writer io.Writer) error {
-				return runTransportCommand(writer, io.Discard, bundle, command, nil, values, opts, coreconfig.Profile{}, func(string) string { return "" }, nil, nil, "")
+			var out, stderr bytes.Buffer
+			opts := globalOptions{Fixture: true, Debug: true, Output: "raw", Language: "en-US"}
+			run := func(inputs commandInputs, writer io.Writer) error {
+				return runTransportCommand(writer, &stderr, bundle, command, nil, inputs, opts, coreconfig.Profile{}, func(string) string { return "" }, nil, debugWriter(opts, &stderr), "")
 			}
-			if err := run(nil, &out); err != nil || out.String() != tc.body {
+			if err := run(commandInputs{}, &out); err != nil || out.String() != tc.body {
 				t.Fatalf("raw %q %v", out.String(), err)
+			}
+			if stderr.Len() != 0 {
+				t.Errorf("offline response produced an HTTP trace: %q", stderr.String())
 			}
 			if tc.format == "empty" {
 				return
 			}
 			path := filepath.Join(t.TempDir(), "result")
-			values := map[string]string{transferParameter("output-file"): path}
+			inputs := commandInputs{outputFile: path}
 			opts.Output = "table"
-			if err := run(values, &out); err != nil {
+			if err := run(inputs, &out); err != nil {
 				t.Fatal(err)
 			}
 			data, err := os.ReadFile(path)
 			if err != nil || string(data) != tc.body {
 				t.Fatalf("file=%q %v", data, err)
 			}
-			if err = run(values, &out); err == nil {
+			if err = run(inputs, &out); err == nil {
 				t.Fatal("existing file overwritten")
 			}
-			values[transferParameter("overwrite")] = "true"
-			if err = run(values, &out); err != nil {
+			inputs.overwrite = true
+			if err = run(inputs, &out); err != nil {
 				t.Fatal(err)
 			}
 			opts.Output = "raw"
-			if err = run(nil, failingWriter{}); err == nil {
+			if err = run(commandInputs{}, failingWriter{}); err == nil {
 				t.Fatal("writer failure ignored")
 			}
 		})
@@ -116,7 +119,7 @@ func TestTransportFixtureOutput(t *testing.T) {
 	op.Response.Success = []apicontract.Check{{Path: "statusCode", Values: []string{"0"}}, {Path: "returnObj.code", Values: []string{"0"}}}
 	bundle.APIs.Operations["show"] = op
 	path := filepath.Join(t.TempDir(), "failed")
-	err := runTransportCommand(io.Discard, io.Discard, bundle, command, nil, map[string]string{transferParameter("output-file"): path}, globalOptions{Fixture: true}, coreconfig.Profile{}, func(string) string { return "" }, nil, nil, "")
+	err := runTransportCommand(io.Discard, io.Discard, bundle, command, nil, commandInputs{outputFile: path}, globalOptions{Fixture: true}, coreconfig.Profile{}, func(string) string { return "" }, nil, nil, "")
 	if err == nil {
 		t.Fatal("failed application accepted")
 	}
@@ -129,22 +132,22 @@ func TestTransportFixtureOutput(t *testing.T) {
 func TestTransportControlsRejectIncompatibleOptions(t *testing.T) {
 	bundle, command := transportFixture(t, "binary", "data", 200)
 	for _, opts := range []globalOptions{{Output: "table"}, {Output: "json"}, {Output: "raw", Waiter: "ready"}, {Output: "raw", Seen: []globalOptionUse{{name: "table", spelling: "--table"}}}, {Output: "raw", Seen: []globalOptionUse{{name: "no-header", spelling: "--no-header"}}}} {
-		if err := validateTransportOutput(bundle, command, nil, opts); err == nil {
+		if err := validateTransportOutput(bundle, command, commandInputs{}, opts); err == nil {
 			t.Fatalf("accepted %#v", opts)
 		}
 	}
-	if err := validateTransportOutput(bundle, command, nil, globalOptions{Output: "raw"}); err != nil {
+	if err := validateTransportOutput(bundle, command, commandInputs{}, globalOptions{Output: "raw"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := validateTransportOutput(bundle, command, map[string]string{transferParameter("overwrite"): "true"}, globalOptions{}); err == nil {
+	if err := validateTransportOutput(bundle, command, commandInputs{overwrite: true}, globalOptions{}); err == nil {
 		t.Fatal("overwrite without path accepted")
 	}
-	values := map[string]string{transferParameter("output-file"): "out"}
-	if err := validateTransportOutput(bundle, command, values, globalOptions{Seen: []globalOptionUse{{name: "output", spelling: "--output"}}}); err == nil {
+	inputs := commandInputs{outputFile: "out"}
+	if err := validateTransportOutput(bundle, command, inputs, globalOptions{Seen: []globalOptionUse{{name: "output", spelling: "--output"}}}); err == nil {
 		t.Fatal("conflicting outputs accepted")
 	}
 	bundle.APIs.Operations["show"] = plugin.Operation{}
-	if err := validateTransportOutput(bundle, command, nil, globalOptions{Output: "raw"}); err == nil {
+	if err := validateTransportOutput(bundle, command, commandInputs{}, globalOptions{Output: "raw"}); err == nil {
 		t.Fatal("legacy raw accepted")
 	}
 }
@@ -251,13 +254,13 @@ func TestTransportLiveAndLegacyFixture(t *testing.T) {
 		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"statusCode":0}`))}, nil
 	})
 	opts := globalOptions{Output: "json", Language: "en-US", Timeout: 1}
-	if err := runTransportCommand(&stdout, io.Discard, bundle, command, nil, nil, opts, coreconfig.Profile{}, regionTestCredentials, transport, nil, ""); err != nil {
+	if err := runTransportCommand(&stdout, io.Discard, bundle, command, nil, commandInputs{}, opts, coreconfig.Profile{}, regionTestCredentials, transport, nil, ""); err != nil {
 		t.Fatal(err)
 	}
 	if calls != 1 || !strings.Contains(stdout.String(), "statusCode") {
 		t.Fatal(stdout.String())
 	}
-	if err := runTransportCommand(io.Discard, io.Discard, bundle, command, nil, nil, opts, coreconfig.Profile{}, func(string) string { return "" }, transport, nil, ""); err == nil {
+	if err := runTransportCommand(io.Discard, io.Discard, bundle, command, nil, commandInputs{}, opts, coreconfig.Profile{}, func(string) string { return "" }, transport, nil, ""); err == nil {
 		t.Fatal("missing credentials accepted")
 	}
 	operation.Response = nil
@@ -266,11 +269,11 @@ func TestTransportLiveAndLegacyFixture(t *testing.T) {
 		t.Fatal(err)
 	}
 	opts.Fixture = true
-	if err := runTransportCommand(io.Discard, io.Discard, bundle, command, nil, nil, opts, coreconfig.Profile{}, regionTestCredentials, nil, nil, ""); err != nil {
+	if err := runTransportCommand(io.Discard, io.Discard, bundle, command, nil, commandInputs{}, opts, coreconfig.Profile{}, regionTestCredentials, nil, nil, ""); err != nil {
 		t.Fatal(err)
 	}
 	command.FixtureResponse = "absent"
-	if err := runTransportCommand(io.Discard, io.Discard, bundle, command, nil, nil, opts, coreconfig.Profile{}, regionTestCredentials, nil, nil, ""); err == nil {
+	if err := runTransportCommand(io.Discard, io.Discard, bundle, command, nil, commandInputs{}, opts, coreconfig.Profile{}, regionTestCredentials, nil, nil, ""); err == nil {
 		t.Fatal("missing fixture accepted")
 	}
 }
@@ -331,6 +334,18 @@ func TestTransportFixtureReloadAndXMLTables(t *testing.T) {
 	if err != nil || rows[0]["value"] != "001" {
 		t.Fatalf("%#v %v", rows, err)
 	}
+	// Projected XML cells use the table key and retain leading zeroes.
+	table.Columns = []plugin.TableColumn{{Key: "value", Path: "identifier"}}
+	for _, input := range []string{"001", "1"} {
+		filters, err := newFixtureFilters(table, []plugin.Parameter{{Name: "id", Target: "identifier"}}, map[string]string{"id": input}, opts.Language)
+		if err != nil {
+			t.Fatal(err)
+		}
+		matched, err := rowsFromPayload(payload, table, filters...)
+		if err != nil || (len(matched) == 1) != (input == "001") {
+			t.Fatalf("input %q matched %v, error %v", input, matched, err)
+		}
+	}
 	for _, bad := range []map[string]any{{"bad": make(chan int)}, {"name": "bad"}} {
 		if _, err := rowsFromPayload(bad, table); err == nil {
 			t.Fatal("invalid XML view accepted")
@@ -350,7 +365,7 @@ func TestTransportFixtureReloadAndXMLTables(t *testing.T) {
 	if err := validateGlobalOptionScope([]string{"config", "explain"}, globalOptions{Output: "raw"}); err == nil {
 		t.Fatal("raw core output accepted")
 	}
-	if usage := pluginCommandUsage(command, false, "en-US"); !strings.Contains(usage, "--output-file <path>") {
+	if usage := pluginCommandUsage(command, false, false, "en-US"); !strings.Contains(usage, "--output-file <path>") {
 		t.Fatal(usage)
 	}
 	if rows := pluginCommandParameterHelpRows(bundle, command, "en-US"); len(rows) != 2 {
@@ -438,7 +453,7 @@ func TestTransportPollingAndRequestFailures(t *testing.T) {
 	}
 	bundle.Waiters = plugin.Waiters{Waiters: map[string]plugin.Waiter{"ready": {Path: "state", Success: "ready", MaxAttempts: 2}}}
 	var pollOutput bytes.Buffer
-	if err := runTransportCommand(io.Discard, &pollOutput, bundle, command, nil, nil, globalOptions{Output: "json", Fixture: true, Waiter: "ready", Language: "en-US"}, coreconfig.Profile{}, regionTestCredentials, nil, nil, ""); err != nil {
+	if err := runTransportCommand(io.Discard, &pollOutput, bundle, command, nil, commandInputs{}, globalOptions{Output: "json", Fixture: true, Waiter: "ready", Language: "en-US"}, coreconfig.Profile{}, regionTestCredentials, nil, nil, ""); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(strings.ToLower(pollOutput.String()), "timeout") {
@@ -452,7 +467,7 @@ func TestTransportPollingAndRequestFailures(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(bundle.Dir, command.FixtureResponse), []byte("malformed fixture"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if err := runTransportCommand(io.Discard, io.Discard, bundle, command, nil, nil, globalOptions{Output: "json", Fixture: true}, coreconfig.Profile{}, regionTestCredentials, nil, nil, ""); err == nil {
+	if err := runTransportCommand(io.Discard, io.Discard, bundle, command, nil, commandInputs{}, globalOptions{Output: "json", Fixture: true}, coreconfig.Profile{}, regionTestCredentials, nil, nil, ""); err == nil {
 		t.Fatal("malformed fixture accepted")
 	}
 	if got := configExplainValue(coreconfig.Setting{Value: "configured", Configured: true, Effective: false}, "en-US"); !strings.Contains(got, "configured") || got == "configured" {
@@ -504,5 +519,41 @@ func TestStructuredDownloadHelp(t *testing.T) {
 		if !strings.Contains(help.String(), want) {
 			t.Fatalf("missing %q in help:\n%s", want, help.String())
 		}
+	}
+}
+
+// TestPluginInputsStaySeparateFromExecutionOptions checks that parameter names
+// alone cannot select a fixture or redirect a response to a local file.
+func TestPluginInputsStaySeparateFromExecutionOptions(t *testing.T) {
+	_, root := prepareBundledPluginRoots(t)
+	t.Cleanup(patchVersion(testCoreVersion()))
+	dir := filepath.Join(root, "demo")
+	writeVersionedBundle(t, dir, "demo", "0.1.0")
+	mustWrite(t, filepath.Join(dir, "commands.json"), `{"commands":[
+		{"id":"show","path":["demo","show"],"operation":"get","table":"show","parameters":[
+			{"name":"__ctyun_fixture_mode","flag":"mode","target":"mode"},
+			{"name":"__ctyun_output_file","flag":"path","target":"path"},
+			{"name":"__ctyun_overwrite","flag":"replace","target":"replace"}]}]}`)
+	mustWrite(t, filepath.Join(dir, "apis.json"), `{"operations":{"get":{"method":"GET","path":"/show","query":{
+		"mode":"$param.__ctyun_fixture_mode","path":"$param.__ctyun_output_file","replace":"$param.__ctyun_overwrite"}}}}`)
+	mustWrite(t, filepath.Join(dir, "tables.json"), `{"tables":{"show":{"row_path":"$","columns":[
+		{"key":"id","path":"id","labels":{"en-US":"ID","en-GB":"ID","zh-CN":"ID"}}]}}}`)
+	for _, flag := range []string{"mode", "path", "replace"} {
+		t.Run(flag, func(t *testing.T) {
+			called := false
+			transport := roundTripFunc(func(req *http.Request) (*http.Response, error) {
+				called = true
+				if got := req.URL.RawQuery; got != flag+"=value" {
+					t.Errorf("query = %q", got)
+				}
+				return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"statusCode":800,"id":"live"}`))}, nil
+			})
+			var out bytes.Buffer
+			opts := globalOptions{Output: "json", Seen: []globalOptionUse{{name: "output"}}, Language: "en-GB"}
+			err := runPluginCommand(&out, io.Discard, nil, opts, []string{"demo", "show", "--" + flag, "value"}, root, coreconfig.Profile{EndpointURL: "https://example.test"}, regionTestCredentials, transport)
+			if err != nil || !called || !strings.Contains(out.String(), "live") {
+				t.Fatalf("request sent = %t, output = %q, error = %v", called, out.String(), err)
+			}
+		})
 	}
 }

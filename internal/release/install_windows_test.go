@@ -10,16 +10,178 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"errors"
 	"fmt"
 	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
+
+	"golang.org/x/sys/windows"
+
+	"github.com/ArvinZJC/ctyun-cli/internal/testenv"
 )
 
-// TestWindowsUpgradeOfRunningExecutable runs the installer inside the exact image it replaces.
+// TestWindowsLongNameBackup checks that changing the case of an executable's
+// name on a case-insensitive volume still rotates the same previous image.
+func TestWindowsLongNameBackup(t *testing.T) {
+	dir := t.TempDir()
+	base := strings.Repeat("m", 242) + ".exe"
+	current := filepath.Join(dir, base)
+	alternate := filepath.Join(dir, strings.ToUpper(base))
+	if err := os.WriteFile(current, []byte("first"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(alternate); errors.Is(err, os.ErrNotExist) {
+		t.Skip("this directory treats different spellings as separate files")
+	} else if err != nil {
+		t.Fatal(err)
+	}
+	slot := filepath.Join(dir, ".ctyun-previous", base)
+	previous := "first"
+	for i, target := range []string{current, alternate, current} {
+		staged := filepath.Join(dir, "next.exe")
+		next := fmt.Sprint(i)
+		if err := os.WriteFile(staged, []byte(next), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := publishExecutable(target, staged, os.Rename); err != nil {
+			t.Fatal(err)
+		}
+		entries, err := os.ReadDir(dir)
+		if err != nil || len(entries) != 2 {
+			t.Fatalf("after upgrade %d, found %d entries, want the executable and one backup directory: %v", i+1, len(entries), err)
+		}
+		files, err := os.ReadDir(slot)
+		if err != nil || len(files) != 1 {
+			t.Fatalf("backup contents after upgrade %d: %v, %v", i+1, files, err)
+		}
+		if data, err := os.ReadFile(filepath.Join(slot, files[0].Name())); err != nil || string(data) != previous {
+			t.Fatalf("previous image = %q, want %q: %v", data, previous, err)
+		}
+		previous = next
+	}
+}
+
+// TestWindowsLongNameBackupFailures checks cleanup of a newly created parent
+// and preservation of unrelated files when the backup path is unavailable.
+func TestWindowsLongNameBackupFailures(t *testing.T) {
+	dir := t.TempDir()
+	current := filepath.Join(dir, strings.Repeat("m", 242)+".exe")
+	staged := filepath.Join(dir, "next.exe")
+	parent := filepath.Join(dir, ".ctyun-previous")
+	for file, content := range map[string]string{current: "current", staged: "next"} {
+		if err := os.WriteFile(file, []byte(content), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	failure := errors.New("cannot move the executable")
+	if err := publishExecutable(current, staged, func(string, string) error { return failure }); !errors.Is(err, failure) {
+		t.Fatalf("move failure: %v", err)
+	}
+	if _, err := os.Lstat(parent); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("empty backup parent left after failed upgrade: %v", err)
+	}
+	restore, err := testenv.RestrictDirectory(dir, 0o500)
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = publishExecutable(current, staged, os.Rename)
+	if restoreErr := restore(); restoreErr != nil {
+		t.Fatal(restoreErr)
+	}
+	if !errors.Is(err, os.ErrPermission) {
+		t.Fatalf("backup parent creation: %v", err)
+	}
+	if err := os.WriteFile(parent, []byte("user file"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := publishExecutable(current, staged, os.Rename); err == nil {
+		t.Fatal("accepted a file as a backup parent")
+	}
+	for file, want := range map[string]string{current: "current", staged: "next", parent: "user file"} {
+		if data, err := os.ReadFile(file); err != nil || string(data) != want {
+			t.Fatalf("%s now contains %q, %v", file, data, err)
+		}
+	}
+}
+
+// TestWindowsBackupFailures leaves both images in place if the backup slot
+// cannot be created or its previous image cannot be verified.
+func TestWindowsBackupFailures(t *testing.T) {
+	dir := t.TempDir()
+	current := filepath.Join(dir, "app.exe")
+	staged := filepath.Join(dir, "next.exe")
+	slot := filepath.Join(dir, ".app.exe.previous")
+	if err := clearPreviousImage(slot); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("missing slot: %v", err)
+	}
+	if _, err := previousImageName(dir); err == nil {
+		t.Fatal("hashed a directory as an executable")
+	}
+	if err := os.WriteFile(staged, []byte("next"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := publishExecutable(current, staged, os.Rename); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("missing current image: %v", err)
+	}
+	if err := os.WriteFile(current, []byte("current"), 0600); err != nil {
+		t.Fatal(err)
+	}
+
+	restore, err := testenv.RestrictDirectory(dir, 0500)
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = publishExecutable(current, staged, os.Rename)
+	if restoreErr := restore(); restoreErr != nil {
+		t.Fatal(restoreErr)
+	}
+	if !errors.Is(err, os.ErrPermission) {
+		t.Fatalf("backup creation: %v", err)
+	}
+	if err := os.Mkdir(slot, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := clearPreviousImage(slot); err != nil {
+		t.Fatalf("empty slot: %v", err)
+	}
+
+	name, err := previousImageName(current)
+	if err != nil {
+		t.Fatal(err)
+	}
+	previous := filepath.Join(slot, name)
+	if err := os.WriteFile(previous, []byte("current"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	path, err := windows.UTF16PtrFromString(previous)
+	if err != nil {
+		t.Fatal(err)
+	}
+	handle, err := windows.CreateFile(path, windows.GENERIC_READ, 0, nil, windows.OPEN_EXISTING, windows.FILE_ATTRIBUTE_NORMAL, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = publishExecutable(current, staged, os.Rename)
+	if closeErr := windows.CloseHandle(handle); closeErr != nil {
+		t.Fatal(closeErr)
+	}
+	if !errors.Is(err, windows.ERROR_SHARING_VIOLATION) {
+		t.Fatalf("unreadable backup: %v", err)
+	}
+	for file, want := range map[string]string{current: "current", previous: "current", staged: "next"} {
+		if data, err := os.ReadFile(file); err != nil || string(data) != want {
+			t.Errorf("%s now contains %q, %v", file, data, err)
+		}
+	}
+}
+
+// TestWindowsUpgradeOfRunningExecutable keeps the replaced image running
+// until the parent verifies the backup, then retries the blocked upgrade.
 func TestWindowsUpgradeOfRunningExecutable(t *testing.T) {
 	current, err := os.Executable()
 	if err != nil {
@@ -53,10 +215,13 @@ func TestWindowsUpgradeOfRunningExecutable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer input.Close()
 	output, err := command.StdoutPipe()
 	if err != nil {
-		t.Fatal(err)
+		// Without Start or Wait, neither end of the input pipe is closed by exec.
+		if reader, ok := command.Stdin.(io.Closer); ok {
+			err = errors.Join(err, reader.Close())
+		}
+		t.Fatal(errors.Join(err, input.Close()))
 	}
 	if err := command.Start(); err != nil {
 		t.Fatal(err)

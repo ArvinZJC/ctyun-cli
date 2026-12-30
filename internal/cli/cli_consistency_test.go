@@ -14,13 +14,15 @@ import (
 	"testing"
 )
 
-// TestBareCommandGroupsRenderHelp treats each valid incomplete group as successful help output.
+// TestBareCommandGroupsRenderHelp checks that omitting a child shows the
+// same help, including the applicable global options, as an explicit request.
 func TestBareCommandGroupsRenderHelp(t *testing.T) {
 	pluginRoot := t.TempDir()
 	writeValidationBundle(t, filepath.Join(pluginRoot, "ecs"))
 	for _, args := range [][]string{
 		{"config"},
 		{"config", "profile"},
+		{"config", "profiles"},
 		{"doctor"},
 		{"plugin"},
 		{"plugins"},
@@ -34,6 +36,13 @@ func TestBareCommandGroupsRenderHelp(t *testing.T) {
 			}
 			if !strings.Contains(stdout.String(), "Usage:") {
 				t.Fatalf("Run(%v) did not render help:\n%s", args, stdout.String())
+			}
+			var explicit bytes.Buffer
+			if err := Run(Config{PluginRoot: pluginRoot, Args: append([]string{"help"}, args...), Stdout: &explicit, Stderr: io.Discard}); err != nil {
+				t.Fatalf("help %v returned error: %v", args, err)
+			}
+			if !bytes.Equal(stdout.Bytes(), explicit.Bytes()) || !strings.Contains(stdout.String(), "Global Options:") {
+				t.Fatalf("inconsistent help for %v:\n%s\nexplicit help:\n%s", args, stdout.String(), explicit.String())
 			}
 		})
 	}
@@ -525,5 +534,62 @@ func TestBundledHelpersRejectReleasedBuilds(t *testing.T) {
 	}
 	if err := installBundledPluginsWithProgress(io.Discard, io.Discard, t.TempDir(), []string{"ecs"}, false, "", "en-US"); err == nil {
 		t.Fatal("installBundledPluginsWithProgress returned nil error in a released build")
+	}
+}
+
+// TestReservedProductOptions blocks requests when a global option would
+// silently consume a value intended for the service.
+func TestReservedProductOptions(t *testing.T) {
+	disableDevelopmentBundledPluginsForTest(t)
+	root := t.TempDir()
+	dir := filepath.Join(root, "sample-network")
+	writeSyntheticNetworkBundle(t, dir)
+	mustWrite(t, filepath.Join(dir, "apis.json"), `{"operations":{"list":{
+		"method":"GET","path":"/subnets","query":{"filter":"$param.filter"}
+	}}}`)
+	for _, flag := range []string{"filter", "language", "server-filter"} {
+		t.Run(flag, func(t *testing.T) {
+			mustWrite(t, filepath.Join(dir, "commands.json"), `{"commands":[{
+				"id":"private.list","path":["sample-network","subnet","list"],
+				"operation":"list","table":"sample-network.subnet.list",
+				"parameters":[{"name":"filter","flag":"`+flag+`","target":"filter"}]
+			}]}`)
+			calls := 0
+			var stderr bytes.Buffer
+			invoke := func(args ...string) int {
+				stderr.Reset()
+				return Execute(Config{
+					Args: args, PluginRoot: root, Stdout: io.Discard, Stderr: &stderr,
+					Config: []byte(`{"profiles":{"demo":{"endpoint_url":"https://example.test"}}}`),
+					Env:    regionTestCredentials,
+					HTTPTransport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+						calls++
+						if r.URL.Query().Get("filter") != "name=blue" {
+							t.Errorf("request lost the API filter: %s", r.URL.RawQuery)
+						}
+						return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"statusCode":800,"returnObj":{"subnets":[]}}`))}, nil
+					}),
+				})
+			}
+			args := []string{"sample-network", "subnet", "list", "--" + flag, "name=blue"}
+			if flag == "server-filter" {
+				if code := invoke(args...); code != 0 || calls != 1 {
+					t.Fatalf("valid flag: exit %d, calls %d, stderr %q", code, calls, stderr.String())
+				}
+				return
+			}
+			for lang, want := range map[string]string{"en-US": "reserved", "en-GB": "reserved", "zh-CN": "保留"} {
+				if flag == "language" {
+					args[len(args)-1] = lang
+				}
+				for _, tokens := range [][]string{{"plugin", "lint", dir}, args} {
+					code := invoke(append([]string{"--lang", lang}, tokens...)...)
+					got := stderr.String()
+					if code != 1 || calls != 0 || !strings.Contains(got, want) || !strings.Contains(got, "sample-network subnet list") || !strings.Contains(got, "--"+flag) || strings.Contains(got, "private.list") {
+						t.Errorf("%s %v: exit %d, calls %d, stderr %q", lang, tokens, code, calls, got)
+					}
+				}
+			}
+		})
 	}
 }

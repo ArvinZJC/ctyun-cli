@@ -23,6 +23,7 @@ import (
 	"unicode"
 
 	"github.com/ArvinZJC/ctyun-cli/internal/client"
+	"github.com/ArvinZJC/ctyun-cli/internal/commandline"
 	coreconfig "github.com/ArvinZJC/ctyun-cli/internal/config"
 	"github.com/ArvinZJC/ctyun-cli/internal/diagnostic"
 	"github.com/ArvinZJC/ctyun-cli/internal/durationlimit"
@@ -88,37 +89,8 @@ type globalOptions struct {
 }
 
 // hasOption distinguishes an explicit global option from its default value.
-func (opts globalOptions) hasOption(name string) bool {
+func (opts *globalOptions) hasOption(name string) bool {
 	return slices.ContainsFunc(opts.Seen, func(option globalOptionUse) bool { return option.name == name })
-}
-
-// globalOptionHelp describes one global flag for help and completion output.
-type globalOptionHelp struct {
-	Short   string
-	Long    string
-	Aliases []string
-	Value   string
-	Key     string
-	Default string
-}
-
-// globalOptionsHelp is the shared global flag catalog.
-var globalOptionsHelp = []globalOptionHelp{
-	{Short: "-o", Long: "--output", Value: "table|json", Key: "option.output", Default: "table"},
-	{Short: "-c", Long: "--cols", Value: "keys", Key: "option.cols"},
-	{Short: "-H", Long: "--no-header", Key: "option.no_header"},
-	{Short: "-f", Long: "--filter", Value: "key=value", Key: "option.filter"},
-	{Short: "-s", Long: "--sort", Value: "key|-key", Key: "option.sort"},
-	{Short: "-l", Long: "--lang", Aliases: []string{"--language"}, Value: "locale", Key: "option.lang"},
-	{Short: "-y", Long: "--yes", Key: "option.yes"},
-	{Short: "-w", Long: "--wait", Value: "waiter", Key: "option.wait"},
-	{Short: "-t", Long: "--table", Value: "bordered|compact|plain", Key: "option.table", Default: "bordered"},
-	{Short: "-T", Long: "--timeout", Value: "seconds", Key: "option.timeout"},
-	{Short: "-C", Long: "--config", Value: "path", Key: "option.config"},
-	{Short: "-P", Long: "--profile", Value: "name", Key: "option.profile"},
-	{Short: "-d", Long: "--debug", Key: "option.debug"},
-	{Short: "-v", Long: "--version", Key: "option.version"},
-	{Short: "-h", Long: "--help", Key: "option.help"},
 }
 
 // Run executes one CLI invocation and returns a user-facing error on failure.
@@ -145,8 +117,9 @@ func (cfg *Config) run() error {
 		getenv = os.Getenv
 	}
 
+	installedRoot, rootErr := pluginRoot(cfg.PluginRoot)
 	if len(cfg.Args) > 0 && cfg.Args[0] == "__complete" {
-		return runComplete(stdout, cfg.Args[1:], pluginRoot(cfg.PluginRoot))
+		return runComplete(stdout, cfg.Args[1:], installedRoot)
 	}
 
 	opts, args, err := parseGlobalOptions(cfg.Args)
@@ -179,7 +152,7 @@ func (cfg *Config) run() error {
 			helpArgs = args[1:]
 		}
 		language := doctorLocalHelpLanguage(*cfg, opts, resolvedConfigPath, configPathSource, getenv)
-		return runHelp(stdout, helpArgs, pluginRoot(cfg.PluginRoot), language, false)
+		return runHelp(stdout, helpArgs, installedRoot, language, false)
 	}
 	if isDoctorLocalCommand(args) {
 		return runDoctorLocalCommand(stdout, args[2:], localdoctor.Input{
@@ -187,7 +160,7 @@ func (cfg *Config) run() error {
 			InjectedConfig: cfg.Config, UseInjectedConfig: cfg.Config != nil,
 			ProfileOption: opts.Profile, LanguageOption: opts.Language,
 			Getenv: getenv, OSLocale: detectOSLocale(getenv),
-			PluginRoot: pluginRoot(cfg.PluginRoot), CoreVersion: version.Version,
+			PluginRoot: installedRoot, CoreVersion: version.Version,
 		}, opts)
 	}
 	configBytes, err := loadConfigBytes(cfg.Config, resolvedConfigPath)
@@ -226,7 +199,7 @@ func (cfg *Config) run() error {
 	}
 
 	if opts.Help {
-		return runHelp(stdout, args, pluginRoot(cfg.PluginRoot), opts.Language, true)
+		return runHelp(stdout, args, installedRoot, opts.Language, true)
 	}
 
 	if len(args) == 0 {
@@ -243,11 +216,11 @@ func (cfg *Config) run() error {
 		}
 		return printVersion(stdout)
 	case "help":
-		return runHelp(stdout, args[1:], pluginRoot(cfg.PluginRoot), opts.Language, false)
+		return runHelp(stdout, args[1:], installedRoot, opts.Language, false)
 	case "completion":
 		return runCompletion(stdout, args[1:])
 	case "doctor":
-		return runDoctor(stdout, stderr, args[1:], pluginRoot(cfg.PluginRoot), profile, getenv, cfg.HTTPTransport, opts)
+		return runDoctor(stdout, stderr, args[1:], installedRoot, profile, getenv, cfg.HTTPTransport, opts)
 	case "config":
 		return runConfigCommand(stdout, stderr, stdin, args[1:], opts, configCommandInput{
 			Raw: configBytes, Path: resolvedConfigPath, PathSource: configPathSource,
@@ -260,9 +233,12 @@ func (cfg *Config) run() error {
 		}
 		return runUpgrade(stdout, stderr, args[1:], getenv, cfg.HTTPTransport, opts.Language, currentExecutable)
 	case "plugin", "plugins":
-		return runPluginWithOptions(stdout, stderr, stdin, pluginRoot(cfg.PluginRoot), args[0], args[1:], profile, getenv, cfg.HTTPTransport, opts)
+		if rootErr != nil {
+			return rootErr
+		}
+		return runPluginWithOptions(stdout, stderr, stdin, installedRoot, args[0], args[1:], profile, getenv, cfg.HTTPTransport, opts)
 	default:
-		return runPluginCommand(stdout, stderr, stdin, opts, args, pluginRoot(cfg.PluginRoot), profile, getenv, cfg.HTTPTransport)
+		return runPluginCommand(stdout, stderr, stdin, opts, args, installedRoot, profile, getenv, cfg.HTTPTransport)
 	}
 }
 
@@ -425,7 +401,7 @@ func readDarwinAppleLocale() string {
 	return strings.TrimSpace(string(out))
 }
 
-// runtimeGOOS is replaceable in tests for locale branch coverage.
+// runtimeGOOS selects the host's locale and parent-directory handling rules.
 var runtimeGOOS = runtime.GOOS
 
 // runtimeCaller is replaceable in tests for bundled plugin root discovery.
@@ -682,15 +658,14 @@ func parseGlobalOptions(args []string) (globalOptions, []string, error) {
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
 		original := arg
-		if name, value, ok := strings.Cut(arg, "="); ok && slices.Contains([]string{
-			"--output", "--cols", "--wait", "--table", "--timeout", "--config",
-			"--profile", "--filter", "--sort", "--language", "--lang",
-		}, name) {
-			arg = name
-			args = slices.Insert(args, i+1, value)
+		if name, value, ok := strings.Cut(arg, "="); ok && strings.HasPrefix(name, "--") {
+			if option := commandline.GlobalByName[name]; option != nil && option.Value != "" {
+				arg = name
+				args = slices.Insert(args, i+1, value)
+			}
 		}
-		if canonical := canonicalGlobalOption(arg); canonical != "" {
-			opts.Seen = append(opts.Seen, globalOptionUse{name: canonical, spelling: original})
+		if option := commandline.GlobalByName[arg]; option != nil {
+			opts.Seen = append(opts.Seen, globalOptionUse{name: strings.TrimPrefix(option.Long, "--"), spelling: original})
 		}
 		switch arg {
 		case "--output", "-o":
@@ -791,19 +766,9 @@ func parseGlobalOptions(args []string) (globalOptions, []string, error) {
 	return opts, rest, nil
 }
 
-// canonicalGlobalOption resolves a supported shared option spelling.
-func canonicalGlobalOption(name string) string {
-	for _, option := range globalOptionsHelp {
-		if name == option.Long || name == option.Short || slices.Contains(option.Aliases, name) {
-			return strings.TrimPrefix(option.Long, "--")
-		}
-	}
-	return ""
-}
-
 // validateGlobalOptionScope reports the first shared option that does not apply to the command.
 func validateGlobalOptionScope(args []string, opts globalOptions) error {
-	unsupportedRaw := opts.Output == "raw" && len(args) > 0 && slices.Contains([]string{"config", "doctor", "plugin", "plugins", "update", "upgrade", "version", "completion"}, args[0])
+	unsupportedRaw := opts.Output == "raw" && len(args) > 0 && args[0] != "help" && slices.Contains(commandline.CoreNames, args[0])
 	if unsupportedRaw {
 		// Only options before the last output selection can take precedence over its error.
 		for i, option := range slices.Backward(opts.Seen) {
@@ -841,8 +806,7 @@ func globalOptionAllowed(args []string, name string) bool {
 		return false
 	}
 	command := args[0]
-	isProduct := command != "version" && command != "help" && command != "completion" && command != "config" && command != "doctor" && command != "plugin" && command != "plugins" && command != "update" && command != "upgrade"
-	if isProduct {
+	if !slices.Contains(commandline.CoreNames, command) {
 		return true
 	}
 	outputOption := isOutputOption(name)
@@ -907,20 +871,41 @@ func loadConfigBytes(injected []byte, path string) ([]byte, error) {
 // defaultConfigPath returns the user config path when a home directory is available.
 func defaultConfigPath() string {
 	if home, err := os.UserHomeDir(); err == nil {
-		return filepath.Join(home, ".ctyun", "config.json")
+		return homeStatePath(home, "config.json")
 	}
 	return ""
 }
 
-// pluginRoot returns the user plugin root from config or the default home path.
-func pluginRoot(configured string) string {
-	if configured != "" {
-		return configured
+// homeStatePath preserves directory traversals that the filesystem must resolve
+// before following the rest of a configuration or plugin path.
+func homeStatePath(home, name string) string {
+	if runtimeGOOS != "windows" && strings.Contains(home+"/", "/../") {
+		return home + "/.ctyun/" + name
 	}
-	if home, err := os.UserHomeDir(); err == nil {
-		return filepath.Join(home, ".ctyun", "plugins")
+	return filepath.Join(home, ".ctyun", name)
+}
+
+// pluginRoot resolves parent segments before the store joins bundle names.
+// A missing suffix is valid on first installation. Keep the original path for
+// diagnostics if a prefix is inaccessible and block management in that case.
+func pluginRoot(configured string) (string, error) {
+	if configured == "" {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return ".ctyun/plugins", nil
+		}
+		configured = homeStatePath(home, "plugins")
 	}
-	return ".ctyun/plugins"
+	if runtimeGOOS != "windows" {
+		if index := strings.LastIndex(configured+"/", "/../"); index >= 0 {
+			prefix, err := filepath.EvalSymlinks(configured[:index+3])
+			if err != nil {
+				return configured, err
+			}
+			return filepath.Join(prefix, configured[index+3:]), nil
+		}
+	}
+	return configured, nil
 }
 
 // defaultPluginRoot locates the bundled plugin directory for development and

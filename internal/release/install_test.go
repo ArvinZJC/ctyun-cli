@@ -133,6 +133,8 @@ func TestInstallArtifactRestoresOldBinaryOnRenameFailure(t *testing.T) {
 	}
 }
 
+// TestInstallArtifactRejectsInvalidInputs distinguishes missing option values
+// from a missing executable or a missing archive on disk.
 func TestInstallArtifactRejectsInvalidInputs(t *testing.T) {
 	if err := InstallArtifact(InstallOptions{}); err == nil {
 		t.Fatal("InstallArtifact returned nil error without current executable")
@@ -140,16 +142,41 @@ func TestInstallArtifactRejectsInvalidInputs(t *testing.T) {
 	if err := InstallArtifact(InstallOptions{CurrentExecutable: filepath.Join(t.TempDir(), "ctyun")}); err == nil {
 		t.Fatal("InstallArtifact returned nil error without archive")
 	}
-	if err := InstallArtifact(InstallOptions{CurrentExecutable: filepath.Join(t.TempDir(), "ctyun"), ArchivePath: filepath.Join(t.TempDir(), "missing.tar.gz")}); err == nil {
-		t.Fatal("InstallArtifact returned nil error for missing archive")
+	current := filepath.Join(t.TempDir(), binaryNameForTest())
+	archive := filepath.Join(t.TempDir(), "missing.tar.gz")
+	for _, path := range []string{current, archive} {
+		err := InstallArtifact(InstallOptions{CurrentExecutable: current, ArchivePath: archive})
+		if cause, ok := errors.AsType[*os.PathError](err); !ok || cause.Path != path || !errors.Is(err, os.ErrNotExist) {
+			t.Fatalf("expected missing file %q, got %v", path, err)
+		}
+		if path == current {
+			if err := os.WriteFile(current, []byte("old"), 0o755); err != nil {
+				t.Fatal(err)
+			}
+		}
 	}
 }
 
+// TestInstallArtifactPropagatesCurrentRenameFailure checks a failed first
+// rename after the target has passed the identity check.
 func TestInstallArtifactPropagatesCurrentRenameFailure(t *testing.T) {
-	current := filepath.Join(t.TempDir(), "missing-ctyun")
+	current := filepath.Join(t.TempDir(), binaryNameForTest())
+	if err := os.WriteFile(current, []byte("old"), 0o755); err != nil {
+		t.Fatal(err)
+	}
 	archive := writeTarGz(t, []tarEntry{{name: binaryNameForTest(), body: "new"}})
-	if err := InstallArtifact(InstallOptions{CurrentExecutable: current, ArchivePath: archive, BinaryName: binaryNameForTest()}); err == nil {
-		t.Fatal("InstallArtifact returned nil error for missing current executable")
+	failure := errors.New("cannot move current executable")
+	err := InstallArtifact(InstallOptions{CurrentExecutable: current, ArchivePath: archive, Rename: func(from, _ string) error {
+		if from != current {
+			t.Fatalf("unexpected rename from %q", from)
+		}
+		return failure
+	}})
+	if !errors.Is(err, failure) {
+		t.Fatalf("first rename error = %v", err)
+	}
+	if data, err := os.ReadFile(current); err != nil || string(data) != "old" {
+		t.Fatalf("original binary = %q, %v", data, err)
 	}
 }
 

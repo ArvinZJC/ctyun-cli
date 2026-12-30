@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"strconv"
 
+	"github.com/ArvinZJC/ctyun-cli/internal/commandline"
 	coreconfig "github.com/ArvinZJC/ctyun-cli/internal/config"
 	"github.com/ArvinZJC/ctyun-cli/internal/diagnostic"
 	"github.com/ArvinZJC/ctyun-cli/internal/distribution"
@@ -22,13 +23,11 @@ import (
 	"github.com/ArvinZJC/ctyun-cli/internal/version"
 )
 
-// runPluginWithOptions dispatches plugin install, list, search, remove,
-// reinstall, lint, and update commands. Lint is intentionally hidden from
-// public help because it validates local bundle directories for contributor
-// workflows.
+// runPluginWithOptions handles management commands and help for both plugin
+// group spellings. The contributor-only lint command stays out of public help.
 func runPluginWithOptions(stdout, stderr io.Writer, stdin io.Reader, root, group string, args []string, _ coreconfig.Profile, getenv func(string) string, transport http.RoundTripper, global globalOptions) error {
 	if len(args) == 0 {
-		_, err := printPluginHelp(stdout, []string{"plugin"}, global.Language)
+		_, err := printCoreHelp(stdout, []string{group}, global.Language)
 		return err
 	}
 	if global.Output == "" {
@@ -70,30 +69,32 @@ func runPluginWithOptions(stdout, stderr io.Writer, stdin io.Reader, root, group
 		if err != nil {
 			return err
 		}
-		if opts.Available {
-			if opts.Bundled {
+		if !opts.Available && !opts.Updates {
+			return listPlugins(stdout, root, global)
+		}
+		if err := global.resolveTableControls(availablePluginColumns); err != nil {
+			return err
+		}
+		if opts.Bundled {
+			if opts.Available {
 				return listBundledAvailablePlugins(stdout, root, opts.Channel, global)
 			}
-			source, err := resolvePluginSource(opts.Source, getenv)
-			if err != nil {
-				return err
-			}
+			return listBundledPluginUpdates(stdout, root, opts.Channel, global)
+		}
+		source, err := resolvePluginSource(opts.Source, getenv)
+		if err != nil {
+			return err
+		}
+		if opts.Available {
 			return listAvailablePlugins(stdout, root, source, opts.Channel, transport, publicKey, global)
 		}
-		if opts.Updates {
-			if opts.Bundled {
-				return listBundledPluginUpdates(stdout, root, opts.Channel, global)
-			}
-			source, err := resolvePluginSource(opts.Source, getenv)
-			if err != nil {
-				return err
-			}
-			return listPluginUpdates(stdout, root, source, opts.Channel, transport, publicKey, global)
-		}
-		return listPlugins(stdout, root, global)
+		return listPluginUpdates(stdout, root, source, opts.Channel, transport, publicKey, global)
 	case "search":
 		opts, err := parsePluginSearchOptions(args[1:])
 		if err != nil {
+			return err
+		}
+		if err := global.resolveTableControls(availablePluginColumns); err != nil {
 			return err
 		}
 		if opts.Bundled {
@@ -117,7 +118,12 @@ func runPluginWithOptions(stdout, stderr io.Writer, stdin io.Reader, root, group
 		if err := validatePositionalArguments(args[1:], []string{"path"}, 1, 1); err != nil {
 			return err
 		}
-		bundle, err := plugin.LoadBundle(args[1], version.Version)
+		// Resolve links before the loader joins metadata filenames to this directory.
+		dir, err := filepath.EvalSymlinks(args[1])
+		if err != nil {
+			return err
+		}
+		bundle, err := plugin.LoadBundle(dir, version.Version)
 		if err != nil {
 			return err
 		}
@@ -195,7 +201,7 @@ func parsePluginCommandTokens(name string, args []string) (parsedCommandTokens, 
 		if command.Name == name {
 			options = command.tokenOptions()
 			if command.Name != "remove" && version.IsDevelopmentBuild() {
-				options = append(options, commandOption{Name: "bundled"})
+				options = append(options, commandOption{Name: commandline.Bundled})
 			}
 			break
 		}
@@ -214,7 +220,7 @@ func parsePluginNameSourceOptions(args []string) (pluginNameSourceOptions, error
 	opts.All = parsed.Present["all"]
 	opts.Source = parsed.Options["source"]
 	opts.Channel = parsed.Options["channel"]
-	opts.Bundled = parsed.Present["bundled"]
+	opts.Bundled = parsed.Present[commandline.Bundled]
 	if err := validatePluginSourceOption(opts.Source); err != nil {
 		return opts, err
 	}
@@ -242,7 +248,8 @@ func parsePluginInstallOptions(args []string) (pluginInstallOptions, error) {
 // pluginReinstallOptions captures plugin reinstall flags and source.
 type pluginReinstallOptions = pluginNameSourceOptions
 
-// parsePluginReinstallOptions parses plugin reinstall arguments.
+// parsePluginReinstallOptions keeps the first occurrence of each name so a
+// reinstall cannot invalidate its own installed-version check on a later target.
 func parsePluginReinstallOptions(args []string) (pluginReinstallOptions, error) {
 	opts, err := parsePluginNameSourceOptions(args)
 	if err != nil {
@@ -257,11 +264,18 @@ func parsePluginReinstallOptions(args []string) (pluginReinstallOptions, error) 
 	if opts.Bundled && opts.Source != "" {
 		return opts, diagnostic.New("error.plugin_reinstall_source_choice")
 	}
+	names := opts.Names[:0]
+	seen := make(map[string]bool)
 	for _, name := range opts.Names {
 		if !plugin.ValidName(name) {
 			return opts, diagnostic.New("error.plugin_name", name)
 		}
+		if !seen[name] {
+			seen[name] = true
+			names = append(names, name)
+		}
 	}
+	opts.Names = names
 	return opts, nil
 }
 
@@ -288,8 +302,11 @@ type pluginRemoveOptions struct {
 	All   bool
 }
 
-// removeAll provides a test seam for independent plugin removal failures.
-var removeAll = os.RemoveAll
+// detachBundle lets tests distinguish an unsuccessful move from failed cleanup.
+var detachBundle = plugin.DetachBundle
+
+// removeAll lets tests interrupt deletion after a bundle has left the inventory.
+var removeAll = plugin.RemoveBundleTree
 
 // parsePluginSearchOptions parses plugin search arguments.
 func parsePluginSearchOptions(args []string) (pluginSearchOptions, error) {
@@ -307,7 +324,7 @@ func parsePluginSearchOptions(args []string) (pluginSearchOptions, error) {
 	opts.Query = parsed.Positionals[0]
 	opts.Source = parsed.Options["source"]
 	opts.Channel = parsed.Options["channel"]
-	opts.Bundled = parsed.Present["bundled"]
+	opts.Bundled = parsed.Present[commandline.Bundled]
 	if opts.Bundled && opts.Source != "" {
 		return opts, diagnostic.New("error.plugin_search_source_choice")
 	}
@@ -343,7 +360,8 @@ func parsePluginRemoveOptions(args []string) (pluginRemoveOptions, error) {
 	return opts, nil
 }
 
-// removePlugins removes selected installed plugins after confirmation.
+// removePlugins checks each manifest under the store lock before removal.
+// An incompatible core or damaged command file must not prevent removal.
 func removePlugins(stdout, stderr io.Writer, stdin io.Reader, root string, opts pluginRemoveOptions, global globalOptions) error {
 	if err := confirmDangerousOperation(stderr, stdin, global, "plugin remove"); err != nil {
 		return err
@@ -368,17 +386,27 @@ func removePlugins(stdout, stderr io.Writer, stdin io.Reader, root string, opts 
 				if !plugin.ValidName(name) {
 					return operationResult{Target: name, Err: diagnostic.New("error.plugin_name", name)}
 				}
-				outcome := operationUnchanged
+				var detached string
 				err := plugin.WithStoreLock(root, true, func() error {
 					path := filepath.Join(root, name)
-					if _, err := os.Lstat(path); os.IsNotExist(err) {
-						return nil
-					} else if err != nil {
+					if exists, err := plugin.BundleDirExists(path); err != nil || !exists {
 						return err
 					}
-					outcome = operationChanged
-					return removeAll(path)
+					manifest, err := plugin.LoadManifest(path)
+					if err != nil {
+						return err
+					}
+					if err := manifest.ValidateDirectoryName(name); err != nil {
+						return err
+					}
+					detached, err = detachBundle(path)
+					return err
 				})
+				outcome := operationUnchanged
+				if detached != "" {
+					outcome = operationChanged
+					err = errors.Join(err, removeAll(detached))
+				}
 				return operationResult{Target: name, Outcome: outcome, Err: err}
 			},
 		})
@@ -402,7 +430,7 @@ func parsePluginUpdateOptions(args []string) (pluginUpdateOptions, error) {
 	opts.All = parsed.Present["all"]
 	opts.Source = parsed.Options["source"]
 	opts.Channel = parsed.Options["channel"]
-	opts.Bundled = parsed.Present["bundled"]
+	opts.Bundled = parsed.Present[commandline.Bundled]
 	if opts.All && len(parsed.Positionals) != 0 {
 		return opts, diagnostic.New("error.plugin_update_all_or_one")
 	}
@@ -441,7 +469,7 @@ func parsePluginListOptions(args []string) (pluginListOptions, error) {
 	opts.Available = parsed.Present["available"]
 	opts.Source = parsed.Options["source"]
 	opts.Channel = parsed.Options["channel"]
-	opts.Bundled = parsed.Present["bundled"]
+	opts.Bundled = parsed.Present[commandline.Bundled]
 	if opts.Available && opts.Updates {
 		return opts, diagnostic.New("error.plugin_list_available_updates")
 	}
@@ -644,21 +672,11 @@ func readInstalledPlugin(root, name string) (plugin.Bundle, bool, error) {
 		return plugin.Bundle{}, false, diagnostic.New("error.plugin_name", name)
 	}
 	path := filepath.Join(root, name)
-	info, err := osStat(path)
-	if os.IsNotExist(err) {
-		return plugin.Bundle{}, false, nil
-	}
-	if err != nil {
+	if exists, err := plugin.BundleDirExists(path); err != nil || !exists {
 		return plugin.Bundle{}, false, err
 	}
-	if !info.IsDir() {
-		return plugin.Bundle{}, false, diagnostic.New("error.plugin_root_not_directory", path)
-	}
-	bundle, err := plugin.LoadBundle(path, version.Version)
+	bundle, err := readNamedBundle(path)
 	if err != nil {
-		return plugin.Bundle{}, false, err
-	}
-	if err := bundle.Manifest.ValidateDirectoryName(name); err != nil {
 		return plugin.Bundle{}, false, err
 	}
 	return bundle, true, nil

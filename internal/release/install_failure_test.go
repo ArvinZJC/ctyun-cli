@@ -11,8 +11,49 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
+	"strings"
 	"testing"
 )
+
+// TestUpgradeLongExecutableNames checks repeated upgrades of two renamed
+// binaries that fill a directory entry and differ only at the end.
+func TestUpgradeLongExecutableNames(t *testing.T) {
+	dir := t.TempDir()
+	prefix := strings.Repeat("x", 250)
+	for _, suffix := range []string{"a.exe", "b.exe"} {
+		target := filepath.Join(dir, prefix+suffix)
+		if err := os.WriteFile(target, []byte("original"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		for _, content := range []string{"first-" + suffix, "second-" + suffix} {
+			archive := writeTarGz(t, []tarEntry{{name: binaryNameForTest(), body: content}})
+			if err := InstallArtifact(InstallOptions{CurrentExecutable: target, ArchivePath: archive, BinaryName: binaryNameForTest()}); err != nil {
+				t.Fatalf("upgrade to %q: %v", content, err)
+			}
+			if data, err := os.ReadFile(target); err != nil || string(data) != content {
+				t.Fatalf("installed %q, want %q: %v", data, content, err)
+			}
+		}
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if runtime.GOOS == "windows" {
+		// The two executables share the parent but keep separate backups.
+		if len(entries) != 3 {
+			t.Fatalf("found %d entries after upgrades, want two executables and one backup directory", len(entries))
+		}
+		entries, err = os.ReadDir(filepath.Join(dir, ".ctyun-previous"))
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(entries) != 2 {
+		t.Fatalf("found %d entries after upgrades, want two", len(entries))
+	}
+}
 
 // failingArchiveOutput retains the real destination and models deferred storage failures.
 type failingArchiveOutput struct {
@@ -173,6 +214,95 @@ func TestInstallArtifactStorageFailures(t *testing.T) {
 				t.Error("destination handle leaked")
 			}
 		})
+	}
+}
+
+// TestInstallArtifactChecksTargetAfterExtraction protects a replacement that
+// arrives while the staged executable is being prepared.
+func TestInstallArtifactChecksTargetAfterExtraction(t *testing.T) {
+	for _, change := range []string{"replace", "rewrite", "remove", "directory"} {
+		t.Run(change, func(t *testing.T) {
+			root := t.TempDir()
+			current := filepath.Join(root, binaryNameForTest())
+			if err := os.WriteFile(current, []byte("old"), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			archive := writeTarGz(t, []tarEntry{{name: binaryNameForTest(), body: "update"}})
+			original := chmodInstalledBinary
+			t.Cleanup(func() { chmodInstalledBinary = original })
+			changed := false
+			chmodInstalledBinary = func(path string, mode os.FileMode) error {
+				if err := original(path, mode); err != nil {
+					t.Fatal(err)
+				}
+				if change != "rewrite" {
+					if err := os.Rename(current, current+".saved"); err != nil {
+						t.Fatal(err)
+					}
+				}
+				switch change {
+				case "replace", "rewrite":
+					if err := os.WriteFile(current, []byte("other installer"), 0o755); err != nil {
+						t.Fatal(err)
+					}
+				case "directory":
+					if err := os.Mkdir(current, 0o755); err != nil {
+						t.Fatal(err)
+					}
+				}
+				changed = true
+				return nil
+			}
+			err := InstallArtifact(InstallOptions{CurrentExecutable: current, ArchivePath: archive})
+			if err == nil || !changed {
+				t.Errorf("target changed during extraction: changed=%t, error=%v", changed, err)
+			}
+			switch change {
+			case "remove":
+				if _, err := os.Lstat(current); !os.IsNotExist(err) {
+					t.Fatalf("recreated removed executable: %v", err)
+				}
+			case "directory":
+				if info, err := os.Stat(current); err != nil || !info.IsDir() {
+					t.Fatalf("replaced directory: %v", err)
+				}
+			default:
+				if data, err := os.ReadFile(current); err != nil || string(data) != "other installer" {
+					t.Fatalf("lost concurrent update: %q, %v", data, err)
+				}
+			}
+		})
+	}
+}
+
+// TestCompetingUpgradesPublishOnce gives every installer the same snapshot.
+// Only the first publisher may replace that image.
+func TestCompetingUpgradesPublishOnce(t *testing.T) {
+	current := filepath.Join(t.TempDir(), binaryNameForTest())
+	if err := os.WriteFile(current, []byte("old"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	expected, err := ExecutableSnapshot(current)
+	if err != nil {
+		t.Fatal(err)
+	}
+	opts := InstallOptions{CurrentExecutable: current, ExpectedExecutable: expected,
+		ArchivePath: writeTarGz(t, []tarEntry{{name: binaryNameForTest(), body: "updated"}})}
+	const attempts = 8
+	results := make(chan error, attempts)
+	for range attempts {
+		go func() { results <- InstallArtifact(opts) }()
+	}
+	applied := 0
+	for range attempts {
+		if err := <-results; err == nil {
+			applied++
+		} else if err.Error() != "error.upgrade_executable_changed" {
+			t.Errorf("unexpected competing upgrade error: %v", err)
+		}
+	}
+	if data, err := os.ReadFile(current); applied != 1 || err != nil || string(data) != "updated" {
+		t.Fatalf("applied %d times, executable = %q, %v", applied, data, err)
 	}
 }
 

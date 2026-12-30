@@ -41,6 +41,14 @@ func TestTransportBindingSchema(t *testing.T) {
 		{Command{Parameters: []Parameter{{Input: "other"}}}, Operation{}, false},
 		{Command{Download: true, Parameters: []Parameter{{Flag: "output-file"}}}, Operation{}, false},
 		{Command{}, Operation{Request: &apicontract.Request{Encoding: "xml", Document: "$param.missing"}}, false},
+		{Command{}, Operation{Query: map[string]string{"filter": "$param.missing"}}, false},
+		{Command{}, Operation{Body: map[string]string{"id": "$arg.missing"}}, false},
+		{Command{}, Operation{Headers: map[string]string{"X-Region": "$profile.regoin"}}, false},
+		{Command{Path: []string{"demo", "{id}"}, Parameters: []Parameter{{Name: "filter"}}}, Operation{
+			Query:   map[string]string{"filter": "$param.filter", "mode": "fixed"},
+			Body:    map[string]string{"id": "$arg.id"},
+			Headers: map[string]string{"X-Region": "$profile.region"},
+		}, true},
 		{Command{}, Operation{Request: &apicontract.Request{Encoding: "xml", Document: "literal"}}, false},
 		{Command{}, Operation{Request: &apicontract.Request{Encoding: "xml", Document: "$arg.missing"}}, false},
 		{Command{Path: []string{"example", "{doc}"}}, Operation{Request: &apicontract.Request{Encoding: "xml", Document: "$arg.doc"}}, true},
@@ -65,6 +73,47 @@ func TestTransportBindingSchema(t *testing.T) {
 	}
 	if err := validateTransport(Operation{Method: "GET"}); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// TestConflictingRequestHeaders rejects two bindings that would write to
+// the same HTTP header in unspecified map iteration order.
+func TestConflictingRequestHeaders(t *testing.T) {
+	op := Operation{Method: "GET", Headers: map[string]string{"X-Route": "one", "x-route": "two"}}
+	if err := validateTransport(op); err == nil {
+		t.Fatal("accepted conflicting values for X-Route")
+	}
+	op.Headers = map[string]string{"X-Route": "one", "X-Target": "two"}
+	if err := validateTransport(op); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestUnsendableRequestHeaders checks that lint rejects bindings which
+// would otherwise fail only when the client tried to send the request.
+func TestUnsendableRequestHeaders(t *testing.T) {
+	for _, tc := range []struct {
+		name, value string
+		encoder     bool
+		valid       bool
+	}{
+		{"Bad Name", "value", false, false},
+		{"X-Test", "line\nbreak", false, false},
+		{"HoSt", "example.test", false, false},
+		{"Content-Length", "20", false, false},
+		{"Eop-Date", "$param.date", false, false},
+		{"X-Amz-Security-Token", "$param.token", false, false},
+		{"CoNtEnT-TyPe", "text/plain", true, false},
+		{"Content-Type", "application/json", false, true},
+		{"X-Route", "$param.route", true, true},
+	} {
+		op := Operation{Method: "POST", Headers: map[string]string{tc.name: tc.value}}
+		if tc.encoder {
+			op.Request = &apicontract.Request{Encoding: "json"}
+		}
+		if err := validateTransport(op); (err == nil) != tc.valid {
+			t.Errorf("header %q with encoder=%v, expected valid=%v, got %v", tc.name, tc.encoder, tc.valid, err)
+		}
 	}
 }
 

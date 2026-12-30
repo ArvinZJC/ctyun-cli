@@ -7,6 +7,8 @@ package openapipipeline
 
 import "testing"
 
+// TestGeneratedLabelHelpersCoverFallbacks checks when source text takes
+// precedence over a label derived from a parameter or column identifier.
 func TestGeneratedLabelHelpersCoverFallbacks(t *testing.T) {
 	if got := parameterEnglishDescription(Parameter{Descriptions: map[string]string{"en-GB": "British text"}}); got != "British text" {
 		t.Fatalf("en-GB parameter description = %q", got)
@@ -98,7 +100,7 @@ func TestGeneratedLabelHelpersCoverFallbacks(t *testing.T) {
 }
 
 // TestChineseColumnLabelPreservesFILESETCasing verifies that a documented
-// storage token remains an acronym inside localized table labels.
+// storage token remains an acronym inside localised table labels.
 func TestChineseColumnLabelPreservesFILESETCasing(t *testing.T) {
 	column := Column{Key: "fileset_status", LabelZH: "FILESET状态"}
 	if got := englishColumnLabel(Column{Key: "fileset_status"}); got != "FILESET Status" {
@@ -109,6 +111,8 @@ func TestChineseColumnLabelPreservesFILESETCasing(t *testing.T) {
 	}
 }
 
+// TestChineseColumnLabelPreservesLocalizedTechnicalTokens checks the spacing
+// and casing of technical terms next to Chinese characters.
 func TestChineseColumnLabelPreservesLocalizedTechnicalTokens(t *testing.T) {
 	tests := []struct {
 		name         string
@@ -186,6 +190,8 @@ func TestEnglishColumnLabelPreservesObjectStorageAcronyms(t *testing.T) {
 	}
 }
 
+// TestDisplayLabelQualityRejectsUntranslatedEnglish distinguishes English
+// phrases from the technical terms permitted in Chinese labels.
 func TestDisplayLabelQualityRejectsUntranslatedEnglish(t *testing.T) {
 	for _, label := range []string{
 		"CORS Rules",
@@ -202,6 +208,8 @@ func TestDisplayLabelQualityRejectsUntranslatedEnglish(t *testing.T) {
 	}
 }
 
+// TestGeneratedChineseDescriptionPredicatesCoverFallbacks checks which
+// Chinese source descriptions can be used directly in concise help.
 func TestGeneratedChineseDescriptionPredicatesCoverFallbacks(t *testing.T) {
 	if got := parameterLocalizedDescription(Parameter{Name: "displayName", Descriptions: map[string]string{"zh-CN": "显示名称"}}, "zh-CN"); got != "显示名称" {
 		t.Fatalf("source zh-CN parameter description = %q", got)
@@ -221,6 +229,7 @@ func TestGeneratedChineseDescriptionPredicatesCoverFallbacks(t *testing.T) {
 	}
 	for _, description := range []string{
 		"参考 https://example.com/doc",
+		"密钥 Pair 名称",
 		"命令类型：Shell",
 		"命令类型：脚本",
 		"这是一个超过二十四个字符的参数说明文本用于覆盖长描述分支",

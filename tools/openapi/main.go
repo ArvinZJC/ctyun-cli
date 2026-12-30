@@ -33,6 +33,9 @@ func run(args []string, root string, stdout io.Writer) error {
 	}
 	command := args[0]
 	product := args[1]
+	if command != "harvest" && len(args) > 2 {
+		return fmt.Errorf("unexpected argument %q", args[2])
+	}
 	workspace := openapipipeline.Workspace{Root: root}
 	switch command {
 	case "harvest":
@@ -41,6 +44,9 @@ func run(args []string, root string, stdout io.Writer) error {
 		input := fs.String("input", "", "normalized OpenAPI JSON input")
 		if err := fs.Parse(args[2:]); err != nil {
 			return err
+		}
+		if fs.NArg() != 0 {
+			return fmt.Errorf("unexpected argument %q", fs.Arg(0))
 		}
 		if *input == "" {
 			return fmt.Errorf("harvest requires --input")

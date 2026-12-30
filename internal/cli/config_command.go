@@ -11,15 +11,16 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path/filepath"
 	"slices"
 	"sort"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	coreconfig "github.com/ArvinZJC/ctyun-cli/internal/config"
 	"github.com/ArvinZJC/ctyun-cli/internal/diagnostic"
 	"github.com/ArvinZJC/ctyun-cli/internal/durationlimit"
+	"github.com/ArvinZJC/ctyun-cli/internal/staging"
 )
 
 // credentialMask is the fixed middle segment for displayed AK/SK values.
@@ -35,10 +36,11 @@ func validConfigSecretKey(key string) bool {
 	return slices.Contains(configSecretKeys(), key)
 }
 
-// runConfigCommand executes non-interactive configuration management commands.
+// runConfigCommand dispatches configuration changes and shows full group
+// help when no subcommand is supplied.
 func runConfigCommand(stdout, stderr io.Writer, stdin io.Reader, args []string, opts globalOptions, input configCommandInput) error {
 	if len(args) == 0 {
-		_, err := printConfigHelp(stdout, []string{"config"}, opts.Language)
+		_, err := printCoreHelp(stdout, []string{"config"}, opts.Language)
 		return err
 	}
 	switch args[0] {
@@ -56,10 +58,6 @@ func runConfigCommand(stdout, stderr io.Writer, stdin io.Reader, args []string, 
 	case "unset":
 		return runConfigUnset(stdout, input.Raw, input.Path, opts.Profile, args[1:], opts.Language)
 	case "profile", "profiles":
-		if len(args) == 1 {
-			_, err := printConfigHelp(stdout, []string{"config", args[0]}, opts.Language)
-			return err
-		}
 		return runConfigProfile(stdout, stderr, stdin, input.Raw, input.Path, opts, args[0], args[1:])
 	case "reset":
 		if err := validatePositionalArguments(args[1:], nil, 0, 0); err != nil {
@@ -311,10 +309,10 @@ func runConfigUnset(stdout io.Writer, raw []byte, path, profileName string, args
 	return err
 }
 
-// runConfigProfile executes profile management subcommands.
+// runConfigProfile handles both profile group spellings for help and execution.
 func runConfigProfile(stdout, stderr io.Writer, stdin io.Reader, raw []byte, path string, opts globalOptions, group string, args []string) error {
 	if len(args) == 0 {
-		_, err := printConfigHelp(stdout, []string{"config", "profile"}, opts.Language)
+		_, err := printCoreHelp(stdout, []string{"config", group}, opts.Language)
 		return err
 	}
 	switch args[0] {
@@ -493,20 +491,21 @@ func runConfigReset(stdout, stderr io.Writer, stdin io.Reader, expected []byte, 
 		return diagnostic.New("error.config_path_unavailable")
 	}
 	var backupPath string
-	err := withLockedConfig(path, os.O_RDONLY, true, func(file *os.File) error {
+	err := withLockedConfig(path, configCheckReadFlags, true, func(file *os.File) error {
 		if expected == nil {
 			return errConfigChanged
 		}
-		if err := checkConfigSnapshot(file, path, expected); err != nil {
-			return err
-		}
-		var err error
-		backupPath, err = backupConfigFile(path, expected)
+		original, err := checkConfigSnapshot(file, path, expected)
 		if err != nil {
 			return err
 		}
-		if err := checkConfigSnapshot(file, path, expected); err != nil {
+		backupPath, err = backupLockedConfig(file, expected)
+		if err != nil {
 			return err
+		}
+		current, err := os.Stat(path)
+		if err != nil || !sameConfigSnapshot(original, current) {
+			return errConfigChanged
 		}
 		return os.Remove(path)
 	})
@@ -534,18 +533,18 @@ func writeConfigFile(path string, cfg coreconfig.Config, expected []byte) error 
 	if path == "" {
 		return diagnostic.New("error.config_path_unavailable")
 	}
-	data, err := validatedConfigJSON(cfg)
+	data, err := validatedConfigJSON(cfg, expected)
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+	if err := os.MkdirAll(staging.Directory(path), 0o755); err != nil {
 		return err
 	}
 	if expected == nil {
 		return createConfigFile(path, data)
 	}
 	err = withLockedConfig(path, os.O_RDWR, true, func(file *os.File) error {
-		if err := checkConfigSnapshot(file, path, expected); err != nil {
+		if _, err := checkConfigSnapshot(file, path, expected); err != nil {
 			return err
 		}
 		return replaceConfigContents(file, data, expected)
@@ -573,43 +572,39 @@ func replaceConfigContents(file *os.File, data, original []byte) error {
 	return errors.Join(err, restoreErr, file.Truncate(int64(len(original))))
 }
 
-// validatedConfigJSON marshals config and verifies it can be loaded before
-// persistence.
-func validatedConfigJSON(cfg coreconfig.Config) ([]byte, error) {
-	return validatedConfigJSONWith(cfg, validateConfigBytes)
-}
-
-// validatedConfigJSONWith marshals config and applies validate() to the resulting
-// bytes.
-func validatedConfigJSONWith(cfg coreconfig.Config, validate func([]byte) error) ([]byte, error) {
+// validatedConfigJSON checks the edited settings and verifies that the full
+// document, including any retained metadata, can be loaded before saving.
+func validatedConfigJSON(cfg coreconfig.Config, previous []byte) ([]byte, error) {
 	if err := validateConfigForWrite(cfg); err != nil {
 		return nil, err
 	}
-	data, _ := json.MarshalIndent(cfg, "", "  ")
-	data = append(data, '\n')
-	if err := validate(data); err != nil {
+	data, err := cfg.MarshalUpdate(previous)
+	if err != nil {
 		return nil, err
 	}
-	return data, nil
-}
-
-// validateConfigBytes verifies serialized config is accepted by the config
-// loader.
-func validateConfigBytes(data []byte) error {
 	if _, err := coreconfig.Load(data); err != nil {
-		return diagnostic.Wrap("error.validate_config", err)
+		return nil, diagnostic.Wrap("error.validate_config", err)
 	}
-	return nil
+	return append(data, '\n'), nil
 }
 
-// validateConfigForWrite checks semantic config constraints before writing.
+// validateConfigForWrite checks semantic constraints and rejects invalid input
+// before JSON encoding can replace bytes in credentials or profile names.
 func validateConfigForWrite(cfg coreconfig.Config) error {
+	if !utf8.ValidString(cfg.AccessKey) || !utf8.ValidString(cfg.SecretKey) {
+		return diagnostic.New("error.config_invalid_unicode")
+	}
 	if cfg.ActiveProfileName != "" {
 		if _, ok := cfg.Profiles[cfg.ActiveProfileName]; !ok {
 			return diagnostic.New("error.active_profile_missing", cfg.ActiveProfileName)
 		}
 	}
 	for name, profile := range cfg.Profiles {
+		for _, value := range []string{name, profile.Region, profile.EndpointURL, profile.AccessKey, profile.SecretKey} {
+			if !utf8.ValidString(value) {
+				return diagnostic.New("error.config_invalid_unicode")
+			}
+		}
 		if strings.TrimSpace(name) == "" {
 			return diagnostic.New("error.profile_name_empty")
 		}
@@ -679,8 +674,8 @@ func redactProfile(profile coreconfig.Profile) coreconfig.Profile {
 	return profile
 }
 
-// maskCredentialValue keeps enough shape to show a credential is configured
-// without printing the full value.
+// maskCredentialValue reveals at most two bytes at each end. Hide both ends
+// if either fragment would split a UTF-8 character.
 func maskCredentialValue(value string) string {
 	if value == "" {
 		return ""
@@ -688,7 +683,11 @@ func maskCredentialValue(value string) string {
 	if len(value) <= 4 {
 		return credentialMask
 	}
-	return value[:2] + credentialMask + value[len(value)-2:]
+	prefix, suffix := value[:2], value[len(value)-2:]
+	if !utf8.ValidString(prefix) || !utf8.ValidString(suffix) {
+		return credentialMask
+	}
+	return prefix + credentialMask + suffix
 }
 
 // setGlobalConfigValue writes one top-level config value.
@@ -842,23 +841,45 @@ func profileSetPair(args []string) (string, string, error) {
 	return args[0], args[1], nil
 }
 
-// backupConfigFile copies the config file to a non-overwriting backup path.
-func backupConfigFile(path string, data []byte) (string, error) {
-	backupPath := path + ".bak"
-	for i := 2; ; i++ {
-		file, err := os.OpenFile(backupPath, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
-		if os.IsExist(err) {
-			backupPath = fmt.Sprintf("%s.bak.%d", path, i)
-			continue
+// backupLockedConfig finishes the private copy and rechecks the source before
+// making a backup visible. A concurrent creator keeps its chosen suffix.
+func backupLockedConfig(source *os.File, data []byte) (string, error) {
+	path := source.Name()
+	backup := path + ".bak"
+	err := staging.WithFile(path, ".ctyun-backup-", func(file staging.File) error {
+		if err := writeConfigBackup(file.File, data); err != nil {
+			return err
 		}
-		if err != nil {
-			return "", err
+		staged, err := os.Lstat(file.Name())
+		if err != nil || staged.Size() != int64(len(data)) {
+			return errConfigChanged
 		}
-		if err := writeConfigBackup(file, data); err != nil {
-			return "", errors.Join(err, os.Remove(backupPath))
+		for i := 1; ; i++ {
+			if i > 1 {
+				backup = fmt.Sprintf("%s.bak.%d", path, i)
+			}
+			if _, err := os.Lstat(backup); err == nil {
+				continue
+			} else if !os.IsNotExist(err) {
+				return err
+			}
+			if _, err := checkConfigSnapshot(source, path, data); err != nil {
+				return err
+			}
+			err := publishNewConfig(file, backup)
+			if errors.Is(err, os.ErrExist) {
+				continue
+			}
+			if err != nil {
+				return err
+			}
+			if !file.Published(backup, staged) {
+				return errConfigChanged
+			}
+			return nil
 		}
-		return backupPath, nil
-	}
+	})
+	return backup, err
 }
 
 // writeConfigBackup writes the snapshot and closes its file even when writing fails.

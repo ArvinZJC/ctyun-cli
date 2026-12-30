@@ -13,6 +13,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"io"
+	"math"
 	"net/http"
 	"net/url"
 	"os"
@@ -22,6 +23,7 @@ import (
 	"time"
 
 	"github.com/ArvinZJC/ctyun-cli/internal/diagnostic"
+	"github.com/ArvinZJC/ctyun-cli/internal/staging"
 )
 
 // hostedFetchTimeout bounds each hosted index, signature, or artifact request,
@@ -104,41 +106,44 @@ func PrepareArtifact(source string, artifact Artifact, transport http.RoundTripp
 	return DownloadArtifact(artifactURL, transport)
 }
 
-// artifactFile is the writable temporary artifact whose name is needed for cleanup.
+// artifactFile tracks a download through writing, verification and cleanup.
 type artifactFile interface {
 	io.WriteCloser
 	Name() string
+	Current() bool
+	Remove()
 }
 
 // createArtifactFile isolates temporary-file creation so storage failures can be tested.
 var createArtifactFile = func() (artifactFile, error) {
-	return os.CreateTemp("", "ctyun-artifact-*.tar.gz")
+	return staging.Create(os.TempDir(), "ctyun-artifact-", ".tar.gz")
 }
 
-// DownloadArtifact streams a hosted artifact to disk and removes partial files on failure.
+// DownloadArtifact checks the temporary name after the response closes and
+// retains ownership of the downloaded file until the caller invokes cleanup.
 func DownloadArtifact(rawURL string, transport http.RoundTripper) (string, func(), error) {
 	ctx, cancel := context.WithTimeout(context.Background(), hostedFetchTimeout)
 	defer cancel()
-	var path string
-	cleanup := func() {
-		if path != "" {
-			_ = os.Remove(path)
-		}
-	}
+	var staged artifactFile
 	err := readHTTPBody(ctx, rawURL, transport, func(body io.Reader) error {
 		file, err := createArtifactFile()
 		if err != nil {
 			return err
 		}
-		path = file.Name()
+		staged = file
 		_, err = io.Copy(file, body)
 		return closeWithError(err, file.Close)
 	})
+	if err == nil && !staged.Current() {
+		err = diagnostic.New("error.download_changed", ArtifactBase(rawURL))
+	}
 	if err != nil {
-		cleanup()
+		if staged != nil {
+			staged.Remove()
+		}
 		return "", func() {}, err
 	}
-	return path, cleanup, nil
+	return staged.Name(), staged.Remove, nil
 }
 
 // VerifySHA256 checks that path matches the expected lowercase hex digest.
@@ -162,11 +167,12 @@ func VerifySHA256(path, want string) (err error) {
 	return nil
 }
 
-// HTTPGetBytesContext reads one HTTP(S) URL with a context and optional byte
-// limit and requires a 2xx response.
+// HTTPGetBytesContext reads a 2xx HTTP(S) response. A positive limit rejects
+// larger bodies. A non-positive limit leaves the response size unrestricted.
 func HTTPGetBytesContext(ctx context.Context, rawURL string, transport http.RoundTripper, maxBytes int64) (data []byte, err error) {
 	err = readHTTPBody(ctx, rawURL, transport, func(body io.Reader) error {
-		if maxBytes > 0 {
+		// Probe one byte past the limit only when that count fits in int64.
+		if maxBytes > 0 && maxBytes < math.MaxInt64 {
 			body = io.LimitReader(body, maxBytes+1)
 		}
 		var readErr error
@@ -264,8 +270,12 @@ func ValidArtifactURL(raw string) bool {
 	return SafeRelativePath(raw)
 }
 
-// ArtifactBase returns a useful fallback name for checksum messages.
+// ArtifactBase names the archive in diagnostics without exposing URL credentials
+// or signed query parameters.
 func ArtifactBase(raw string) string {
+	if parsed, err := url.Parse(raw); err == nil && parsed.Host != "" {
+		raw = parsed.Host + parsed.Path
+	}
 	base := filepath.Base(raw)
 	if base == "." || base == string(filepath.Separator) {
 		return raw

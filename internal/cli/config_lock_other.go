@@ -12,8 +12,8 @@ import (
 	"sync"
 )
 
-// diagnosticConfigReadFlags open a config for best-effort error formatting.
-const diagnosticConfigReadFlags = os.O_RDONLY
+// configCheckReadFlags select read-only access for configuration snapshots and reset checks.
+const configCheckReadFlags = os.O_RDONLY
 
 // openConfigHandle opens the selected config on platforms without descriptor locks.
 var openConfigHandle = os.OpenFile

@@ -8,28 +8,28 @@
 package cli
 
 import (
-	"syscall"
-	"unicode/utf16"
 	"unsafe"
+
+	"golang.org/x/sys/windows"
 )
+
+// getUserDefaultLocaleName resolves the procedure once so repeated locale
+// lookups share the same system library reference.
+var getUserDefaultLocaleName = windows.NewLazySystemDLL("kernel32.dll").NewProc("GetUserDefaultLocaleName")
 
 // readWindowsUserLocale reads the Windows user locale through the system API.
 func readWindowsUserLocale() string {
 	const localeNameMaxLength = 85
-	kernel32 := syscall.NewLazyDLL("kernel32.dll")
-	getUserDefaultLocaleName := kernel32.NewProc("GetUserDefaultLocaleName")
-	buffer := make([]uint16, localeNameMaxLength)
+	var buffer [localeNameMaxLength]uint16
+	return windowsLocaleName(buffer[:])
+}
+
+// windowsLocaleName decodes only the units returned by GetUserDefaultLocaleName.
+// The count includes the terminator on success and is zero on failure.
+func windowsLocaleName(buffer []uint16) string {
 	ret, _, _ := getUserDefaultLocaleName.Call(
-		uintptr(unsafe.Pointer(&buffer[0])),
+		uintptr(unsafe.Pointer(unsafe.SliceData(buffer))),
 		uintptr(len(buffer)),
 	)
-	if ret == 0 {
-		return ""
-	}
-	for i, value := range buffer {
-		if value == 0 {
-			return string(utf16.Decode(buffer[:i]))
-		}
-	}
-	return string(utf16.Decode(buffer))
+	return windows.UTF16ToString(buffer[:ret])
 }

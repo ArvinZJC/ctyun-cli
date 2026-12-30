@@ -13,8 +13,42 @@ import (
 	"github.com/ArvinZJC/ctyun-cli/internal/plugin"
 )
 
+// TestParameterHelpShowsEveryRequirement checks that the same option can be
+// mandatory in several modes and one of a set of alternatives in another.
+func TestParameterHelpShowsEveryRequirement(t *testing.T) {
+	command := plugin.Command{
+		Parameters: []plugin.Parameter{
+			{Name: "mode", Flag: "mode"}, {Name: "scope", Flag: "scope"},
+			{Name: "id", Flag: "id", Description: "ID"}, {Name: "name", Flag: "name"},
+		},
+		ConditionalRequirements: []plugin.ConditionalRequirement{
+			{When: plugin.ParameterCondition{Parameter: "mode", Equals: "read"}, Required: []string{"id"}},
+			{When: plugin.ParameterCondition{Parameter: "mode", Equals: "find"}, AnyOf: []string{"id", "name"}},
+			{When: plugin.ParameterCondition{Parameter: "mode", In: []string{"copy", "read", "move"}}, Required: []string{"id"}},
+			{When: plugin.ParameterCondition{All: []plugin.ParameterCondition{
+				{Parameter: "mode", Equals: "find"}, {Parameter: "scope", Equals: "remote"},
+			}}, Required: []string{"id"}},
+		},
+	}
+	for _, language := range []string{"en-GB", "en-US", "zh-CN"} {
+		description := parameterHelpDescription(plugin.Bundle{}, command, command.Parameters[2], language)
+		for _, hint := range []string{
+			helpf("conditional.required", language, "mode", "read|copy|move"),
+			helpf("conditional.any_of", language, "--id, --name", "mode", "find"),
+			helpf("conditional.selector", language, "scope", "remote"),
+		} {
+			if strings.Count(description, hint) != 1 {
+				t.Errorf("%s option help %q should include %q once", language, description, hint)
+			}
+		}
+		if hint := parameterConditionalHint(command, command.Parameters[3], language); strings.Contains(hint, "read") || strings.Contains(hint, "remote") {
+			t.Errorf("%s unrelated requirements leaked into --name: %q", language, hint)
+		}
+	}
+}
+
 // TestCompositeRequirements checks unconditional alternatives and conjunctions
-// against omitted defaults, explicit overrides, and localized help.
+// against omitted defaults, explicit overrides and localised help.
 func TestCompositeRequirements(t *testing.T) {
 	for _, tc := range []struct {
 		name, when string

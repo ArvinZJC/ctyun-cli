@@ -81,15 +81,5 @@ func operationExamplePayload(operation Operation) (map[string]any, error) {
 	}
 	// HTTPFixture contains only JSON-safe scalar and string-slice fields.
 	data, _ := json.Marshal(operation.Fixture)
-	// DecodeHTTPResponse takes ownership and closes the response on every path.
-	//goland:noinspection GoResourceLeak
-	response, err := client.DecodeFixture(data)
-	if err != nil {
-		return nil, err
-	}
-	result, err := client.DecodeHTTPResponse(response, client.RequestSpec{Method: operation.Method, Response: operation.Response.HTTP})
-	if err != nil {
-		return nil, err
-	}
-	return result.Payload, nil
+	return client.DecodeFixturePayload(data, client.RequestSpec{Method: operation.Method, Response: operation.Response.HTTP})
 }

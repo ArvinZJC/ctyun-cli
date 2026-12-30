@@ -8,7 +8,6 @@ package openapipipeline
 import (
 	"fmt"
 	"os"
-	"reflect"
 	"sort"
 	"strings"
 )
@@ -24,7 +23,7 @@ type DiffReport struct {
 func DiffCatalogs(baseline, source Catalog) DiffReport {
 	report := DiffReport{Product: source.Product.PluginName}
 	compareCatalogMetadata(&report, baseline, source)
-	if !reflect.DeepEqual(baseline.Waiters, source.Waiters) {
+	if !sameOptionalMap(baseline.Waiters, source.Waiters) {
 		report.Changes = append(report.Changes, "Reviewed waiter definitions or evidence changed.")
 	}
 	if baseline.Product.SourceRevision != source.Product.SourceRevision {
@@ -61,10 +60,10 @@ func (workspace Workspace) WriteDiff(product string) (DiffReport, error) {
 			return DiffReport{}, err
 		}
 		report := DiffReport{Product: product, Changes: []string{"No baseline exists. The next reviewed promotion will establish the first baseline."}}
-		return report, writeText(workspace.ProductPath(product, "changes.md"), report.Markdown())
+		return report, writeWorkspaceFile(workspace.ProductPath(product, "changes.md"), []byte(report.Markdown()))
 	}
 	report := DiffCatalogs(baseline, source)
-	return report, writeText(workspace.ProductPath(product, "changes.md"), report.Markdown())
+	return report, writeWorkspaceFile(workspace.ProductPath(product, "changes.md"), []byte(report.Markdown()))
 }
 
 // Markdown renders a stable drift report.

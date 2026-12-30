@@ -13,7 +13,9 @@ import (
 	"encoding/hex"
 	"errors"
 	"io"
+	"math"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -22,11 +24,13 @@ import (
 	"github.com/ArvinZJC/ctyun-cli/internal/diagnostic"
 )
 
+// diagnosticError exposes the message key and arguments before localisation.
 type diagnosticError interface {
 	MessageKey() string
 	MessageArgs() []any
 }
 
+// requireDiagnosticKey checks the diagnostic even when a fetch wraps the error.
 func requireDiagnosticKey(t *testing.T, err error, key string) {
 	t.Helper()
 	var diagnosticErr diagnosticError
@@ -38,6 +42,7 @@ func requireDiagnosticKey(t *testing.T, err error, key string) {
 	}
 }
 
+// TestFetchErrorsUseDiagnosticKeys checks missing verification inputs before a download.
 func TestFetchErrorsUseDiagnosticKeys(t *testing.T) {
 	if err := VerifyIndexSignature([]byte("index"), []byte("sig"), "", "registry"); err == nil {
 		t.Fatal("VerifyIndexSignature returned nil error without public key")
@@ -55,6 +60,7 @@ func TestFetchErrorsUseDiagnosticKeys(t *testing.T) {
 	requireDiagnosticKey(t, err, "test.key")
 }
 
+// TestReadSignedIndexUsesDiagnosticKeys distinguishes a failed fetch from an invalid signature.
 func TestReadSignedIndexUsesDiagnosticKeys(t *testing.T) {
 	_, err := ReadSignedIndex("https://registry.example.test", "index.json", "index.sig", "bad-key", "registry", roundTripFunc(func(*http.Request) (*http.Response, error) {
 		return nil, errors.New("network")
@@ -65,6 +71,8 @@ func TestReadSignedIndexUsesDiagnosticKeys(t *testing.T) {
 	requireDiagnosticKey(t, err, "error.read_index")
 }
 
+// TestSignedIndexFetchAndFallback checks source selection and distinguishes
+// download failures from missing keys and invalid signatures.
 func TestSignedIndexFetchAndFallback(t *testing.T) {
 	index := []byte(`{"ok":true}`)
 	publicKey, privateKey, err := ed25519.GenerateKey(nil)
@@ -78,7 +86,7 @@ func TestSignedIndexFetchAndFallback(t *testing.T) {
 		Kind:      SourceReady,
 		Fallbacks: []Source{{Name: "gitee", URL: "https://gitee.example.test/releases", Kind: SourceReady}},
 	}
-	selected, got, err := ReadSignedIndexWithFallbacks(source, "index.json", "index.sig", base64.StdEncoding.EncodeToString(publicKey), "test", roundTripFunc(func(req *http.Request) (*http.Response, error) {
+	transport := roundTripFunc(func(req *http.Request) (*http.Response, error) {
 		if req.URL.Host == "github.example.test" {
 			return stringResponse(http.StatusNotFound, "missing"), nil
 		}
@@ -90,7 +98,8 @@ func TestSignedIndexFetchAndFallback(t *testing.T) {
 		default:
 			return stringResponse(http.StatusNotFound, "missing"), nil
 		}
-	}))
+	})
+	selected, got, err := ReadSignedIndexWithFallbacks(source, "index.json", "index.sig", base64.StdEncoding.EncodeToString(publicKey), "test", transport)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -98,16 +107,7 @@ func TestSignedIndexFetchAndFallback(t *testing.T) {
 		t.Fatalf("selected = %#v, index = %q", selected, string(got))
 	}
 
-	got, err = ReadSignedIndex(source.Fallbacks[0].URL, "index.json", "index.sig", base64.StdEncoding.EncodeToString(publicKey), "test", roundTripFunc(func(req *http.Request) (*http.Response, error) {
-		switch filepath.Base(req.URL.Path) {
-		case "index.json":
-			return bytesResponse(http.StatusOK, index), nil
-		case "index.sig":
-			return stringResponse(http.StatusOK, signature), nil
-		default:
-			return stringResponse(http.StatusNotFound, "missing"), nil
-		}
-	}))
+	got, err = ReadSignedIndex(selected.URL, "index.json", "index.sig", base64.StdEncoding.EncodeToString(publicKey), "test", transport)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -115,9 +115,9 @@ func TestSignedIndexFetchAndFallback(t *testing.T) {
 		t.Fatalf("direct index = %q", string(got))
 	}
 
-	if _, err := ReadSignedIndex(source.URL, "index.json", "index.sig", "", "test", nil); err == nil {
-		t.Fatal("ReadSignedIndex returned nil error without public key")
-	}
+	_, err = ReadSignedIndex(selected.URL, "index.json", "index.sig", "", "test", transport)
+	requireDiagnosticKey(t, err, "error.index_signature")
+	requireDiagnosticKey(t, errors.Unwrap(err), "error.index_public_key_required")
 	if err := VerifyIndexSignature(index, []byte(signature), "bad-key", "test"); err == nil {
 		t.Fatal("VerifyIndexSignature returned nil error for malformed key")
 	}
@@ -156,6 +156,7 @@ func TestSignedIndexFetchAndFallback(t *testing.T) {
 	}
 }
 
+// TestArtifactDownloadAndChecksum checks relative URLs, checksum mismatches and unreadable files.
 func TestArtifactDownloadAndChecksum(t *testing.T) {
 	body := []byte("archive")
 	sum := sha256.Sum256(body)
@@ -186,6 +187,7 @@ func TestArtifactDownloadAndChecksum(t *testing.T) {
 	}
 }
 
+// TestHTTPAndURLHelpers covers source path rules and combined HTTP and cleanup errors.
 func TestHTTPAndURLHelpers(t *testing.T) {
 	if got := JoinURL("https://example.test/root/", "/index.json"); got != "https://example.test/root/index.json" {
 		t.Fatalf("JoinURL = %q", got)
@@ -261,6 +263,46 @@ func TestHTTPAndURLHelpers(t *testing.T) {
 	}
 }
 
+// TestHTTPGetBytesContextUsesDefaultTransport checks that a nil transport can
+// fetch a response whose size exactly matches the byte limit.
+func TestHTTPGetBytesContextUsesDefaultTransport(t *testing.T) {
+	const payload = "index"
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		if req.Method != http.MethodGet || req.URL.Path != "/index.json" {
+			t.Errorf("unexpected request: %s %s", req.Method, req.URL.Path)
+		}
+		if _, err := io.WriteString(w, payload); err != nil {
+			t.Errorf("write response: %v", err)
+		}
+	}))
+	defer server.Close()
+
+	data, err := HTTPGetBytesContext(t.Context(), server.URL+"/index.json", nil, int64(len(payload)))
+	if err != nil || string(data) != payload {
+		t.Fatalf("response = %q, error = %v, want %q", data, err, payload)
+	}
+}
+
+// TestHTTPGetBytesContextMaximumLimit checks that probing for an extra byte
+// at the largest limit preserves response data and reports read failures.
+func TestHTTPGetBytesContextMaximumLimit(t *testing.T) {
+	const payload = "index"
+	for _, readErr := range []error{nil, io.ErrUnexpectedEOF} {
+		body := &trackingReadCloser{Reader: strings.NewReader(payload)}
+		if readErr != nil {
+			body.Reader = io.MultiReader(body.Reader, errorReadCloser{err: readErr})
+		}
+		data, err := HTTPGetBytesContext(t.Context(), "https://example.test/index.json", roundTripFunc(func(*http.Request) (*http.Response, error) {
+			return responseWithBody(http.StatusOK, body), nil
+		}), math.MaxInt64)
+		if string(data) != payload || !errors.Is(err, readErr) || !body.Closed {
+			t.Errorf("read error %v: data=%q err=%v closed=%t", readErr, data, err, body.Closed)
+		}
+	}
+}
+
+// TestHTTPGetBytesContextHonoursContextAndLimit exercises cancellation,
+// responses just over the limit and failures while reading a bounded body.
 func TestHTTPGetBytesContextHonoursContextAndLimit(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
@@ -289,6 +331,7 @@ func TestHTTPGetBytesContextHonoursContextAndLimit(t *testing.T) {
 	}
 }
 
+// TestHTTPGetBytesContextRejectsHTTPSDowngrade checks that a redirect cannot switch to plain HTTP.
 func TestHTTPGetBytesContextRejectsHTTPSDowngrade(t *testing.T) {
 	_, err := HTTPGetBytesContext(context.Background(), "https://example.test/index.json", roundTripFunc(func(*http.Request) (*http.Response, error) {
 		response := stringResponse(http.StatusFound, "")
@@ -300,6 +343,7 @@ func TestHTTPGetBytesContextRejectsHTTPSDowngrade(t *testing.T) {
 	}
 }
 
+// TestHTTPGetBytesContextFollowsSafeRedirectAndLimitsLoops exercises the redirect budget.
 func TestHTTPGetBytesContextFollowsSafeRedirectAndLimitsLoops(t *testing.T) {
 	data, err := HTTPGetBytesContext(context.Background(), "https://example.test/start", roundTripFunc(func(req *http.Request) (*http.Response, error) {
 		if req.URL.Path == "/start" {
@@ -325,6 +369,7 @@ func TestHTTPGetBytesContextFollowsSafeRedirectAndLimitsLoops(t *testing.T) {
 	}
 }
 
+// TestDownloadArtifactCleansUp checks the lifetime of the downloaded archive.
 func TestDownloadArtifactCleansUp(t *testing.T) {
 	path, cleanup, err := DownloadArtifact("https://example.test/plugin.tar.gz", roundTripFunc(func(*http.Request) (*http.Response, error) {
 		return stringResponse(http.StatusOK, "archive"), nil
@@ -341,51 +386,63 @@ func TestDownloadArtifactCleansUp(t *testing.T) {
 	}
 }
 
+// roundTripFunc lets each test supply responses without contacting a mirror.
 type roundTripFunc func(*http.Request) (*http.Response, error)
 
+// RoundTrip implements http.RoundTripper for the test's request handler.
 func (f roundTripFunc) RoundTrip(req *http.Request) (*http.Response, error) {
 	return f(req)
 }
 
+// stringResponse builds a text response for index and redirect tests.
 func stringResponse(status int, body string) *http.Response {
 	return bytesResponse(status, []byte(body))
 }
 
+// bytesResponse preserves the fixture bytes used for checksum and signature checks.
 func bytesResponse(status int, body []byte) *http.Response {
 	return responseWithBody(status, io.NopCloser(strings.NewReader(string(body))))
 }
 
+// responseWithBody leaves the supplied reader in charge of read and close errors.
 func responseWithBody(status int, body io.ReadCloser) *http.Response {
 	return &http.Response{StatusCode: status, Status: http.StatusText(status), Header: make(http.Header), Body: body}
 }
 
+// failingReadCloser supplies readable data followed by a configurable close error.
 type failingReadCloser struct {
 	*strings.Reader
 	closeErr error
 }
 
+// trackingReadCloser records whether the fetch released its response body.
 type trackingReadCloser struct {
 	io.Reader
 	Closed bool
 }
 
+// errorReadCloser isolates a read failure from response cleanup.
 type errorReadCloser struct {
 	err error
 }
 
+// Read returns the injected failure without supplying additional bytes.
 func (body errorReadCloser) Read([]byte) (int, error) {
 	return 0, body.err
 }
 
+// Close succeeds so the test can observe the read error alone.
 func (errorReadCloser) Close() error {
 	return nil
 }
 
+// Close records cleanup even when a size check stops reading early.
 func (body *trackingReadCloser) Close() error {
 	body.Closed = true
 	return nil
 }
 
+// Close reports the configured error independently of the response status.
 func (rc failingReadCloser) Close() error {
 	return rc.closeErr
 }

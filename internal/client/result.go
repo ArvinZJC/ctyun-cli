@@ -6,6 +6,7 @@
 package client
 
 import (
+	"cmp"
 	"encoding/json"
 	"io"
 	"mime"
@@ -43,7 +44,12 @@ func responseVariant(response *HTTPResponse, spec RequestSpec) (apicontract.Vari
 				actual := strings.Join(values, ", ")
 				mediaType, _, err := mime.ParseMediaType(actual)
 				if len(values) != 1 || err != nil || !strings.EqualFold(mediaType, variant.MediaType) {
-					return apicontract.Variant{}, diagnostic.New("error.response_media_type", actual, variant.MediaType)
+					// Only the media type is compared. Parameters may contain quoted
+					// credentials or be too malformed to redact individually.
+					if prefix, _, ok := strings.Cut(actual, ";"); ok {
+						actual = prefix + "; [REDACTED]"
+					}
+					return apicontract.Variant{}, diagnostic.New("error.response_media_type", spec.redactDetails(actual), variant.MediaType)
 				}
 			}
 			return variant, nil
@@ -54,9 +60,10 @@ func responseVariant(response *HTTPResponse, spec RequestSpec) (apicontract.Vari
 
 // DecodeHTTPResponse consumes and closes a structured response using its declared policy.
 func DecodeHTTPResponse(response *HTTPResponse, spec RequestSpec) (_ *Result, err error) {
+	spec.RequestID = cmp.Or(response.requestID, spec.RequestID)
 	defer func() {
 		if closeErr := response.Close(); err == nil {
-			err = closeErr
+			err = spec.redactError(closeErr)
 		}
 	}()
 	variant, err := responseVariant(response, spec)
@@ -72,13 +79,10 @@ func DecodeHTTPResponse(response *HTTPResponse, spec RequestSpec) (_ *Result, er
 	}
 	data, err := io.ReadAll(reader)
 	if err != nil {
-		return nil, err
+		return nil, spec.redactError(err)
 	}
 	if spec.Response != nil && len(data) > MaxStructuredBody {
 		return nil, apicontract.Invalid("response.size")
-	}
-	if response.requestID != "" {
-		spec.RequestID = response.requestID
 	}
 	if err := writeDebugResponse(spec.Debug, response.Status, data, spec); err != nil {
 		return nil, err
@@ -93,7 +97,7 @@ func DecodeHTTPResponse(response *HTTPResponse, spec RequestSpec) (_ *Result, er
 		if spec.Response == nil {
 			err = validateCTyunStatusCode(result.Payload, data, spec)
 		} else {
-			err = validateSuccess(result.Payload, spec.Response.Success)
+			err = validateSuccess(result.Payload, spec)
 		}
 	case "xml":
 		result.XML, err = DecodeXML(data)
@@ -139,8 +143,8 @@ func DecodeHTTPResponse(response *HTTPResponse, spec RequestSpec) (_ *Result, er
 }
 
 // validateSuccess requires every declared path and value, including nested application codes.
-func validateSuccess(payload map[string]any, checks []apicontract.Check) error {
-	for _, check := range checks {
+func validateSuccess(payload map[string]any, spec RequestSpec) error {
+	for _, check := range spec.Response.Success {
 		var value any = payload
 		for part := range strings.SplitSeq(check.Path, ".") {
 			object, ok := value.(map[string]any)
@@ -167,7 +171,7 @@ func validateSuccess(payload map[string]any, checks []apicontract.Check) error {
 			}
 		}
 		if !matched {
-			return diagnostic.New("error.api_status", text, "")
+			return diagnostic.New("error.api_status", spec.redactDetails(text), "")
 		}
 	}
 	return nil
@@ -175,9 +179,10 @@ func validateSuccess(payload map[string]any, checks []apicontract.Check) error {
 
 // CopyHTTPResponse streams one binary body and never retries after exposing bytes.
 func CopyHTTPResponse(destination io.Writer, response *HTTPResponse, spec RequestSpec) (_ int64, err error) {
+	spec.RequestID = cmp.Or(response.requestID, spec.RequestID)
 	defer func() {
 		if closeErr := response.Close(); err == nil {
-			err = closeErr
+			err = spec.redactError(closeErr)
 		}
 	}()
 	variant, err := responseVariant(response, spec)
@@ -190,5 +195,6 @@ func CopyHTTPResponse(destination io.Writer, response *HTTPResponse, spec Reques
 	if err = writeDebugResponse(spec.Debug, response.Status, nil, spec); err != nil {
 		return 0, err
 	}
-	return io.Copy(destination, response.Body)
+	written, err := io.Copy(destination, response.Body)
+	return written, spec.redactError(err)
 }

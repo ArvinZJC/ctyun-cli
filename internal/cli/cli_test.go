@@ -10,7 +10,9 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -272,6 +274,26 @@ func TestGlobalOptionShorthands(t *testing.T) {
 	}
 	if strings.Contains(got, "Name") {
 		t.Fatalf("shorthand columns included unselected Name column:\n%s", got)
+	}
+}
+
+// TestReadDarwinAppleLocale checks that the CLI queries AppleLocale and
+// trims the output of defaults, regardless of the host's locale.
+func TestReadDarwinAppleLocale(t *testing.T) {
+	dir := t.TempDir()
+	name := "defaults"
+	script := "#!/bin/sh\n[ \"$*\" = 'read -g AppleLocale' ] || exit 1\nprintf '  en_GB  \\n'\n"
+	if runtime.GOOS == "windows" {
+		name += ".cmd"
+		script = "@if not \"%*\"==\"read -g AppleLocale\" exit /b 1\r\n@echo   en_GB\r\n"
+		t.Setenv("PATHEXT", ".CMD")
+	}
+	if err := os.WriteFile(filepath.Join(dir, name), []byte(script), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir)
+	if got := readDarwinAppleLocale(); got != "en_GB" {
+		t.Fatalf("readDarwinAppleLocale() = %q, want en_GB", got)
 	}
 }
 

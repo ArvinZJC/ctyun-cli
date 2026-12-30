@@ -20,11 +20,35 @@
 
 ```sh
 go run ./cmd/ctyun plugin lint ./plugins/region
-go run ./cmd/ctyun region list --name 保定 --offline
-go run ./cmd/ctyun region list --name 保定 --offline --output json
+go run ./cmd/ctyun region list --offline --name 保定
+go run ./cmd/ctyun region list --offline --name 保定 --output json
 ```
 
-使用 `$arg.<name>` 绑定路径参数，核心会将每个值编码为单个 URL 路径段。操作从配置档案读取资源池时，提供可选的 `--region` 供用户覆盖。请求键和载荷值保留官方拼写。按字段在当前操作中的含义选择表格列键和本地化标签。对于需要用户确认的变更操作，在命令元数据中声明确认提示。
+在 `plugin.json` 的 `requires.ctyun` 中填写版本约束，多个约束用空格分隔，例如 `>=0.5.0 <1.0.0`。`>=` 表示包含下限，`<` 表示不包含上限。每个约束都要使用完整的语义化版本号。
+
+每条命令的路径都要能相互区分。仅将占位符 `{id}` 改为 `{name}` 无法区分两条路径。路径长度相同时，优先选择先匹配的命令。例如，应先声明 `sample list`，再声明 `sample {id}`，否则后者会将 `list` 当作 ID。如果一条路径无论怎样填写参数都会匹配先声明的命令，插件将无法加载。
+
+运行 `ctyun --help` 可查看内置命令、全局选项及其别名。产品命令的第一个词不能与内置命令或其别名重名。插件选项不能与全局选项或其别名重名，也不能使用开发选项 `--offline`、`--fixture` 或 `--bundled`。
+
+在同一条命令中，位置参数名不能重复，各选项的参数名和选项名也要分别保持唯一。选项名中不能包含用于分隔选项和值的 `=`。例如，要发送名为 `filter` 的请求字段，可以保留参数名 `filter`，将 `flag` 设为 `server-filter`，这样 `--filter` 仍用于在本地筛选表格。
+
+实时调用 OpenAPI 时，将插件清单中的 `api.endpoint_url` 设为包含主机名的 HTTPS 基础 URL。可保留路径前缀，不得包含查询字符串或片段。在 HTTP 路径中用 `{name}` 匹配同名位置参数，在请求字段中用 `$arg.<name>` 引用该参数。核心会将路径中的每个替换值编码为单个 URL 路径段。
+
+请求字段绑定到 `$profile.region` 时，提供可选的 `--region` 供用户覆盖。将该选项的 `target` 设为字段名。对于多段表单，填写对应部分的名称。如果命令已有位置参数 `{region_id}`，则不要再提供 `--region`。
+
+当查询参数、请求头或请求体字段引用 `$arg.region_id`，且 HTTP 路径不需要这个参数时，命令末尾的 `{region_id}` 可默认使用配置档案中的资源池 ID。如果省略该参数后能匹配另一条完整命令，则优先执行那条命令。要执行路径较长的命令，请显式传入资源池 ID。
+
+请求键和载荷值保留官方拼写。同一字段在每个请求位置只能声明一次。查询参数和请求体可以使用相同的字段名。检查请求映射中的每个 `$arg.<name>` 和 `$param.<name>`，确保该操作对应的命令中有相应的位置参数或选项声明。
+
+CLI 检查请求头或多段表单中的字段名是否重复时不区分大小写。对于原生存储元数据等映射，CLI 在构建请求时检查展开后的字段名。`Host`、`Content-Length`、`Eop-Authorization` 等请求头由 HTTP 客户端设置。使用 `request.encoding` 时，如需指定媒体类型，请设置 `content_type`，由编码器设置 `Content-Type` 请求头。
+
+提交表单时，除了 `content_type`，还要设置 `request.encoding`，否则 CLI 会将映射到请求体的字段编码为 JSON。对采用 URL 编码的表单使用 `form`。对多段表单使用 `multipart`，并在 `request.parts` 中按顺序列出各部分。编码器会自动添加分隔边界。仅靠响应样例无法验证请求的编码方式，请在测试中拦截并检查发出的请求。
+
+如果请求头的值是 JSON 对象，请将对应选项的 `value_type` 设为 `json`。CLI 会去掉多行 JSON 中用于排版的空白字符，将其作为单个请求头值发送。除水平制表符外，请求头值不能包含换行符等 ASCII 控制字符。
+
+如果某个操作在 `statusCode` 为 900 时仍可能返回有效数据，请将 `accepted_statuses` 规则中的 `required_path` 设为结果字段的路径。例如，[资源池产品可售状态查询](../../plugins/region/apis.json)要求响应中包含 `returnObj.satisfied`。`true` 和 `false` 都是有效的查询结果。字段缺失或值为 `null` 时，检查失败。即使没有返回结果，错误响应也可能包含 `statusCode`、`success`、`message` 或 `httpresult.statusCode` 等字段，因此插件加载器会拒绝使用这些路径。
+
+按字段在当前操作中的含义选择表格列键和本地化标签。对于需要用户确认的变更操作，在命令元数据中声明确认提示。
 
 ## OpenAPI 证据目录维护流程
 
@@ -54,7 +78,7 @@ go run ./tools/openapi review <name>
 | `baseline.json`                     | 最近一次接受的快照，用于校验已纳入插件的内容 | 跟踪；由提升操作更新 |
 | `draft/`、`changes.md`、`review.md` | 生成的插件草稿、变更报告及复核结果           | 忽略；需要时重新生成 |
 
-变更尚待复核时，较新的 `source.json` 可以与 `baseline.json` 不同。在提升前，现有插件的来源指纹和 API 范围仍以 `baseline.json` 为准。日常变更历史由 Git 保存。
+`source.json` 和 `baseline.json` 各自只能包含一个 JSON 对象，其中的 `product.plugin_name` 必须与 `<name>` 一致。变更尚待复核时，较新的 `source.json` 可以与 `baseline.json` 不同。在提升前，现有插件的来源指纹和 API 范围仍以 `baseline.json` 为准。日常变更历史由 Git 保存。
 
 从天翼云产品和服务目录索引开始。对每项服务，枚举 `ctapiDocumOut/queryByserviceId/{serviceId}` 返回的所有条目，逐一获取菜单，记录上游名称、ID、URL 和操作数量。将已纳入插件的 API ID 与相关菜单的并集比对，包含次级目录和由其他产品负责的操作。获取失败时标记为待核实。只有查全相关菜单后，才能将未找到的操作记为未列出。弃用情况单独记录，以官方通知及其适用范围为准。
 
@@ -68,11 +92,13 @@ go run ./tools/openapi review <name>
 
 ### 2. 生成并复核草稿
 
-使用 `diff`、`generate` 和 `review` 重新生成本地输出。`normalize-labels` 可修复 `source.json` 中的共享技术词大小写和已审核短语；无法可靠修复的标签保持原样，必须处理后才能通过复核。
+运行 `diff`、`generate` 和 `review` 重新生成本地输出。`normalize-labels` 会更正 `source.json` 中已知技术术语的大小写，并应用已审核的短语。提升前，请处理复核报告中剩余的标签问题。
 
-复核对象是可运行的插件草稿，而不只是来源目录。检查 API 契约、命令绑定、帮助、示例和响应夹具：
+运行插件草稿，将其行为与来源目录逐项对照，检查 API 契约、命令绑定、帮助、示例和响应夹具。
 
 - 普通 JSON 夹具和 HTTP 响应夹具必须与已采集的来源证据一致。数据缺失或被改动会阻止复核通过。
+- 同一响应头出现多次时，请按接收顺序将各个值写入同一个数组。将这些值分散到仅大小写不同的键下会丢失原有顺序，CLI 会拒绝该夹具。
+- `draft/fixtures/` 中只保留已声明的响应文件，`draft/i18n/` 中只保留三种受支持语言的文件。提升时会将这两个目录复制到插件中，因此旧夹具、复核笔记等多余文件会导致复核失败。所有操作均无可用的响应示例时，请保留空的 `fixtures/` 目录。
 - 表格的行选择器、列键、列取值路径和列弃用信息须与来源目录一致。复核时可以调整布局和默认显示的列。
 - 示例必须比 Usage 行提供更多信息，例如具体参数、有意义的选项、结构化值或其他行为。只重复命令路径的示例，包括未解析的路径占位符形式，都会被拒绝。
 - 检查草稿中的每条命令是否提供了所有支持语言的描述，改写机械拼接的英文描述。检查示例是否缺少必填选项、使用了未声明的选项，或提供了与参数类型不符的值。
@@ -115,8 +141,10 @@ go run ./tools/openapi review <name>
 | 等待器、显式传输策略、原生存储、文件下载或 XML 响应表格 | `0.5.0` |
 | 独立的请求头、查询参数和请求体绑定 | `0.5.1` |
 
-执行 `promote` 将通过复核的草稿提升为正式插件元数据，并将已采纳的来源快照写入 `baseline.json`。
+执行 `promote`，用通过复核的草稿更新插件元数据，并将已采纳的来源目录写入 `baseline.json`。工具会重新序列化来源目录，因此空值或可选字段的表示方式可能与 `source.json` 不同。
 
 ```sh
 go run ./tools/openapi promote <name>
 ```
+
+草稿和提升目标应使用常规文件和目录。如果复制插件或写入基线失败，工具会尝试恢复原有插件。若恢复也失败，错误信息会指出备份目录。请从该目录恢复受影响的文件，对照 `baseline.json` 核对插件后再重试。

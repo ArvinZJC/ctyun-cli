@@ -19,7 +19,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/ArvinZJC/ctyun-cli/internal/apicontract"
 	"github.com/ArvinZJC/ctyun-cli/internal/client"
+	"github.com/ArvinZJC/ctyun-cli/internal/commandline"
 	coreconfig "github.com/ArvinZJC/ctyun-cli/internal/config"
 	"github.com/ArvinZJC/ctyun-cli/internal/diagnostic"
 	"github.com/ArvinZJC/ctyun-cli/internal/durationlimit"
@@ -34,18 +36,16 @@ var developmentBundledPluginsEnabled = version.IsDevelopmentBuild
 
 // runPluginCommand resolves a metadata-defined command and renders its result.
 func runPluginCommand(stdout, stderr io.Writer, stdin io.Reader, opts globalOptions, args []string, installedRoot string, profile coreconfig.Profile, getenv func(string) string, transport http.RoundTripper) error {
-	bundle, command, commandArgs, parameterValues, ok, err := findPluginCommand(args, installedRoot, opts.Language)
+	bundle, command, commandArgs, inputs, ok, err := findPluginCommand(args, installedRoot, opts.Language)
 	if err != nil {
 		return err
 	}
 	if !ok {
 		return runHelp(stdout, args, installedRoot, opts.Language, false)
 	}
-	if parameterValues[fixtureModeParameter] != "" {
-		opts.Fixture = true
-		delete(parameterValues, fixtureModeParameter)
-	}
-	if err := validateTransportOutput(bundle, command, parameterValues, opts); err != nil {
+	parameterValues := inputs.values
+	opts.Fixture = opts.Fixture || inputs.fixture
+	if err := validateTransportOutput(bundle, command, inputs, opts); err != nil {
 		return err
 	}
 	selectorValue := ""
@@ -66,20 +66,10 @@ func runPluginCommand(stdout, stderr io.Writer, stdin io.Reader, opts globalOpti
 	}
 	// Invalid display options must not turn a successful mutation into a
 	// local failure that invites the caller to submit it again.
-	if opts.Output == "table" && (len(opts.Columns) > 0 || opts.Filter != "" || opts.Sort != "") {
-		columns := tableColumns(bundle.Tables.Tables[command.Table], opts.Language)
-		opts.Filter, err = output.ResolveFilterExpression(columns, opts.Filter)
-		if err != nil {
-			return err
-		}
-		opts.Sort, err = output.ResolveSortExpression(columns, opts.Sort)
-		if err != nil {
-			return err
-		}
-		opts.Columns, err = output.ResolveColumnSelectors(columns, opts.Columns)
-		if err != nil {
-			return err
-		}
+	if err := opts.resolveTableControls(func(language string) []output.Column {
+		return tableColumns(bundle.Tables.Tables[command.Table], language)
+	}); err != nil {
+		return err
 	}
 	if command.Dangerous.Confirm != "" && !opts.Yes {
 		message := command.Dangerous.Message
@@ -95,7 +85,7 @@ func runPluginCommand(stdout, stderr io.Writer, stdin io.Reader, opts globalOpti
 	}
 
 	if plugin.UsesTransport(bundle.APIs.Operations[command.Operation]) {
-		return runTransportCommand(stdout, stderr, bundle, command, commandArgs, parameterValues, opts, profile, getenv, transport, debugWriter(opts, stderr), selectorValue)
+		return runTransportCommand(stdout, stderr, bundle, command, commandArgs, inputs, opts, profile, getenv, transport, debugWriter(opts, stderr), selectorValue)
 	}
 	loadResponse := func() (map[string]any, error) {
 		return loadCommandResponse(bundle, command, commandArgs, parameterValues, opts, profile, getenv, transport, stderr, debugWriter(opts, stderr))
@@ -123,14 +113,16 @@ func renderCommandPayload(stdout, stderr io.Writer, bundle plugin.Bundle, comman
 		}
 		return renderWaiter(stderr, bundle, opts.Waiter, payload, loadResponse, opts.Language, selectorValue)
 	case "table":
-		rows, err := rowsFromPayload(payload, table)
+		var filters []fixtureParameterFilter
+		if opts.Fixture {
+			filters, err = newFixtureFilters(table, command.Parameters, parameterValues, opts.Language)
+			if err != nil {
+				return err
+			}
+		}
+		rows, err := rowsFromPayload(payload, table, filters...)
 		if err != nil {
 			return err
-		}
-		// Fixture output is filtered with the same stable table keys that live
-		// requests use for parameterized API calls.
-		if opts.Fixture {
-			rows = filterRowsByParameters(rows, table, command.Parameters, parameterValues)
 		}
 		columns := tableColumns(table, opts.Language)
 		rows, _ = output.FilterRows(rows, opts.Filter)
@@ -164,29 +156,29 @@ func renderCommandPayload(stdout, stderr io.Writer, bundle plugin.Bundle, comman
 
 // findPluginCommand matches command arguments to a plugin command and parses
 // command-specific flags.
-func findPluginCommand(args []string, installedRoot, language string) (plugin.Bundle, plugin.Command, map[string]string, map[string]string, bool, error) {
+func findPluginCommand(args []string, installedRoot, language string) (plugin.Bundle, plugin.Command, map[string]string, commandInputs, bool, error) {
 	bundles, err := loadBundles(installedRoot)
 	if err != nil {
-		return plugin.Bundle{}, plugin.Command{}, nil, nil, false, err
+		return plugin.Bundle{}, plugin.Command{}, nil, commandInputs{}, false, err
 	}
 	bundle, command, commandArgs, rest, ok := matchProductCommand(bundles, args)
 	if ok {
 		if empty := emptyPathArgument(command, commandArgs); empty != "" {
-			return plugin.Bundle{}, plugin.Command{}, nil, nil, false, diagnostic.New("error.empty_path_argument", empty)
+			return plugin.Bundle{}, plugin.Command{}, nil, commandInputs{}, false, diagnostic.New("error.empty_path_argument", empty)
 		}
-		parameterValues, err := parseCommandParameters(command, rest, language)
+		inputs, err := parseCommandParameters(command, rest, language)
 		if err != nil {
-			return plugin.Bundle{}, plugin.Command{}, nil, nil, false, err
+			return plugin.Bundle{}, plugin.Command{}, nil, commandInputs{}, false, err
 		}
-		return bundle, command, commandArgs, parameterValues, true, nil
+		return bundle, command, commandArgs, inputs, true, nil
 	}
 	for _, bundle := range bundles {
 		_, missing, ok := plugin.FindCommandMissingPathArgs(bundle, args)
 		if ok {
-			return plugin.Bundle{}, plugin.Command{}, nil, nil, false, diagnostic.New("error.missing_path_argument", strings.Join(missing, ","))
+			return plugin.Bundle{}, plugin.Command{}, nil, commandInputs{}, false, diagnostic.New("error.missing_path_argument", strings.Join(missing, ","))
 		}
 	}
-	return plugin.Bundle{}, plugin.Command{}, nil, nil, false, nil
+	return plugin.Bundle{}, plugin.Command{}, nil, commandInputs{}, false, nil
 }
 
 // emptyPathArgument reports the first explicitly empty argument in path order.
@@ -208,15 +200,32 @@ func matchProductCommand(bundles []plugin.Bundle, args []string) (plugin.Bundle,
 	_, _, matched := matchPluginCommandGroup(args, bundles)
 	for _, bundle := range bundles {
 		command, commandArgs, rest, ok := findOptionalRegionCommand(bundle, args)
-		if !ok || len(command.Path) < matched {
-			command, commandArgs, rest, ok = plugin.FindCommandPrefixWithArgs(bundle, args)
+		if ok && len(command.Path) >= matched {
+			// Omitting a region must not redirect a complete command to a
+			// different operation, even when command options follow it.
+			prefix := args[:len(args)-len(rest)]
+			if owner, exact, values, found := matchExactProductCommand(prefix, bundles); found {
+				return owner, exact, values, rest, true
+			}
+			return bundle, command, commandArgs, rest, true
 		}
+		command, commandArgs, rest, ok = plugin.FindCommandPrefixWithArgs(bundle, args)
 		if !ok || len(command.Path) < matched {
 			continue
 		}
 		return bundle, command, commandArgs, rest, true
 	}
 	return plugin.Bundle{}, plugin.Command{}, nil, nil, false
+}
+
+// matchExactProductCommand matches a complete path before applying profile defaults.
+func matchExactProductCommand(args []string, bundles []plugin.Bundle) (plugin.Bundle, plugin.Command, map[string]string, bool) {
+	for _, bundle := range bundles {
+		if command, values, ok := plugin.FindCommandWithArgs(bundle, args); ok {
+			return bundle, command, values, true
+		}
+	}
+	return plugin.Bundle{}, plugin.Command{}, nil, false
 }
 
 // findOptionalRegionCommand matches commands whose trailing region_id argument
@@ -227,7 +236,7 @@ func findOptionalRegionCommand(bundle plugin.Bundle, args []string) (plugin.Comm
 			continue
 		}
 		operation, ok := bundle.APIs.Operations[command.Operation]
-		if !ok || !operationUsesRegionArgument(operation) {
+		if !ok || strings.Contains(operation.Path, "{region_id}") || !operationUsesRegionArgument(operation) {
 			continue
 		}
 		prefix := command.Path[:len(command.Path)-1]
@@ -276,31 +285,40 @@ func commandDisplayPath(command plugin.Command) string {
 	return strings.Join(command.Path, " ")
 }
 
+// commandInputs keeps execution controls separate from plugin-defined names,
+// which may legitimately match any internal naming convention.
+type commandInputs struct {
+	values     map[string]string
+	fixture    bool
+	outputFile string
+	overwrite  bool
+}
+
 // parseCommandParameters parses metadata-defined command flags.
-func parseCommandParameters(command plugin.Command, args []string, language string) (map[string]string, error) {
-	values, err := parseSuppliedCommandParameters(command, args, language)
+func parseCommandParameters(command plugin.Command, args []string, language string) (commandInputs, error) {
+	inputs, err := parseSuppliedCommandParameters(command, args, language)
 	if err != nil {
-		return nil, err
+		return commandInputs{}, err
 	}
 	for _, parameter := range command.Parameters {
-		if parameter.Required && values[parameter.Name] == "" {
-			return nil, localizedMissingRequiredFlag(command.ID, parameter.Flag, language)
+		if parameter.Required && inputs.values[parameter.Name] == "" {
+			return commandInputs{}, localizedMissingRequiredFlag(command.ID, parameter.Flag, language)
 		}
 	}
-	if err := validateConditionalParameterValues(command, values, language); err != nil {
-		return nil, err
+	if err := validateConditionalParameterValues(command, inputs.values, language); err != nil {
+		return commandInputs{}, err
 	}
-	return values, nil
+	return inputs, nil
 }
 
 // parseSuppliedCommandParameters validates the supplied command options without requiring a complete request.
-func parseSuppliedCommandParameters(command plugin.Command, args []string, language string) (map[string]string, error) {
+func parseSuppliedCommandParameters(command plugin.Command, args []string, language string) (commandInputs, error) {
 	byFlag := make(map[string]plugin.Parameter, len(command.Parameters))
 	for _, parameter := range command.Parameters {
 		byFlag[parameter.Flag] = parameter
 	}
 
-	values := make(map[string]string)
+	inputs := commandInputs{values: make(map[string]string)}
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
 		handled := false
@@ -309,23 +327,25 @@ func parseSuppliedCommandParameters(command plugin.Command, args []string, langu
 			if name != "--"+option.Name {
 				continue
 			}
-			value := "true"
 			if option.TakesValue {
-				value = inline
+				value := inline
 				if !hasInline {
 					i++
 					if i >= len(args) {
-						return nil, diagnostic.New("error.option_requires_value", name)
+						return commandInputs{}, diagnostic.New("error.option_requires_value", name)
 					}
 					value = args[i]
 				}
 				if value == "" {
-					return nil, diagnostic.New("error.option_requires_value", name)
+					return commandInputs{}, diagnostic.New("error.option_requires_value", name)
 				}
-			} else if hasInline {
-				return nil, diagnostic.New("error.unknown_option", arg)
+				inputs.outputFile = value
+			} else {
+				if hasInline {
+					return commandInputs{}, diagnostic.New("error.unknown_option", arg)
+				}
+				inputs.overwrite = true
 			}
-			values[transferParameter(option.Name)] = value
 			handled = true
 			break
 		}
@@ -333,18 +353,18 @@ func parseSuppliedCommandParameters(command plugin.Command, args []string, langu
 			continue
 		}
 
-		if arg == "--offline" || arg == "--fixture" {
+		if commandline.IsFixtureOption(arg) {
 			if !version.IsDevelopmentBuild() {
-				return nil, diagnostic.New("error.unknown_option", arg)
+				return commandInputs{}, diagnostic.New("error.unknown_option", arg)
 			}
-			values[fixtureModeParameter] = arg
+			inputs.fixture = true
 			continue
 		}
 		if !strings.HasPrefix(arg, "--") {
 			if strings.HasPrefix(arg, "-") {
-				return nil, diagnostic.New("error.unknown_option", arg)
+				return commandInputs{}, diagnostic.New("error.unknown_option", arg)
 			}
-			return nil, diagnostic.New("error.unexpected_argument", arg)
+			return commandInputs{}, diagnostic.New("error.unexpected_argument", arg)
 		}
 		flag := strings.TrimPrefix(arg, "--")
 		value := ""
@@ -353,27 +373,25 @@ func parseSuppliedCommandParameters(command plugin.Command, args []string, langu
 			value = inline
 		} else {
 			if _, ok := byFlag[flag]; !ok {
-				return nil, diagnostic.New("error.unknown_option", "--"+flag)
+				return commandInputs{}, diagnostic.New("error.unknown_option", "--"+flag)
 			}
 			i++
 			if i >= len(args) {
-				return nil, diagnostic.New("error.option_requires_value", "--"+flag)
+				return commandInputs{}, diagnostic.New("error.option_requires_value", "--"+flag)
 			}
 			value = args[i]
 		}
 		parameter, ok := byFlag[flag]
 		if !ok {
-			return nil, diagnostic.New("error.unknown_option", "--"+flag)
+			return commandInputs{}, diagnostic.New("error.unknown_option", "--"+flag)
 		}
 		if err := validateParameterValue(command, parameter, value, language); err != nil {
-			return nil, err
+			return commandInputs{}, err
 		}
-		values[parameter.Name] = value
+		inputs.values[parameter.Name] = value
 	}
-	return values, nil
+	return inputs, nil
 }
-
-const fixtureModeParameter = "__ctyun_fixture_mode"
 
 // validateParameterValue applies allowed-value and pattern validation for one
 // parameter.
@@ -453,8 +471,8 @@ func validateConditionalParameterValues(command plugin.Command, values map[strin
 		byName[parameter.Name] = parameter
 	}
 	for _, requirement := range command.ConditionalRequirements {
-		conditionValue := plugin.ParameterValueOrDefault(requirement.When.Parameter, command.Parameters, values)
-		if !plugin.ParameterConditionMatches(requirement.When, command.Parameters, values) {
+		conditionValue, matches := plugin.MatchParameterCondition(requirement.When, command.Parameters, values)
+		if !matches {
 			continue
 		}
 		conditionFlag := byName[requirement.When.Parameter].Flag
@@ -527,15 +545,25 @@ func loadBundles(installedRoot string) ([]plugin.Bundle, error) {
 	return unique, nil
 }
 
+// readNamedBundle checks the directory identity shared by plugin discovery
+// and installation. Staging directories and standalone lint inputs need not match.
+func readNamedBundle(dir string) (plugin.Bundle, error) {
+	bundle, err := plugin.LoadBundle(dir, version.Version)
+	if err != nil {
+		return plugin.Bundle{}, err
+	}
+	if err := bundle.Manifest.ValidateDirectoryName(filepath.Base(dir)); err != nil {
+		return plugin.Bundle{}, err
+	}
+	return bundle, nil
+}
+
 // readBundleMetadata loads and validates each visible plugin from the selected directories.
 func readBundleMetadata(dirs []string) ([]plugin.Bundle, error) {
 	bundles := make([]plugin.Bundle, 0, len(dirs))
 	for _, dir := range dirs {
-		bundle, err := plugin.LoadBundle(dir, version.Version)
+		bundle, err := readNamedBundle(dir)
 		if err != nil {
-			return nil, err
-		}
-		if err := bundle.Manifest.ValidateDirectoryName(filepath.Base(dir)); err != nil {
 			return nil, err
 		}
 		bundles = append(bundles, bundle)
@@ -580,27 +608,13 @@ func loadCommandResponse(bundle plugin.Bundle, command plugin.Command, commandAr
 		}
 		return executeAPICommand(bundle, command, commandArgs, parameterValues, profile, getenv, transport, stderr, debug, opts.Language)
 	}
-	if command.FixtureResponse == "" {
-		return nil, diagnostic.New("error.command_missing_fixture_response")
-	}
-
-	data, err := os.ReadFile(filepath.Join(bundle.Dir, command.FixtureResponse))
+	data, err := bundle.ReadFixture(command)
 	if err != nil {
 		return nil, err
 	}
 	operation := bundle.APIs.Operations[command.Operation]
 	if operation.Response != nil {
-		// DecodeHTTPResponse takes ownership and closes the response on every path.
-		//goland:noinspection GoResourceLeak
-		response, err := client.DecodeFixture(data)
-		if err != nil {
-			return nil, err
-		}
-		result, err := client.DecodeHTTPResponse(response, client.RequestSpec{Method: operation.Method, Response: operation.Response})
-		if err != nil {
-			return nil, err
-		}
-		return result.Payload, nil
+		return client.DecodeFixturePayload(data, client.RequestSpec{Method: operation.Method, Response: operation.Response})
 	}
 	payload, err := client.DecodeResponse(data)
 	if err != nil {
@@ -630,7 +644,7 @@ func buildAPIRequest(bundle plugin.Bundle, command plugin.Command, commandArgs, 
 	}
 	operation, ok := bundle.APIs.Operations[command.Operation]
 	if !ok {
-		return client.RequestSpec{}, diagnostic.New("error.command_missing_operation_ref")
+		return client.RequestSpec{}, diagnostic.New("error.command_missing_operation_ref", commandDisplayPath(command))
 	}
 	path, err := resolveRequestPath(operation.Path, commandArgs)
 	if err != nil {
@@ -639,6 +653,8 @@ func buildAPIRequest(bundle plugin.Bundle, command plugin.Command, commandArgs, 
 	endpointURL := profile.EndpointURL
 	if endpointURL == "" {
 		endpointURL = bundle.Manifest.API.EndpointURL
+	} else if operation.Native == nil && apicontract.ParseEndpointURL(endpointURL) == nil {
+		return client.RequestSpec{}, diagnostic.New("error.invalid_profile_endpoint")
 	}
 	if endpointURL == "" && operation.Native == nil {
 		return client.RequestSpec{}, diagnostic.New("error.command_missing_live_endpoint")
@@ -690,7 +706,10 @@ func buildAPIRequest(bundle plugin.Bundle, command plugin.Command, commandArgs, 
 		}
 	}
 
-	headers := resolveMap(operation.Headers, profile, commandArgs, parameterValues, requestLocationParameters(operation, operation.Headers, command.Parameters), false)
+	headers, err := resolveHeaderMap(operation.Headers, profile, commandArgs, parameterValues, requestLocationParameters(operation, operation.Headers, command.Parameters), language)
+	if err != nil {
+		return client.RequestSpec{}, err
+	}
 	if operation.Native != nil {
 		nativeType, err := nativeRequestHeaders(operation.Native, parameterValues, headers)
 		if err != nil {
@@ -749,7 +768,7 @@ func buildAPIRequest(bundle plugin.Bundle, command plugin.Command, commandArgs, 
 // operationMissingProfileRegion reports whether an operation needs a profile
 // region and no command option overrides that request field.
 func operationMissingProfileRegion(operation plugin.Operation, commandArgs map[string]string, parameters []plugin.Parameter, parameterValues map[string]string) bool {
-	for _, bindings := range []map[string]string{operation.Body, operation.Query, operation.Headers} {
+	for _, bindings := range regionBindingLocations(operation) {
 		for target, source := range bindings {
 			if source == "$profile.region" {
 				bound := requestLocationParameters(operation, bindings, parameters)
@@ -764,7 +783,7 @@ func operationMissingProfileRegion(operation plugin.Operation, commandArgs map[s
 
 // operationUsesRegionArgument reports whether any request field uses the optional region_id argument.
 func operationUsesRegionArgument(operation plugin.Operation) bool {
-	for _, values := range []map[string]string{operation.Body, operation.Query, operation.Headers} {
+	for _, values := range regionBindingLocations(operation) {
 		for _, source := range values {
 			if source == "$arg.region_id" {
 				return true

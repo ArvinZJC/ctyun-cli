@@ -18,7 +18,8 @@ import (
 	"github.com/ArvinZJC/ctyun-cli/internal/version"
 )
 
-// TestTransportCatalogLifecycle validates round-trip serialization, minimum core, and evidence integrity.
+// TestTransportCatalogLifecycle checks the minimum core version and confirms
+// that promoted HTTP fixtures retain the reviewed status and response body.
 func TestTransportCatalogLifecycle(t *testing.T) {
 	catalog := loadCatalogFixture(t)
 	catalog.Operations = catalog.Operations[:1]
@@ -52,12 +53,28 @@ func TestTransportCatalogLifecycle(t *testing.T) {
 	if err != nil || !review.Ready {
 		t.Fatalf("review=%+v err=%v", review, err)
 	}
-	if err = workspace.PromoteDraft("ecs", filepath.Join(workspace.Root, "plugins", "ecs")); err != nil {
+	target := filepath.Join(workspace.Root, "plugins", "ecs")
+	if err = workspace.PromoteDraft("ecs", target); err != nil {
 		t.Fatal(err)
 	}
 	baseline, err := workspace.ReadBaseline("ecs")
 	if err != nil || !sameExecutionJSON(catalog, baseline) {
 		t.Fatalf("baseline mismatch %v", err)
+	}
+	path := filepath.Join(target, fixturePath(*op))
+	original := string(readFileBytes(t, path))
+	modified := strings.Replace(original, `"status": 200`, `"status": 2e2`, 1)
+	if modified == original {
+		t.Fatal("missing HTTP status in fixture")
+	}
+	if err = writeWorkspaceFile(path, []byte(modified)); err != nil {
+		t.Fatal(err)
+	}
+	if err = workspace.PromoteDraft("ecs", target); err != nil {
+		t.Fatal(err)
+	}
+	if got := readJSONFile[client.HTTPFixture](t, path); got.Status != op.Fixture.Status {
+		t.Fatalf("promoted HTTP status = %d", got.Status)
 	}
 	fixture := op.Fixture
 	fixture.BodyBase64 = base64.StdEncoding.EncodeToString([]byte("<items><item>tampered</item></items>"))

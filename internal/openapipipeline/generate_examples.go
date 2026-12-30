@@ -127,7 +127,7 @@ func generatedCommandExample(operation Operation, command plugin.Command) string
 		parts = append(parts, "--"+parameter.Flag, shellQuoteExampleValue(value))
 	}
 	for _, requirement := range command.ConditionalRequirements {
-		if !plugin.ParameterConditionMatches(requirement.When, command.Parameters, selected) {
+		if _, matches := plugin.MatchParameterCondition(requirement.When, command.Parameters, selected); !matches {
 			continue
 		}
 		for _, name := range requirement.Required {

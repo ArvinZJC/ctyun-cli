@@ -17,6 +17,8 @@ import (
 	"github.com/ArvinZJC/ctyun-cli/internal/plugin"
 )
 
+// TestCatalogValidationAcceptsFixture checks that the sample ECS catalogue has the
+// expected product and operation count.
 func TestCatalogValidationAcceptsFixture(t *testing.T) {
 	catalog := loadCatalogFixture(t)
 	if err := catalog.Validate(); err != nil {
@@ -30,6 +32,8 @@ func TestCatalogValidationAcceptsFixture(t *testing.T) {
 	}
 }
 
+// TestCatalogValidationEnforcesDisplayNamePolicy checks required translations and the use
+// of official name tokens.
 func TestCatalogValidationEnforcesDisplayNamePolicy(t *testing.T) {
 	cases := []catalogValidationCase{
 		{name: "missing language", mutate: func(catalog *Catalog) {
@@ -85,6 +89,8 @@ func TestCatalogValidationEnforcesDisplayNamePolicy(t *testing.T) {
 	runCatalogValidationCases(t, cases)
 }
 
+// TestCatalogValidationAcceptsAbbreviationAndBrandPolicies covers the different English
+// naming rules for abbreviations and brands.
 func TestCatalogValidationAcceptsAbbreviationAndBrandPolicies(t *testing.T) {
 	abbreviation := loadCatalogFixture(t)
 	abbreviation.Product.DisplayNamePolicy = DisplayNamePolicy{Kind: "abbreviation", Token: "ECS"}
@@ -105,6 +111,8 @@ func TestCatalogValidationAcceptsAbbreviationAndBrandPolicies(t *testing.T) {
 	}
 }
 
+// TestCatalogValidationRejectsMissingRequiredFields checks diagnostics for incomplete
+// catalogues and invalid operation identifiers, methods and paths.
 func TestCatalogValidationRejectsMissingRequiredFields(t *testing.T) {
 	cases := []struct {
 		name    string
@@ -131,6 +139,8 @@ func TestCatalogValidationRejectsMissingRequiredFields(t *testing.T) {
 	}
 }
 
+// TestCatalogValidationRejectsAdditionalInvalidShapes exercises conflicting identities and
+// invalid command, parameter and response metadata.
 func TestCatalogValidationRejectsAdditionalInvalidShapes(t *testing.T) {
 	cases := []catalogValidationCase{
 		{name: "missing api product", mutate: func(catalog *Catalog) { catalog.Product.APIProduct = "" }, want: "product.api_product is required"},
@@ -165,12 +175,14 @@ func TestCatalogValidationRejectsAdditionalInvalidShapes(t *testing.T) {
 	runCatalogValidationCases(t, cases)
 }
 
+// catalogValidationCase pairs a change to a valid catalogue with its expected diagnostic.
 type catalogValidationCase struct {
 	name   string
 	mutate func(*Catalog)
 	want   string
 }
 
+// runCatalogValidationCases applies each change to a fresh copy of the sample evidence.
 func runCatalogValidationCases(t *testing.T, cases []catalogValidationCase) {
 	t.Helper()
 
@@ -189,6 +201,8 @@ func runCatalogValidationCases(t *testing.T, cases []catalogValidationCase) {
 	}
 }
 
+// TestWorkspaceHarvestCopiesInputToSource checks that imported evidence is stored under
+// the requested product.
 func TestWorkspaceHarvestCopiesInputToSource(t *testing.T) {
 	root := t.TempDir()
 	input := filepath.Join(root, "input.json")
@@ -208,6 +222,8 @@ func TestWorkspaceHarvestCopiesInputToSource(t *testing.T) {
 	}
 }
 
+// TestWorkspaceRejectsProductMismatch guards against importing one product's evidence into
+// another catalogue.
 func TestWorkspaceRejectsProductMismatch(t *testing.T) {
 	root := t.TempDir()
 	input := filepath.Join(root, "input.json")
@@ -225,6 +241,8 @@ func TestWorkspaceRejectsProductMismatch(t *testing.T) {
 	}
 }
 
+// TestWorkspaceReportsReadWriteAndNoBaselineDiffCases distinguishes missing
+// evidence, invalid JSON and filesystem failures from a first promotion.
 func TestWorkspaceReportsReadWriteAndNoBaselineDiffCases(t *testing.T) {
 	root := t.TempDir()
 	workspace := Workspace{Root: root}
@@ -241,22 +259,22 @@ func TestWorkspaceReportsReadWriteAndNoBaselineDiffCases(t *testing.T) {
 	if err := os.WriteFile(parentFile, []byte("file"), 0o644); err != nil {
 		t.Fatalf("write parent file: %v", err)
 	}
-	if err := writeText(filepath.Join(parentFile, "child.md"), "text"); err == nil {
-		t.Fatal("writeText returned nil error for parent file conflict")
+	if err := writeWorkspaceFile(filepath.Join(parentFile, "child.md"), []byte("text")); err == nil {
+		t.Fatal("workspace write succeeded despite a parent file conflict")
 	}
 	invalidPath := filepath.Join(root, "invalid.json")
 	if err := os.WriteFile(invalidPath, []byte(`{`), 0o644); err != nil {
 		t.Fatalf("write invalid json: %v", err)
 	}
-	if _, err := readCatalog(invalidPath); err == nil {
-		t.Fatal("readCatalog returned nil error for invalid JSON")
+	if err := workspace.HarvestFromFile("ecs", invalidPath); err == nil {
+		t.Fatal("harvest accepted invalid JSON")
 	}
 	invalidCatalogPath := filepath.Join(root, "invalid-catalog.json")
 	if err := os.WriteFile(invalidCatalogPath, []byte(`{"schema_version":1}`), 0o644); err != nil {
 		t.Fatalf("write invalid catalog: %v", err)
 	}
-	if _, err := readCatalog(invalidCatalogPath); err == nil {
-		t.Fatal("readCatalog returned nil error for invalid catalog")
+	if err := workspace.HarvestFromFile("ecs", invalidCatalogPath); err == nil {
+		t.Fatal("harvest accepted an invalid catalogue")
 	}
 	if _, err := workspace.ReadBaseline("ecs"); err == nil {
 		t.Fatal("ReadBaseline returned nil error for missing baseline")
@@ -286,6 +304,8 @@ func TestWorkspaceReportsReadWriteAndNoBaselineDiffCases(t *testing.T) {
 	}
 }
 
+// TestDiffCatalogsReportsOperationAndParameterChanges checks how additions, removals and
+// URI changes appear in the drift report.
 func TestDiffCatalogsReportsOperationAndParameterChanges(t *testing.T) {
 	baseline := loadCatalogFixture(t)
 	source := loadCatalogFixture(t)
@@ -312,6 +332,8 @@ func TestDiffCatalogsReportsOperationAndParameterChanges(t *testing.T) {
 	}
 }
 
+// TestCatalogFingerprintIgnoresWeakProvenanceAndTracksContent distinguishes a revision
+// change from a change to the operation itself.
 func TestCatalogFingerprintIgnoresWeakProvenanceAndTracksContent(t *testing.T) {
 	catalog := loadCatalogFixture(t)
 	fingerprint := catalogFingerprint(catalog)
@@ -334,6 +356,8 @@ func TestCatalogFingerprintIgnoresWeakProvenanceAndTracksContent(t *testing.T) {
 	}
 }
 
+// TestDiffCatalogsReportsMethodParameterAndResponseChanges covers request validation and
+// response selectors in the drift report.
 func TestDiffCatalogsReportsMethodParameterAndResponseChanges(t *testing.T) {
 	baseline := loadCatalogFixture(t)
 	source := loadCatalogFixture(t)
@@ -359,6 +383,8 @@ func TestDiffCatalogsReportsMethodParameterAndResponseChanges(t *testing.T) {
 	}
 }
 
+// TestReviewDraftRequiresGeneratedQualityAndDangerousConfirmation checks review findings
+// for changed scope, missing confirmation and dropped arguments.
 func TestReviewDraftRequiresGeneratedQualityAndDangerousConfirmation(t *testing.T) {
 	root := t.TempDir()
 	workspace := Workspace{Root: root}
@@ -426,6 +452,8 @@ func TestReviewDraftRequiresGeneratedQualityAndDangerousConfirmation(t *testing.
 	}
 }
 
+// TestReviewDraftReportsMissingCommandTableAndQuality checks that independent draft
+// problems appear in one report.
 func TestReviewDraftReportsMissingCommandTableAndQuality(t *testing.T) {
 	if _, err := (Workspace{Root: t.TempDir()}).ReviewDraft("ecs"); err == nil {
 		t.Fatal("ReviewDraft returned nil error without source")
@@ -486,6 +514,8 @@ func TestReviewDraftReportsMissingCommandTableAndQuality(t *testing.T) {
 	}
 }
 
+// TestReviewDraftRequiresReviewedSourceFingerprint requires reviewed bundles to identify
+// the source evidence they use.
 func TestReviewDraftRequiresReviewedSourceFingerprint(t *testing.T) {
 	root := t.TempDir()
 	workspace := Workspace{Root: root}
@@ -524,6 +554,8 @@ func TestReviewDraftRequiresReviewedSourceFingerprint(t *testing.T) {
 	}
 }
 
+// TestPromoteDraftCopiesMetadataAndAdvancesBaseline checks promotion at both quality
+// levels and preservation of equivalent JSON formatting.
 func TestPromoteDraftCopiesMetadataAndAdvancesBaseline(t *testing.T) {
 	root := t.TempDir()
 	workspace := Workspace{Root: root}
@@ -594,6 +626,8 @@ func TestPromoteDraftCopiesMetadataAndAdvancesBaseline(t *testing.T) {
 	}
 }
 
+// TestPromoteDraftRejectsBlockedReviewAndCopyFailures checks that unreadable
+// inputs and protected output paths prevent promotion.
 func TestPromoteDraftRejectsBlockedReviewAndCopyFailures(t *testing.T) {
 	if err := (Workspace{Root: t.TempDir()}).PromoteDraft("ecs", filepath.Join(t.TempDir(), "plugins", "ecs")); err == nil {
 		t.Fatal("PromoteDraft returned nil error without source")
@@ -663,15 +697,11 @@ func TestPromoteDraftRejectsBlockedReviewAndCopyFailures(t *testing.T) {
 		t.Fatalf("write protected fixture child: %v", err)
 	}
 	protectedFixtures := filepath.Join(removeErrorTarget, "fixtures")
-	if err := os.Chmod(protectedFixtures, 0o500); err != nil {
-		t.Fatalf("protect fixtures: %v", err)
-	}
-	defer func() {
-		_ = os.Chmod(protectedFixtures, 0o755)
-	}()
+	restrictPromotionDirectory(t, protectedFixtures, 0o500)
 	if err := workspace.PromoteDraft("ecs", removeErrorTarget); err == nil {
 		t.Fatal("PromoteDraft returned nil error for protected fixtures")
 	}
+	p := promotion{backup: t.TempDir()}
 	syncRoot := t.TempDir()
 	syncSource := filepath.Join(syncRoot, "source")
 	syncTarget := filepath.Join(syncRoot, "target")
@@ -697,7 +727,7 @@ func TestPromoteDraftRejectsBlockedReviewAndCopyFailures(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(syncTarget, "nested", "stale-dir", "file.json"), []byte(`{}`), 0o644); err != nil {
 		t.Fatalf("write stale nested file: %v", err)
 	}
-	if err := syncJSONTree(syncSource, syncTarget); err != nil {
+	if err := p.syncJSONTree(syncSource, syncTarget); err != nil {
 		t.Fatalf("syncJSONTree returned error: %v", err)
 	}
 	if got := readFileBytes(t, filepath.Join(syncTarget, "keep.json")); !bytes.Equal(got, keptRaw) {
@@ -721,13 +751,8 @@ func TestPromoteDraftRejectsBlockedReviewAndCopyFailures(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(removeTarget, "stale.json"), []byte(`{}`), 0o644); err != nil {
 		t.Fatalf("write protected stale file: %v", err)
 	}
-	if err := os.Chmod(removeTarget, 0o500); err != nil {
-		t.Fatalf("protect remove target: %v", err)
-	}
-	defer func() {
-		_ = os.Chmod(removeTarget, 0o755)
-	}()
-	if err := syncJSONTree(removeSource, removeTarget); err == nil {
+	restrictPromotionDirectory(t, removeTarget, 0o500)
+	if err := p.syncJSONTree(removeSource, removeTarget); err == nil {
 		t.Fatal("syncJSONTree returned nil error for protected stale target")
 	}
 	walkErrorRoot := t.TempDir()
@@ -740,13 +765,8 @@ func TestPromoteDraftRejectsBlockedReviewAndCopyFailures(t *testing.T) {
 	if err := os.MkdirAll(blockedTargetDir, 0o755); err != nil {
 		t.Fatalf("create blocked target dir: %v", err)
 	}
-	if err := os.Chmod(blockedTargetDir, 0); err != nil {
-		t.Fatalf("block target dir: %v", err)
-	}
-	defer func() {
-		_ = os.Chmod(blockedTargetDir, 0o755)
-	}()
-	if err := syncJSONTree(walkErrorSource, walkErrorTarget); err == nil {
+	restrictPromotionDirectory(t, blockedTargetDir, 0)
+	if err := p.syncJSONTree(walkErrorSource, walkErrorTarget); err == nil {
 		t.Fatal("syncJSONTree returned nil error for unreadable target child")
 	}
 	copySource := filepath.Join(root, "copy-source.json")
@@ -757,23 +777,23 @@ func TestPromoteDraftRejectsBlockedReviewAndCopyFailures(t *testing.T) {
 	if err := os.WriteFile(copyTarget, []byte(`{"value":1}`), 0o644); err != nil {
 		t.Fatalf("write copy target: %v", err)
 	}
-	if err := copyJSONFileIfChanged(copySource, copyTarget); err != nil {
+	if err := p.copyJSONFileIfChanged(copySource, copyTarget); err != nil {
 		t.Fatalf("copyJSONFileIfChanged returned error: %v", err)
 	}
 	if got := readFileBytes(t, copyTarget); string(got) != `{"value":2}` {
 		t.Fatalf("changed JSON was not copied: %s", got)
 	}
-	if err := copyJSONFileIfChanged(filepath.Join(root, "missing-source.json"), filepath.Join(root, "dest.json")); err == nil {
+	if err := p.copyJSONFileIfChanged(filepath.Join(root, "missing-source.json"), filepath.Join(root, "dest.json")); err == nil {
 		t.Fatal("copyJSONFileIfChanged returned nil error for missing source")
 	}
 	copyParentFile := filepath.Join(root, "copy-parent-file")
 	if err := os.WriteFile(copyParentFile, []byte("file"), 0o644); err != nil {
 		t.Fatalf("write copy parent file: %v", err)
 	}
-	if err := copyJSONFileIfChanged(copySource, filepath.Join(copyParentFile, "child.json")); err == nil {
+	if err := p.copyJSONFileIfChanged(copySource, filepath.Join(copyParentFile, "child.json")); err == nil {
 		t.Fatal("copyJSONFileIfChanged returned nil error for parent file conflict")
 	}
-	if err := copyJSONFileIfChanged(copySource, string([]byte{0})); err == nil {
+	if err := p.copyJSONFileIfChanged(copySource, string([]byte{0})); err == nil {
 		t.Fatal("copyJSONFileIfChanged returned nil error for invalid destination")
 	}
 	if equivalentJSON([]byte(`{`), []byte(`{}`)) {
@@ -784,6 +804,7 @@ func TestPromoteDraftRejectsBlockedReviewAndCopyFailures(t *testing.T) {
 	}
 }
 
+// readCatalogFile loads a stored catalogue for comparison with the accepted source.
 func readCatalogFile(t *testing.T, path string) Catalog {
 	t.Helper()
 	var catalog Catalog
@@ -797,6 +818,7 @@ func readCatalogFile(t *testing.T, path string) Catalog {
 	return catalog
 }
 
+// readJSONFile decodes one metadata file and attributes any failure to the calling test.
 func readJSONFile[T any](t *testing.T, path string) T {
 	t.Helper()
 	var value T
@@ -810,6 +832,7 @@ func readJSONFile[T any](t *testing.T, path string) T {
 	return value
 }
 
+// readFileBytes reads the exact bytes used to check preservation of local formatting.
 func readFileBytes(t *testing.T, path string) []byte {
 	t.Helper()
 	data, err := os.ReadFile(path)
@@ -819,6 +842,8 @@ func readFileBytes(t *testing.T, path string) []byte {
 	return data
 }
 
+// compactJSONBytes builds an equivalent JSON file with a distinct layout and a final
+// newline.
 func compactJSONBytes(t *testing.T, data []byte, err error) []byte {
 	t.Helper()
 	if err != nil {

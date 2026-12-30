@@ -355,6 +355,7 @@ func (operation Operation) Validate() error {
 			return fmt.Errorf("operation %s example uses dev-only fixture flag %s", operation.ID, flag)
 		}
 	}
+	seenFields := make(map[[2]string]bool, len(operation.Parameters))
 	for _, parameter := range operation.Parameters {
 		if parameter.Constant != "" && (parameter.CLIName != "" || parameter.CLIFlag != "" || parameter.Argument != "" || parameter.Profile != "" || !oneOf(parameter.Location, "query", "header", "body") || strings.HasPrefix(parameter.Constant, "$") || !strings.EqualFold(parameter.Type, "string")) {
 			return fmt.Errorf("operation %s parameter %s has an ambiguous constant binding", operation.ID, parameter.Name)
@@ -365,6 +366,18 @@ func (operation Operation) Validate() error {
 		if !oneOf(parameter.Location, "path", "query", "body", "header", "client") {
 			return fmt.Errorf("operation %s parameter %s location %s is unsupported", operation.ID, parameter.Name, parameter.Location)
 		}
+		field := [2]string{parameter.Location, parameter.Name}
+		if parameter.Location == "header" {
+			key, err := apicontract.RequestHeaderKey(parameter.Name, parameter.Constant, operation.Request != nil)
+			if err != nil {
+				return fmt.Errorf("operation %s header %q: %w", operation.ID, parameter.Name, err)
+			}
+			field[1] = key
+		}
+		if seenFields[field] {
+			return fmt.Errorf("operation %s has duplicate %s parameter %s", operation.ID, parameter.Location, parameter.Name)
+		}
+		seenFields[field] = true
 		if _, err := parameterValueType(parameter.Type); err != nil {
 			return fmt.Errorf("operation %s parameter %s: %w", operation.ID, parameter.Name, err)
 		}
@@ -382,7 +395,7 @@ func (operation Operation) Validate() error {
 		if !validStatusCode(rule.Code) || rule.Code != "900" {
 			return fmt.Errorf("operation %s accepted status code %s is invalid", operation.ID, rule.Code)
 		}
-		if rule.RequiredPath == "" || !validResponsePath(rule.RequiredPath) || !validAcceptedStatusGuardPath(rule.RequiredPath) {
+		if !apicontract.ValidStatusGuardPath(rule.RequiredPath) {
 			return fmt.Errorf("operation %s accepted status path %s is invalid", operation.ID, rule.RequiredPath)
 		}
 	}
@@ -500,42 +513,6 @@ func validStatusCode(status string) bool {
 	return true
 }
 
-// validResponsePath accepts dotted JSON object paths used as response guards.
-func validResponsePath(path string) bool {
-	if path == "" || strings.HasPrefix(path, ".") || strings.HasSuffix(path, ".") {
-		return false
-	}
-	for part := range strings.SplitSeq(path, ".") {
-		if part == "" {
-			return false
-		}
-		for index, char := range part {
-			if index == 0 {
-				if (char < 'A' || char > 'Z') && (char < 'a' || char > 'z') && char != '_' {
-					return false
-				}
-				continue
-			}
-			if (char < 'A' || char > 'Z') && (char < 'a' || char > 'z') && (char < '0' || char > '9') && char != '_' {
-				return false
-			}
-		}
-	}
-	return true
-}
-
-// validAcceptedStatusGuardPath rejects normal API error-envelope fields as
-// evidence for treating a non-800 application status as successful.
-func validAcceptedStatusGuardPath(path string) bool {
-	for part := range strings.SplitSeq(path, ".") {
-		switch part {
-		case "error", "errorCode":
-			return false
-		}
-	}
-	return true
-}
-
 // devOnlyFixtureExampleFlag returns the fixture-mode flag found in a public
 // command example.
 func devOnlyFixtureExampleFlag(example string) string {
@@ -552,11 +529,17 @@ func oneOf(value string, allowed ...string) bool {
 	return slices.Contains(allowed, value)
 }
 
-// decodeJSON decodes JSON while rejecting fields not declared by the target.
+// decodeJSON accepts one complete JSON document with only the declared fields.
 func decodeJSON(data []byte, target any) error {
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.DisallowUnknownFields()
-	return decoder.Decode(target)
+	if err := decoder.Decode(target); err != nil {
+		return err
+	}
+	if len(bytes.Trim(data[decoder.InputOffset():], " \t\r\n")) != 0 {
+		return fmt.Errorf("unexpected data after the JSON document")
+	}
+	return nil
 }
 
 // catalogOperationInScope separates native services from EOP URI selection boundaries.

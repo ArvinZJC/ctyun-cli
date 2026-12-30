@@ -5,7 +5,19 @@
 
 package openapipipeline
 
-import "fmt"
+import (
+	"fmt"
+	"maps"
+	"slices"
+
+	"github.com/ArvinZJC/ctyun-cli/internal/plugin"
+)
+
+// sameOptionalMap treats an empty map as absent, as the catalogue writer
+// does for omitempty fields. A named entry still counts even if its value is empty.
+func sameOptionalMap[V any](old, next map[string]V) bool {
+	return len(old) == 0 && len(next) == 0 || sameExecutionJSON(old, next)
+}
 
 // compareCatalogMetadata makes product routing, scope, names and schema changes
 // visible independently of operation inventories and upstream revision numbers.
@@ -29,22 +41,25 @@ func compareOperationMetadata(report *DiffReport, old, next Operation) {
 	if old.Retryable != next.Retryable || old.Dangerous != next.Dangerous || old.ContentType != next.ContentType {
 		report.Changes = append(report.Changes, fmt.Sprintf("Operation `%s` retry, confirmation, or content-type contract changed.", old.ID))
 	}
-	if !sameExecutionJSON(old.ConditionalRequirements, next.ConditionalRequirements) {
+	if !slices.EqualFunc(old.ConditionalRequirements, next.ConditionalRequirements, func(a, b plugin.ConditionalRequirement) bool {
+		return sameExecutionJSON(a, b)
+	}) {
 		report.Changes = append(report.Changes, fmt.Sprintf("Operation `%s` conditional requirements changed.", old.ID))
 	}
-	if old.Category != next.Category || !sameExecutionJSON(old.CommandPath, next.CommandPath) {
+	if old.Category != next.Category || !slices.Equal(old.CommandPath, next.CommandPath) ||
+		(len(old.CommandPath) == 0 && !slices.Equal(arguments(old), arguments(next))) {
 		report.Changes = append(report.Changes, fmt.Sprintf("Operation `%s` command path changed.", old.ID))
 	}
-	if !sameExecutionJSON(old.Response.AcceptedStatuses, next.Response.AcceptedStatuses) || old.Response.SuccessCode != next.Response.SuccessCode || old.Response.ResultPath != next.Response.ResultPath {
+	if !slices.Equal(old.Response.AcceptedStatuses, next.Response.AcceptedStatuses) || old.Response.SuccessCode != next.Response.SuccessCode || old.Response.ResultPath != next.Response.ResultPath {
 		report.Changes = append(report.Changes, fmt.Sprintf("Operation `%s` response status or result contract changed.", old.ID))
 	}
-	if !sameExecutionJSON(old.Response.XML, next.Response.XML) || old.Response.Layout != next.Response.Layout || !sameExecutionJSON(old.Response.DefaultColumns, next.Response.DefaultColumns) || !sameExecutionJSON(old.Response.Columns, next.Response.Columns) {
+	if !sameExecutionJSON(old.Response.XML, next.Response.XML) || old.Response.Layout != next.Response.Layout || !slices.Equal(old.Response.DefaultColumns, next.Response.DefaultColumns) || !sameExecutionJSON(old.Response.Columns, next.Response.Columns) {
 		report.Changes = append(report.Changes, fmt.Sprintf("Operation `%s` table columns, default columns, or layout changed.", old.ID))
 	}
-	if old.APIID != next.APIID || old.Title != next.Title || old.DocsURL != next.DocsURL || !sameExecutionJSON(old.Description, next.Description) || !sameExecutionJSON(old.Examples, next.Examples) || !sameExecutionJSON(old.RequestExample, next.RequestExample) || !sameExecutionJSON(old.ExampleResponse, next.ExampleResponse) {
+	if old.APIID != next.APIID || old.Title != next.Title || old.DocsURL != next.DocsURL || !sameExecutionJSON(old.Description, next.Description) || !sameExecutionJSON(old.Examples, next.Examples) || !sameOptionalMap(old.RequestExample, next.RequestExample) || !sameExecutionJSON(old.ExampleResponse, next.ExampleResponse) {
 		report.Changes = append(report.Changes, fmt.Sprintf("Operation `%s` documentation or captured examples changed.", old.ID))
 	}
-	if old.Recommendation != nil && next.Recommendation != nil && (!sameExecutionJSON(old.Recommendation.TargetCommand, next.Recommendation.TargetCommand) || !sameExecutionJSON(old.Recommendation.Applicability, next.Recommendation.Applicability)) {
+	if old.Recommendation != nil && next.Recommendation != nil && (!sameExecutionJSON(old.Recommendation.TargetCommand, next.Recommendation.TargetCommand) || !maps.Equal(old.Recommendation.Applicability, next.Recommendation.Applicability)) {
 		report.Changes = append(report.Changes, fmt.Sprintf("Operation `%s` visible recommendation guidance changed.", old.ID))
 	}
 }

@@ -97,14 +97,13 @@ func abbreviateHomePath(path string) string {
 	if err != nil || home == "" {
 		return path
 	}
-	cleanPath := filepath.Clean(path)
-	cleanHome := filepath.Clean(home)
-	if cleanPath == cleanHome {
+	if path == home {
 		return "~"
 	}
-	prefix := cleanHome + string(filepath.Separator)
-	if relativePath, ok := strings.CutPrefix(cleanPath, prefix); ok {
-		return filepath.Join("~", relativePath)
+	// Cleaning a path containing a directory link followed by ".." can point elsewhere.
+	home = strings.TrimRight(home, string(filepath.Separator))
+	if strings.HasPrefix(path, home+string(filepath.Separator)) {
+		return "~" + path[len(home):]
 	}
 	return path
 }
